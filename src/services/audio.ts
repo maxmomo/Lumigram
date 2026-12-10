@@ -1,0 +1,61 @@
+/**
+ * Short synthesized sounds (Web Audio, nothing to download). Muted from the settings.
+ * The AudioContext is created on the first user gesture.
+ */
+type Wave = OscillatorType;
+
+class Sfx {
+  enabled = true;
+  private ctx: AudioContext | null = null;
+  private master: GainNode | null = null;
+
+  /** Call from a user gesture (pointerdown) so mobile browsers allow audio. */
+  unlock(): void {
+    if (!this.enabled) return; // never pay for an AudioContext when the sound is off
+    if (this.ctx) {
+      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      return;
+    }
+    const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AC) return;
+    this.ctx = new AC();
+    this.master = this.ctx.createGain();
+    this.master.gain.value = 0.22;
+    this.master.connect(this.ctx.destination);
+  }
+
+  suspend(): void {
+    void this.ctx?.suspend();
+  }
+
+  resume(): void {
+    void this.ctx?.resume();
+  }
+
+  private tone(freq: number, dur: number, type: Wave = 'sine', delay = 0, vol = 1, slideTo = 0): void {
+    if (!this.enabled || !this.ctx || !this.master) return;
+    const t0 = this.ctx.currentTime + delay;
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(freq, t0);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+    g.gain.setValueAtTime(0.0001, t0);
+    g.gain.exponentialRampToValueAtTime(vol, t0 + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+    o.connect(g).connect(this.master);
+    o.start(t0);
+    o.stop(t0 + dur + 0.02);
+  }
+
+  tap(): void { this.tone(880, 0.07, 'triangle', 0, 0.5, 1320); }
+  no(): void { this.tone(160, 0.09, 'square', 0, 0.25); this.tone(140, 0.09, 'square', 0.11, 0.25); }
+  launch(): void { this.tone(330, 0.25, 'sine', 0, 0.6, 990); }
+  filter(): void { this.tone(1200, 0.12, 'sine', 0, 0.45, 1800); this.tone(1800, 0.1, 'sine', 0.04, 0.25); }
+  fail(): void { this.tone(220, 0.35, 'sawtooth', 0, 0.35, 70); }
+  win(): void { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.35, 'triangle', i * 0.08, 0.5)); }
+  star(i: number): void { this.tone([1047, 1319, 1568][i] ?? 1568, 0.22, 'sine', 0, 0.55); }
+  rewind(): void { this.tone(900, 0.3, 'sine', 0, 0.35, 300); }
+}
+
+export const sfx = new Sfx();

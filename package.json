@@ -1,0 +1,41 @@
+{
+  "name": "lumigram",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "levels": "tsx scripts/build-levels.ts",
+    "check:browser": "tsx scripts/browser-check.ts",
+    "cap:sync": "npm run build && cap sync",
+    "assets": "python scripts/gen-native-assets.py"
+  },
+  "dependencies": {
+    "@capacitor-community/admob": "^9.0.0",
+    "@capacitor/android": "^9.1.1",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.1.1",
+    "@capacitor/haptics": "^9.0.0",
+    "@capacitor/ios": "^9.1.1",
+    "@capacitor/preferences": "^9.0.2",
+    "@capacitor/splash-screen": "^9.0.2",
+    "@capacitor/status-bar": "^9.0.2",
+    "@fontsource/manrope": "^5.3.2",
+    "pixi.js": "^8.23.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.1",
+    "@types/node": "^26.6.11",
+    "playwright-core": "^1.65.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

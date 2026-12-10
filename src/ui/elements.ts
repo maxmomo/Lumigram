@@ -1,0 +1,176 @@
+/**
+ * Board elements as the player sees them: SVG icons (tray, info bubble, "new element" card)
+ * and what each one does. The shapes match the Pixi drawing in render/board.ts: both are laid
+ * out in a 40-unit box centred on (20, 20).
+ *
+ * Visual language: everyday objects, so each role reads at a glance.
+ * - Emitter: a lamp aimed where the beam goes, its front lit, a cone of light coming out.
+ * - Receiver: a light bulb, off until it gets its exact colour (recipe dots in the glass).
+ * - Gate: a hoop of the required colour the light must go through.
+ * - Wall: bricks.
+ * - Mirror: a silver blade in a frame, the same on both faces. Single-sided mirror: bright face, dark back.
+ * - Prism: a glass block with a "T" (one beam in, two out to the sides).
+ * - Filter: a pane of coloured glass in a frame.
+ */
+import { COLOR_MASK, MASK_NAME, type LevelJSON, type PieceKind } from '../engine/level';
+import { t, type Key } from '../i18n';
+
+export type ElementKind = 'source' | 'target' | 'mix' | 'wall' | 'crystal' | PieceKind;
+
+const BEAM_CSS = ['', 'var(--beam-r)', 'var(--beam-g)', 'var(--beam-y)', 'var(--beam-b)', 'var(--beam-m)', 'var(--beam-c)', 'var(--beam-w)'];
+const DARK = '#16161a';
+/** Recipe dots: slot of each primary (R top, G bottom-right, B bottom-left). */
+export const PIP_ANGLE = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6];
+export const PIP_R = 4.8;
+export const PIP_SIZE = 2.5;
+/** Receiver bulb: glass radius and centre offset (the screw base sits below). */
+export const BULB_R = 11.5;
+export const BULB_DY = -2.5;
+
+const f = (n: number) => n.toFixed(2);
+const wrap = (body: string) => `<svg viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`;
+
+/** Recipe dots: the primaries a colour is made of. */
+function pipsSvg(mask: number, cx: number, cy: number, solid: boolean): string {
+  let out = '';
+  for (let p = 0; p < 3; p++) {
+    const x = cx + Math.cos(PIP_ANGLE[p]) * PIP_R;
+    const y = cy + Math.sin(PIP_ANGLE[p]) * PIP_R;
+    const col = BEAM_CSS[1 << p];
+    if ((mask >> p) & 1) {
+      out += solid
+        ? `<circle cx="${f(x)}" cy="${f(y)}" r="${PIP_SIZE}" fill="${col}"/>`
+        : `<circle cx="${f(x)}" cy="${f(y)}" r="${PIP_SIZE}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="1.2"/>`;
+    } else if (!solid) {
+      out += `<circle cx="${f(x)}" cy="${f(y)}" r="1" fill="#fff" fill-opacity=".18"/>`;
+    }
+  }
+  return out;
+}
+
+/** Icon of an element. `color` is a mask; `dir` the emitter direction (0-3) or mirror turn. */
+export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
+  const col = BEAM_CSS[color] || '#fff';
+  switch (kind) {
+    case 'source':
+      // Drawn aimed east, then turned (N = -90°).
+      return wrap(
+        `<g transform="rotate(${dir * 90 - 90} 20 20)">` +
+        `<path d="M21 13 40 7.5V32.5L21 27Z" fill="${col}" fill-opacity=".13"/>` +
+        `<path d="M21 16.5 40 15V25L21 23.5Z" fill="${col}" fill-opacity=".2"/>` +
+        `<path d="M3 12H21V28H3Z" fill="${DARK}" stroke="${col}" stroke-width="2.2" stroke-linejoin="round"/>` +
+        `<path d="M7 15.5v9M10 15.5v9M13 15.5v9" stroke="${col}" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>` +
+        `<path d="M21 13V27" stroke="${col}" stroke-width="4" stroke-linecap="round"/></g>`,
+      );
+    case 'target':
+      return wrap(
+        `<rect x="14.5" y="29" width="11" height="7" fill="#77777f"/>` +
+        `<path d="M14.5 31.5h11M14.5 34h11" stroke="#2e2e34" stroke-width="1.3"/>` +
+        `<rect x="17.4" y="36" width="5.2" height="2.8" rx="1" fill="#55555d"/>` +
+        `<circle cx="20" cy="17.5" r="${BULB_R}" fill="${DARK}"/>` +
+        `<circle cx="20" cy="17.5" r="${BULB_R}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="2.2"/>` +
+        `<path d="M11.98 15.44A8.28 8.28 0 0 1 17.94 9.48" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>` +
+        pipsSvg(color, 20, 17.5, false),
+      );
+    case 'crystal':
+      return wrap(
+        `<circle cx="20" cy="20" r="11.5" fill="${col}" fill-opacity=".08"/>` +
+        `<circle cx="20" cy="20" r="15" fill="none" stroke="${col}" stroke-width="4"/>` +
+        `<circle cx="20" cy="20" r="15" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>` +
+        pipsSvg(color, 20, 20, false),
+      );
+    case 'wall':
+      return wrap(
+        `<rect x="1.5" y="1.5" width="37" height="37" rx="2.4" fill="#3a3236"/>` +
+        `<path d="M1.5 13.83h37M1.5 26.17h37M20 1.5v12.33M10.75 13.83v12.34M29.25 13.83v12.34M20 26.17v12.33" stroke="var(--bg)" stroke-width="1.8"/>` +
+        `<path d="M3.5 3.7h33M3.5 16h33M3.5 28.4h33" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/>`,
+      );
+    case 'mirror':
+      return wrap(
+        `<path d="M10 30 30 10" stroke="#50606c" stroke-width="8" stroke-linecap="round"/>` +
+        `<path d="M10 30 30 10" stroke="#cde6f0" stroke-width="4" stroke-linecap="round"/>` +
+        `<path d="M12 28 28 12" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`,
+      );
+    case 'mirror1':
+      // r = 0: '/' with the bright face up-left; the rest is the same drawing turned.
+      return wrap(
+        `<g transform="rotate(${dir * 90} 20 20)">` +
+        `<path d="M8.6 28.6 28.6 8.6" stroke="#9fe8ff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>` +
+        `<path d="M12.4 32.4 32.4 12.4" stroke="#2c2c42" stroke-width="5" stroke-linecap="round"/>` +
+        `<path d="M15 31.8l1.8 1.8M19 27.8l1.8 1.8M23 23.8l1.8 1.8M27 19.8l1.8 1.8M31 15.8l1.8 1.8" stroke="#8a8aa8" stroke-width="1.2" stroke-linecap="round"/>` +
+        `<path d="M10 30 30 10" stroke="#e8fbff" stroke-width="3.4" stroke-linecap="round"/></g>`,
+      );
+    case 'prism':
+      return wrap(
+        `<path d="M20 6.5 33 29.5H7Z" fill="#bfe6ff" fill-opacity=".2" stroke="#e6f7ff" stroke-width="2.2" stroke-linejoin="round"/>` +
+        `<path d="M18.2 11 11.2 23.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>` +
+        `<path d="M20 27v-7.5M13.5 19.5h13M15.8 17.2l-2.3 2.3 2.3 2.3M24.2 17.2l2.3 2.3-2.3 2.3" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+      );
+    case 'filter':
+      return wrap(
+        `<rect x="7.5" y="7.5" width="25" height="25" rx="4" fill="#2e2e36" stroke="#6a6a76" stroke-width="1.2"/>` +
+        `<rect x="11" y="11" width="18" height="18" rx="2" fill="${col}" fill-opacity=".55" stroke="${col}" stroke-width="1.4"/>` +
+        `<path d="M14 21 21 14" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>` +
+        (popcount(color) > 1 ? pipsSvg(color, 20, 20, true) : ''),
+      );
+    case 'mix':
+      return wrap(
+        `<g style="mix-blend-mode:screen"><circle cx="15" cy="20" r="9" fill="var(--beam-r)" fill-opacity=".85"/>` +
+        `<circle cx="25" cy="20" r="9" fill="var(--beam-b)" fill-opacity=".85"/></g>`,
+      );
+  }
+}
+
+const popcount = (m: number) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
+
+/** Tray icon of a piece. */
+export function pieceSvg(kind: PieceKind, color = 0): string {
+  return elementSvg(kind, color, 0);
+}
+
+/** "magenta (red + blue)". */
+export function colorLabel(mask: number): string {
+  const name = t(`coul_${MASK_NAME[mask]}` as Key);
+  if (popcount(mask) < 2) return name;
+  const parts = [1, 2, 4].filter((p) => mask & p).map((p) => t(`coul_${MASK_NAME[p]}` as Key));
+  return `${name} (${parts.join(' + ')})`;
+}
+
+const TITLE: Record<ElementKind, Key> = {
+  source: 'el_source', target: 'el_target', mix: 'el_mix', wall: 'el_wall', crystal: 'el_crystal',
+  mirror: 'miroir', mirror1: 'el_mirror1', prism: 'prisme', filter: 'filtre',
+};
+const TEXT: Record<ElementKind, Key> = {
+  source: 'd_source', target: 'd_target', mix: 'd_mix', wall: 'd_wall', crystal: 'd_crystal',
+  mirror: 'd_mirror', mirror1: 'd_mirror1', prism: 'd_prism', filter: 'd_filter',
+};
+
+export function elementTitle(kind: ElementKind): string {
+  return t(TITLE[kind]);
+}
+
+/** One sentence on what the element does (with its colour). */
+export function elementText(kind: ElementKind, color = 0): string {
+  return t(TEXT[kind], { c: color ? colorLabel(color) : '' });
+}
+
+/** The elements a level uses, in teaching order, with a representative colour. */
+export function levelElements(json: LevelJSON): { kind: ElementKind; color: number; dir: number }[] {
+  const out: { kind: ElementKind; color: number; dir: number }[] = [];
+  const add = (kind: ElementKind, color = 0, dir = 0) => {
+    if (!out.some((e) => e.kind === kind)) out.push({ kind, color, dir });
+  };
+  const s0 = json.sources[0];
+  add('source', COLOR_MASK[s0.color], ['N', 'E', 'S', 'W'].indexOf(s0.dir));
+  add('target', COLOR_MASK[json.targets[0].color]);
+  const mixed = json.targets.find((x) => popcount(COLOR_MASK[x.color]) > 1 && json.sources.every((s) => s.color !== x.color));
+  if (mixed) add('mix');
+  if (json.walls?.length) add('wall');
+  if (json.crystals?.length) add('crystal', COLOR_MASK[json.crystals[0].color]);
+  const pieces = [...(json.fixed ?? []), ...json.inventory.map((i) => ({ kind: i.kind, color: i.color }))];
+  for (const k of ['mirror', 'mirror1', 'prism', 'filter'] as const) {
+    const p = pieces.find((x) => x.kind === k);
+    if (p) add(k, p.color ? COLOR_MASK[p.color] : 0);
+  }
+  return out;
+}

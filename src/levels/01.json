@@ -1,0 +1,34 @@
+{
+ "id": 1,
+ "cols": 5,
+ "rows": 6,
+ "tutorial": 1,
+ "walls": [],
+ "sources": [
+  {
+   "at": [0, 4],
+   "dir": "E",
+   "color": "R"
+  }
+ ],
+ "targets": [
+  {
+   "at": [3, 1],
+   "color": "R"
+  }
+ ],
+ "crystals": [],
+ "inventory": [
+  {
+   "kind": "mirror",
+   "n": 1
+  }
+ ],
+ "solution": [
+  {
+   "at": [3, 4],
+   "kind": "mirror",
+   "o": "/"
+  }
+ ]
+}

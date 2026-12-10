@@ -1,0 +1,854 @@
+/**
+ * Board renderer (PixiJS v8, WebGL). Reads the game state, never modifies it.
+ * - Static layer (cells, walls, sources, targets, crystals, fixed pieces) is drawn once per
+ *   level/resize and cached as a texture.
+ * - Beams are a pool of sprites (one slot per "out entry" = light leaving a cell in a direction);
+ *   each frame only moves/stretches/tints them. Same for the faint ghost of the last shot.
+ * - Placed pieces are prebuilt views assigned to cells each frame.
+ * - Hiding is done with alpha, never `visible` (in Pixi v8 toggling `visible` rebuilds the
+ *   render instructions). No allocation in render().
+ */
+import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
+import { Cell, DX, DY, isPieceCell, type Level } from '../engine/level';
+import { BULB_DY, BULB_R, PIP_ANGLE, PIP_R, PIP_SIZE } from '../ui/elements';
+import { type GameState, Phase } from '../engine/game';
+import { UNREACHED, type Beams } from '../engine/beams';
+import { theme } from '../theme';
+import { getTextures, type Textures } from './textures';
+import { Particles } from './particles';
+
+const DIR_ANGLE = [-Math.PI / 2, 0, Math.PI / 2, Math.PI];
+
+const easeOutBack = (t: number) => {
+  const c1 = 1.5;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
+};
+
+export interface Rect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+/** A piece being dragged (from the tray or from a cell). */
+export interface DragView {
+  item: number;
+  o: number;
+  x: number;
+  y: number;
+  /** Cell it was taken from (-1 = tray). */
+  from: number;
+  /** Cell under the finger where it would land (-1 = none / invalid). */
+  over: number;
+}
+
+interface PieceView {
+  root: Container;
+  body: Container;
+  item: number;
+  cell: number;
+  o: number;
+  rot: number;
+  rotFrom: number;
+  rotTo: number;
+  rotT: number;
+  lock: Sprite;
+}
+
+/** Lit state of a receiver or a gate: glow, filled bowl, one dot per primary received. */
+interface Socket {
+  cell: number;
+  /** Required colour. */
+  need: number;
+  glow: Sprite;
+  core: Graphics;
+  pips: Graphics[];
+  fault: Sprite;
+  pop: number;
+}
+
+/** Angle of a piece view: mirrors are drawn flat and turned ('/' = -45°). */
+const pieceAngle = (type: number, o: number): number =>
+  type === Cell.Mirror ? (o === 0 ? -Math.PI / 4 : Math.PI / 4) : type === Cell.Mirror1 ? -Math.PI / 4 + (o * Math.PI) / 2 : 0;
+
+export class BoardRenderer {
+  readonly stage = new Container();
+  private readonly tex: Textures;
+  /** Placeholder at the bottom of the stage (the page itself is CSS). */
+  private readonly bg = new Container();
+  private staticLayer = new Container();
+  private readonly ghostLayer = new Container();
+  private readonly glowLayer = new Container();
+  private readonly lineLayer = new Container();
+  private readonly coreLayer = new Container();
+  private readonly socketLayer = new Container();
+  private readonly pieceLayer = new Container();
+  private readonly fxLayer = new Container();
+  private readonly dragLayer = new Container();
+  private readonly particles: Particles;
+  private readonly cellMark: Graphics = new Graphics();
+  private readonly hintRing: Sprite;
+  private readonly flash: Sprite;
+
+  private level: Level | null = null;
+  private cell = 40;
+  private ox = 0;
+  private oy = 0;
+  private rect: Rect = { x: 0, y: 0, w: 1, h: 1 };
+
+  private glowSeg: NineSliceSprite[] = [];
+  private lineSeg: Sprite[] = [];
+  private coreSeg: Sprite[] = [];
+  private ghostSeg: Sprite[] = [];
+  private usedSlots = 0;
+  private usedGhost = 0;
+  private pieces: PieceView[] = [];
+  private dragViews: PieceView[] = [];
+  private targets: Socket[] = [];
+  private crystals: Socket[] = [];
+
+  /** Set by the controller while a piece is dragged. */
+  drag: DragView | null = null;
+
+  private time = 0;
+  private winT = -1;
+  private failT = -1;
+  private previewT = -1;
+  private previewDur = 3;
+  private flashT = 1;
+  private hintCell = -1;
+  private hintT = 0;
+  private shakeCell = -1;
+  private shakeT = 0;
+  private glowBoost = 1;
+  private ghostAlpha = 0;
+  private sparkAcc = 0;
+
+  constructor(_screenW: number, _screenH: number) {
+    this.tex = getTextures();
+    this.particles = new Particles(this.tex.dot, 200, theme.additive);
+    if (theme.additive) {
+      this.glowLayer.blendMode = 'add';
+      this.fxLayer.blendMode = 'add';
+    }
+    this.hintRing = this.dotSprite();
+    this.hintRing.tint = theme.accent;
+    this.hintRing.alpha = 0;
+    this.flash = this.dotSprite();
+    this.flash.alpha = 0;
+    this.cellMark.alpha = 0;
+    this.fxLayer.addChild(this.hintRing, this.flash);
+    this.stage.addChild(
+      this.bg, this.staticLayer, this.cellMark, this.ghostLayer, this.glowLayer, this.lineLayer, this.coreLayer,
+      this.socketLayer, this.pieceLayer, this.fxLayer, this.particles.view, this.dragLayer,
+    );
+  }
+
+  private dotSprite(): Sprite {
+    const s = new Sprite(this.tex.dot);
+    s.anchor.set(0.5);
+    if (theme.additive) s.blendMode = 'add';
+    return s;
+  }
+
+  private segSprite(layer: Container): Sprite {
+    const s = new Sprite(Texture.WHITE);
+    s.anchor.set(0, 0.5);
+    s.alpha = 0;
+    layer.addChild(s);
+    return s;
+  }
+
+  // ---------------------------------------------------------------- level & layout
+
+  setLevel(level: Level): void {
+    this.level = level;
+    for (const l of [this.ghostLayer, this.glowLayer, this.lineLayer, this.coreLayer, this.pieceLayer, this.dragLayer, this.socketLayer]) {
+      for (const c of l.removeChildren()) c.destroy({ children: true, context: true });
+    }
+    const slots = level.cells * 4;
+    this.glowSeg = [];
+    this.lineSeg = [];
+    this.coreSeg = [];
+    this.ghostSeg = [];
+    for (let i = 0; i < slots; i++) {
+      const g = new NineSliceSprite({ texture: this.tex.glowCapsule, leftWidth: 32, rightWidth: 32, topHeight: 0, bottomHeight: 0 });
+      g.pivot.set(32, 32);
+      g.alpha = 0;
+      this.glowLayer.addChild(g);
+      this.glowSeg.push(g);
+      this.lineSeg.push(this.segSprite(this.lineLayer));
+      this.coreSeg.push(this.segSprite(this.coreLayer));
+      this.ghostSeg.push(this.segSprite(this.ghostLayer));
+    }
+    this.usedSlots = 0;
+    this.usedGhost = 0;
+    this.pieces = [];
+    this.dragViews = [];
+    level.items.forEach((_, it) => {
+      for (let k = 0; k < level.items[it].count; k++) this.pieces.push(this.makePieceView(it, this.pieceLayer));
+      this.dragViews.push(this.makePieceView(it, this.dragLayer));
+    });
+    const socket = (cell: number, need: number): Socket => {
+      const glow = this.dotSprite();
+      glow.alpha = 0;
+      const fault = this.dotSprite();
+      fault.tint = theme.fault;
+      fault.alpha = 0;
+      const core = new Graphics();
+      core.alpha = 0;
+      const pips = [0, 1, 2].map(() => {
+        const g = new Graphics();
+        g.alpha = 0;
+        return g;
+      });
+      this.socketLayer.addChild(glow, core, ...pips, fault);
+      return { cell, need, glow, core, pips, fault, pop: 0 };
+    };
+    this.targets = Array.from(level.targetCell, (c, i) => socket(c, level.targetColor[i]));
+    this.crystals = Array.from(level.crystalCell, (c, i) => socket(c, level.crystalColor[i]));
+    this.resetFx();
+    this.rebuild();
+  }
+
+  private makePieceView(item: number, layer: Container): PieceView {
+    const root = new Container();
+    const body = new Container();
+    const lock = this.dotSprite();
+    lock.tint = theme.accent;
+    lock.alpha = 0;
+    root.addChild(body, lock);
+    root.alpha = 0;
+    layer.addChild(root);
+    return { root, body, item, cell: -1, o: 0, rot: 0, rotFrom: 0, rotTo: 0, rotT: 1, lock };
+  }
+
+  resetFx(): void {
+    this.winT = -1;
+    this.failT = -1;
+    this.previewT = -1;
+    this.flashT = 1;
+    this.hintCell = -1;
+    this.shakeCell = -1;
+    this.glowBoost = 1;
+    this.hintRing.alpha = 0;
+    this.drag = null;
+    this.particles.clear();
+    for (const s of [...this.targets, ...this.crystals]) {
+      s.fault.alpha = 0;
+      s.pop = 0;
+    }
+  }
+
+  layout(rect: Rect, _screenW: number, _screenH: number): void {
+    this.rect = rect;
+    this.rebuild();
+  }
+
+  private rebuild(): void {
+    const L = this.level;
+    if (!L) return;
+    const { x, y, w, h } = this.rect;
+    this.cell = Math.floor(Math.min(w / L.cols, h / L.rows, 96));
+    this.ox = Math.round(x + (w - this.cell * L.cols) / 2);
+    this.oy = Math.round(y + (h - this.cell * L.rows) / 2);
+    this.buildStatic();
+    for (const v of this.pieces) this.drawPiece(v);
+    for (const v of this.dragViews) this.drawPiece(v);
+    // Same geometry as the static bulbs and hoops (see buildStatic).
+    for (const s of this.targets) this.buildSocket(s, BULB_R - 1, BULB_DY);
+    for (const s of this.crystals) this.buildSocket(s, 10, 0);
+    this.hintRing.width = this.hintRing.height = this.cell * 1.5;
+    const c = this.cell;
+    this.cellMark.clear();
+    this.cellMark.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, c * 0.16).stroke({ width: 2, color: 0xffffff, alpha: 0.7 });
+    this.cellMark.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, c * 0.16).fill({ color: 0xffffff, alpha: 0.08 });
+  }
+
+  /** Centre of cell c (CSS px). */
+  cx(c: number): number {
+    return this.ox + ((c % this.level!.cols) + 0.5) * this.cell;
+  }
+  cy(c: number): number {
+    return this.oy + (Math.floor(c / this.level!.cols) + 0.5) * this.cell;
+  }
+  get cellSize(): number {
+    return this.cell;
+  }
+
+  /** Cell under a pointer (CSS px), or -1 outside the grid. */
+  cellAt(px: number, py: number): number {
+    const L = this.level;
+    if (!L) return -1;
+    const x = Math.floor((px - this.ox) / this.cell);
+    const y = Math.floor((py - this.oy) / this.cell);
+    if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return -1;
+    return y * L.cols + x;
+  }
+
+  /** Is the pointer over the board area (grid plus a small margin)? */
+  overBoard(px: number, py: number): boolean {
+    const L = this.level;
+    if (!L) return false;
+    const m = this.cell * 0.3;
+    return px >= this.ox - m && py >= this.oy - m && px <= this.ox + L.cols * this.cell + m && py <= this.oy + L.rows * this.cell + m;
+  }
+
+  // ---------------------------------------------------------------- static drawing
+  // Shapes are laid out in a 40-unit box centred on the cell (same numbers as ui/elements.ts).
+
+  /** Recipe dots of a colour: ring = required primary, faint dot = empty slot. */
+  private pips(g: Graphics, x: number, y: number, mask: number, solid: boolean): void {
+    const k = this.cell / 40;
+    for (let p = 0; p < 3; p++) {
+      const px = x + Math.cos(PIP_ANGLE[p]) * PIP_R * k;
+      const py = y + Math.sin(PIP_ANGLE[p]) * PIP_R * k;
+      const col = theme.beam[1 << p];
+      if ((mask >> p) & 1) {
+        if (solid) g.circle(px, py, PIP_SIZE * k).fill({ color: col, alpha: 1 });
+        else g.circle(px, py, PIP_SIZE * k).fill({ color: col, alpha: 0.35 }).stroke({ width: 1.2 * k, color: col, alpha: 1 });
+      } else if (!solid) {
+        g.circle(px, py, 1 * k).fill({ color: 0xffffff, alpha: 0.18 });
+      }
+    }
+  }
+
+  private buildStatic(): void {
+    const L = this.level!;
+    const old = this.staticLayer;
+    const layer = new Container();
+    const c = this.cell;
+    const k = c / 40;
+    const g = new Graphics();
+
+    // The board: one tile per cell, so it reads as "slots where pieces go".
+    for (let i = 0; i < L.cells; i++) {
+      if (L.type[i] === Cell.Wall) continue;
+      g.roundRect(this.cx(i) - c / 2 + 1.5, this.cy(i) - c / 2 + 1.5, c - 3, c - 3, c * 0.12);
+    }
+    g.fill({ color: theme.chalk, alpha: 0.045 });
+
+    // Walls: brick blocks (light stops there).
+    for (let i = 0; i < L.cells; i++) {
+      if (L.type[i] !== Cell.Wall) continue;
+      const s = c - 3;
+      const x0 = this.cx(i) - s / 2;
+      const y0 = this.cy(i) - s / 2;
+      const h = s / 3;
+      g.roundRect(x0, y0, s, s, c * 0.06).fill({ color: 0x3a3236, alpha: 1 });
+      for (let r = 1; r < 3; r++) g.moveTo(x0, y0 + r * h).lineTo(x0 + s, y0 + r * h);
+      for (let r = 0; r < 3; r++) {
+        for (const f of r === 1 ? [0.25, 0.75] : [0.5]) g.moveTo(x0 + s * f, y0 + r * h).lineTo(x0 + s * f, y0 + (r + 1) * h);
+      }
+      g.stroke({ width: Math.max(1.5, 1.8 * k), color: theme.bg, alpha: 1 });
+      for (let r = 0; r < 3; r++) g.moveTo(x0 + 2 * k, y0 + r * h + 2.2 * k).lineTo(x0 + s - 2 * k, y0 + r * h + 2.2 * k);
+      g.stroke({ width: Math.max(1, 1.2 * k), color: 0xffffff, alpha: 0.07 });
+    }
+
+    // Emitters: a projector aimed where the beam goes; its lens sits at the cell centre, where
+    // the beam starts, and a faint stub of light already shows the way out.
+    for (let i = 0; i < L.sourceCell.length; i++) {
+      const cell = L.sourceCell[i];
+      const x = this.cx(cell);
+      const y = this.cy(cell);
+      const col = theme.beam[L.sourceColor[i]];
+      const a = DIR_ANGLE[L.sourceDir[i]];
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const P = (u: number, v: number): [number, number] => [x + (ca * u - sa * v) * k, y + (sa * u + ca * v) * k];
+      const poly = (pts: [number, number][]) => g.poly(pts.flat());
+      poly([P(1, -7), P(20, -12.5), P(20, 12.5), P(1, 7)]).fill({ color: col, alpha: 0.13 });
+      poly([P(1, -3.5), P(20, -5), P(20, 5), P(1, 3.5)]).fill({ color: col, alpha: 0.2 });
+      poly([P(-17, -8), P(1, -8), P(1, 8), P(-17, 8)])
+        .fill({ color: theme.ink, alpha: 1 })
+        .stroke({ width: 2.2 * k, color: col, alpha: 1, join: 'round' });
+      for (const u of [-13, -10, -7]) g.moveTo(...P(u, -4.5)).lineTo(...P(u, 4.5));
+      g.stroke({ width: 1.6 * k, color: col, alpha: 0.5, cap: 'round' });
+      g.moveTo(...P(1, -7)).lineTo(...P(1, 7)).stroke({ width: 4 * k, color: col, alpha: 1, cap: 'round' });
+    }
+
+    // Receivers: a light bulb, off until it gets its exact colour. Recipe dots in the glass.
+    for (let i = 0; i < L.targetCell.length; i++) {
+      const cell = L.targetCell[i];
+      const x = this.cx(cell);
+      const y = this.cy(cell);
+      const col = theme.beam[L.targetColor[i]];
+      g.rect(x - 5.5 * k, y + 9 * k, 11 * k, 7 * k).fill({ color: 0x77777f, alpha: 1 });
+      g.moveTo(x - 5.5 * k, y + 11.5 * k).lineTo(x + 5.5 * k, y + 11.5 * k);
+      g.moveTo(x - 5.5 * k, y + 14 * k).lineTo(x + 5.5 * k, y + 14 * k);
+      g.stroke({ width: 1.3 * k, color: 0x2e2e34, alpha: 1 });
+      g.roundRect(x - 2.6 * k, y + 16 * k, 5.2 * k, 2.8 * k, 1 * k).fill({ color: 0x55555d, alpha: 1 });
+      g.circle(x, y + BULB_DY * k, BULB_R * k).fill({ color: theme.ink, alpha: 1 });
+      g.circle(x, y + BULB_DY * k, BULB_R * k).fill({ color: col, alpha: 0.12 }).stroke({ width: 2.2 * k, color: col, alpha: 1 });
+      const hr = BULB_R * 0.72 * k;
+      g.moveTo(x + Math.cos(Math.PI * 1.08) * hr, y + BULB_DY * k + Math.sin(Math.PI * 1.08) * hr)
+        .arc(x, y + BULB_DY * k, hr, Math.PI * 1.08, Math.PI * 1.42)
+        .stroke({ width: 1.6 * k, color: 0xffffff, alpha: 0.35, cap: 'round' });
+      this.pips(g, x, y + BULB_DY * k, L.targetColor[i], false);
+    }
+
+    // Gates: a hoop of the required colour; light must go through it.
+    for (let i = 0; i < L.crystalCell.length; i++) {
+      const cell = L.crystalCell[i];
+      const x = this.cx(cell);
+      const y = this.cy(cell);
+      const col = theme.beam[L.crystalColor[i]];
+      g.circle(x, y, 15 * k).stroke({ width: 4 * k, color: col, alpha: 1 });
+      g.circle(x, y, 15 * k).stroke({ width: 1 * k, color: 0xffffff, alpha: 0.35 });
+      g.circle(x, y, 11.5 * k).fill({ color: col, alpha: 0.08 });
+      this.pips(g, x, y, L.crystalColor[i], false);
+    }
+
+    // Fixed pieces: on a plate with rivets.
+    for (let i = 0; i < L.cells; i++) {
+      const t = L.type[i];
+      if (!isPieceCell(t)) continue;
+      const x = this.cx(i);
+      const y = this.cy(i);
+      g.roundRect(x - c / 2 + 4, y - c / 2 + 4, c - 8, c - 8, c * 0.12).fill({ color: 0xffffff, alpha: 0.05 });
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.circle(x + dx * c * 0.36, y + dy * c * 0.36, 1.6);
+      g.fill({ color: 0xffffff, alpha: 0.35 });
+      this.pieceShape(g, x, y, t, L.param[i], pieceAngle(t, L.param[i]));
+    }
+
+    layer.addChild(g);
+    this.stage.addChildAt(layer, this.stage.getChildIndex(old));
+    this.stage.removeChild(old);
+    old.destroy({ children: true, context: true });
+    this.staticLayer = layer;
+    layer.alpha = this.boardVisible ? 1 : 0;
+    layer.cacheAsTexture({ resolution: Math.min(window.devicePixelRatio || 1, 2), antialias: true });
+  }
+
+  /**
+   * Draws a piece centred on (x, y), turned by `angle` (mirrors). Placed pieces are drawn with
+   * angle 0 and turned by their view.
+   */
+  private pieceShape(g: Graphics, x: number, y: number, type: number, param: number, angle: number): void {
+    const c = this.cell;
+    const k = c / 40;
+    if (type === Cell.Mirror || type === Cell.Mirror1) {
+      const len = c * 0.42;
+      const ux = Math.cos(angle);
+      const uy = Math.sin(angle);
+      // Normal on the bright side ("up" when angle = 0).
+      const nx = Math.sin(angle);
+      const ny = -Math.cos(angle);
+      const w = Math.max(4, c * 0.085);
+      const seg = (off: number, t0: number, t1: number) =>
+        g.moveTo(x + ux * len * t0 + nx * off, y + uy * len * t0 + ny * off).lineTo(x + ux * len * t1 + nx * off, y + uy * len * t1 + ny * off);
+      if (type === Cell.Mirror) {
+        // Double-sided: a silver blade in a dark frame, the same on both faces.
+        seg(0, -1, 1).stroke({ width: w + 4 * k, color: 0x50606c, alpha: 1, cap: 'round' });
+        seg(0, -1, 1).stroke({ width: w, color: 0xcde6f0, alpha: 1, cap: 'round' });
+        seg(0, -0.8, 0.8).stroke({ width: Math.max(1.2, w * 0.3), color: 0xffffff, alpha: 1, cap: 'round' });
+      } else {
+        // Single-sided: glowing bright face, dark hatched back.
+        seg(w * 0.85, -0.95, 0.95).stroke({ width: w * 0.9, color: 0x9fe8ff, alpha: 0.35, cap: 'round' });
+        seg(-w * 0.75, -1, 1).stroke({ width: w * 1.15, color: 0x2c2c42, alpha: 1, cap: 'round' });
+        for (let i = 0; i < 5; i++) {
+          const t = -0.8 + i * 0.4;
+          const bx = x + ux * len * t - nx * w * 1.3;
+          const by = y + uy * len * t - ny * w * 1.3;
+          g.moveTo(bx, by).lineTo(bx - nx * w * 0.55 + ux * w * 0.55, by - ny * w * 0.55 + uy * w * 0.55);
+        }
+        g.stroke({ width: 1.2 * k, color: 0x8a8aa8, alpha: 1, cap: 'round' });
+        seg(0, -1, 1).stroke({ width: w * 0.8, color: 0xe8fbff, alpha: 1, cap: 'round' });
+      }
+    } else if (type === Cell.Prism) {
+      const px = (u: number) => x + (u - 20) * k;
+      const py = (v: number) => y + (v - 20) * k;
+      // A block of glass: tinted body, a bright edge, a reflection on one face.
+      g.poly([px(20), py(6.5), px(33), py(29.5), px(7), py(29.5)])
+        .fill({ color: 0xbfe6ff, alpha: 0.2 })
+        .stroke({ width: 2.2 * k, color: 0xe6f7ff, alpha: 1, join: 'round' });
+      g.moveTo(px(18.2), py(11)).lineTo(px(11.2), py(23.5)).stroke({ width: 1.4 * k, color: 0xffffff, alpha: 0.45, cap: 'round' });
+      // One beam in, two out to the sides.
+      g.moveTo(px(20), py(27)).lineTo(px(20), py(19.5));
+      g.moveTo(px(13.5), py(19.5)).lineTo(px(26.5), py(19.5));
+      g.moveTo(px(15.8), py(17.2)).lineTo(px(13.5), py(19.5)).lineTo(px(15.8), py(21.8));
+      g.moveTo(px(24.2), py(17.2)).lineTo(px(26.5), py(19.5)).lineTo(px(24.2), py(21.8));
+      g.stroke({ width: 1.8 * k, color: 0xffffff, alpha: 0.9, cap: 'round', join: 'round' });
+    } else if (type === Cell.Filter) {
+      const col = theme.beam[param];
+      // A pane of coloured glass in a frame.
+      g.roundRect(x - 12.5 * k, y - 12.5 * k, 25 * k, 25 * k, 4 * k).fill({ color: 0x2e2e36, alpha: 1 }).stroke({ width: 1.2 * k, color: 0x6a6a76, alpha: 1 });
+      g.roundRect(x - 9 * k, y - 9 * k, 18 * k, 18 * k, 2 * k).fill({ color: col, alpha: 0.55 }).stroke({ width: 1.4 * k, color: col, alpha: 1 });
+      g.moveTo(x - 6 * k, y + 1 * k).lineTo(x + 1 * k, y - 6 * k).stroke({ width: 1.6 * k, color: 0xffffff, alpha: 0.5, cap: 'round' });
+      if (param !== 1 && param !== 2 && param !== 4) this.pips(g, x, y, param, true);
+    }
+  }
+
+  private drawPiece(v: PieceView): void {
+    const L = this.level!;
+    const it = L.items[v.item];
+    for (const ch of v.body.removeChildren()) ch.destroy({ context: true });
+    const g = new Graphics();
+    this.pieceShape(g, 0, 0, it.cell, it.cell === Cell.Filter ? it.color : 0, 0);
+    v.body.addChild(g);
+    v.lock.width = v.lock.height = this.cell * 0.34;
+    v.lock.position.set(this.cell * 0.34, -this.cell * 0.34);
+  }
+
+  /** Lit state of a receiver / gate: the glass filled with the required colour, the recipe dots. */
+  private buildSocket(s: Socket, coreR: number, dy: number): void {
+    const k = this.cell / 40;
+    const x = this.cx(s.cell);
+    const y = this.cy(s.cell) + dy * k;
+    s.glow.position.set(x, y);
+    s.glow.width = s.glow.height = this.cell * 1.6;
+    s.fault.position.set(x, y);
+    s.fault.width = s.fault.height = this.cell * 1.5;
+    s.core.clear();
+    s.core.circle(x, y, coreR * k).fill({ color: theme.beam[s.need], alpha: 0.9 });
+    for (let p = 0; p < 3; p++) {
+      const g = s.pips[p];
+      g.clear();
+      const px = x + Math.cos(PIP_ANGLE[p]) * PIP_R * k;
+      const py = y + Math.sin(PIP_ANGLE[p]) * PIP_R * k;
+      g.circle(px, py, PIP_SIZE * k * 1.1).fill({ color: theme.beam[1 << p], alpha: 1 }).stroke({ width: 1, color: 0xffffff, alpha: 0.9 });
+    }
+  }
+
+  private boardVisible = true;
+
+  /** Hide everything but the background (home and map screens). */
+  setBoardVisible(v: boolean): void {
+    this.boardVisible = v;
+    for (const c of this.stage.children) if (c !== this.bg) c.alpha = v ? 1 : 0;
+  }
+
+  // ---------------------------------------------------------------- effects API
+
+  burst(x: number, y: number, color: number, count: number, speed = 160, size = 14, life = 0.6): void {
+    this.particles.emit(x, y, color, count, speed, size, life);
+  }
+
+  targetHit(i: number, mask: number): void {
+    const s = this.targets[i];
+    s.pop = 1;
+    this.burst(this.cx(s.cell), this.cy(s.cell), theme.beam[mask], 14, this.cell * 3, this.cell * 0.3, 0.5);
+  }
+
+  crystalHit(i: number, mask: number): void {
+    const s = this.crystals[i];
+    s.pop = 1;
+    this.burst(this.cx(s.cell), this.cy(s.cell), theme.beam[mask], 8, this.cell * 2.4, this.cell * 0.24, 0.4);
+  }
+
+  /** Blink a cell (hint booster). */
+  highlightCell(cell: number, seconds: number): void {
+    this.hintCell = cell;
+    this.hintT = seconds;
+    this.hintRing.position.set(this.cx(cell), this.cy(cell));
+  }
+
+  shake(cell: number): void {
+    this.shakeCell = cell;
+    this.shakeT = 1;
+  }
+
+  fail(): void {
+    this.failT = 0;
+  }
+
+  win(): void {
+    const L = this.level!;
+    this.winT = 0;
+    for (let i = 0; i < L.targetCell.length; i++) {
+      const k = L.targetCell[i];
+      this.burst(this.cx(k), this.cy(k), theme.beam[L.targetColor[i]], 26, this.cell * 5, this.cell * 0.4, 1.0);
+      this.burst(this.cx(k), this.cy(k), 0xffffff, 10, this.cell * 3.5, this.cell * 0.3, 0.8);
+    }
+  }
+
+  showPreview(seconds = 3): void {
+    this.previewT = 0;
+    this.previewDur = seconds;
+  }
+
+  get previewing(): boolean {
+    return this.previewT >= 0;
+  }
+
+  // ---------------------------------------------------------------- per-frame
+
+  private drawSlot(slot: number, x: number, y: number, len: number, angle: number, color: number, alpha: number): void {
+    const c = this.cell;
+    const lineW = Math.max(3, c * 0.075);
+    const coreW = Math.max(1.4, c * 0.028);
+    const k = (c * 0.55) / 64;
+    const glow = this.glowSeg[slot];
+    glow.position.set(x, y);
+    glow.rotation = angle;
+    glow.scale.set(k * (0.6 + 0.4 * this.glowBoost));
+    glow.width = len / glow.scale.x + 64;
+    glow.height = 64;
+    glow.tint = color;
+    glow.alpha = Math.min(1, 0.75 * this.glowBoost) * alpha;
+    const ca = Math.cos(angle);
+    const sa = Math.sin(angle);
+    const line = this.lineSeg[slot];
+    line.alpha = alpha;
+    line.position.set(x - ca * lineW * 0.5, y - sa * lineW * 0.5);
+    line.rotation = angle;
+    line.width = len + lineW;
+    line.height = lineW;
+    line.tint = color;
+    const core = this.coreSeg[slot];
+    core.position.set(x - ca * coreW * 0.5, y - sa * coreW * 0.5);
+    core.rotation = angle;
+    core.width = len + coreW;
+    core.height = coreW;
+    core.tint = 0xffffff;
+    core.alpha = 0.85 * alpha;
+  }
+
+  /** Length (in cells) of the segment leaving c towards d: 1, or 0.5 if it stops at the edge/a wall. */
+  private segLen(s: GameState, c: number, d: number): number {
+    const L = s.level;
+    const x = (c % L.cols) + DX[d];
+    const y = Math.floor(c / L.cols) + DY[d];
+    if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return 0.5;
+    const t = s.type[y * L.cols + x];
+    return t === Cell.Wall || t === Cell.Source ? 0.5 : 1;
+  }
+
+  /** Draw beams at clock t (cells); returns the number of slots used. */
+  private drawBeams(s: GameState, B: Beams, t: number, alpha: number, sparks: boolean): number {
+    const L = s.level;
+    const n4 = L.cells * 4;
+    let slot = 0;
+    const c = this.cell;
+    for (let e = 0; e < n4; e++) {
+      if (!B.out[e]) continue;
+      let start = UNREACHED;
+      let mask = 0;
+      for (let p = 0; p < 3; p++) {
+        const tp = B.time[p * n4 + e];
+        if (tp === UNREACHED) continue;
+        if (tp < start) start = tp;
+        if (tp <= t) mask |= 1 << p;
+      }
+      if (!mask || t <= start) continue;
+      const cell = e >> 2;
+      const d = e & 3;
+      const full = this.segLen(s, cell, d);
+      const f = Math.min(full, t - start);
+      const x = this.cx(cell);
+      const y = this.cy(cell);
+      this.drawSlot(slot++, x, y, c * f, DIR_ANGLE[d], theme.beam[mask], alpha);
+      if (sparks && f < full) {
+        this.sparkAcc++;
+        if ((this.sparkAcc & 3) === 0) {
+          this.particles.emit(x + DX[d] * c * f, y + DY[d] * c * f, theme.beam[mask], 1, c * 0.8, c * 0.22, 0.35, 3);
+        }
+      }
+    }
+    return slot;
+  }
+
+  private drawGhost(s: GameState, alpha: number): number {
+    const L = s.level;
+    const B = s.ghost;
+    let slot = 0;
+    const w = Math.max(1.5, this.cell * 0.03);
+    for (let e = 0; e < L.cells * 4; e++) {
+      const m = B.out[e];
+      if (!m) continue;
+      const cell = e >> 2;
+      const d = e & 3;
+      const len = this.cell * this.segLen(s, cell, d);
+      const sp = this.ghostSeg[slot++];
+      const a = DIR_ANGLE[d];
+      sp.position.set(this.cx(cell) - Math.cos(a) * w * 0.5, this.cy(cell) - Math.sin(a) * w * 0.5);
+      sp.rotation = a;
+      sp.width = len + w;
+      sp.height = w;
+      sp.tint = theme.beam[m];
+      sp.alpha = alpha;
+    }
+    return slot;
+  }
+
+  render(s: GameState, dt: number): void {
+    const L = this.level;
+    if (!L) return;
+    this.time += dt;
+
+    // ---- win: every beam flashes, then breathes
+    if (this.winT >= 0) {
+      this.winT += dt;
+      const w = this.winT;
+      this.glowBoost = w < 0.3 ? 1 + 1.6 * (1 - w / 0.3) + 0.6 : 1.45 + 0.35 * Math.sin((w - 0.3) * 2.6);
+    } else {
+      this.glowBoost = 1;
+    }
+
+    // ---- beams
+    let used = 0;
+    let previewAlpha = 0;
+    if (this.previewT >= 0) {
+      this.previewT += dt;
+      const t = this.previewT;
+      previewAlpha = Math.max(0, Math.min(1, t / 0.25, (this.previewDur - t) / 0.4));
+      if (t >= this.previewDur) this.previewT = -1;
+    }
+    if (s.phase === Phase.Firing || s.phase === Phase.Won || s.phase === Phase.Failed) {
+      const fade = s.phase === Phase.Failed ? Math.max(0.25, 1 - Math.max(0, this.failT - 0.6) / 0.4) : 1;
+      used = this.drawBeams(s, s.beams, s.phase === Phase.Firing ? s.t : 1e9, fade, s.phase === Phase.Firing);
+    } else if (this.previewT >= 0) {
+      used = this.drawBeams(s, s.beams, 1e9, previewAlpha * 0.9, false);
+    }
+    for (let k = used; k < this.usedSlots; k++) {
+      this.glowSeg[k].alpha = 0;
+      this.lineSeg[k].alpha = 0;
+      this.coreSeg[k].alpha = 0;
+    }
+    this.usedSlots = used;
+
+    // ---- ghost of the last failed shot (planning only)
+    const ghostTarget = s.phase === Phase.Plan && s.hasGhost && this.previewT < 0 ? 0.3 : 0;
+    this.ghostAlpha += (ghostTarget - this.ghostAlpha) * Math.min(1, dt * 6);
+    let ghostUsed = 0;
+    if (this.ghostAlpha > 0.01) ghostUsed = this.drawGhost(s, this.ghostAlpha);
+    for (let k = ghostUsed; k < this.usedGhost; k++) this.ghostSeg[k].alpha = 0;
+    this.usedGhost = ghostUsed;
+
+    // ---- receivers & gates: recipe dots light up with the colours received
+    const showLit = s.phase !== Phase.Plan || this.previewT >= 0;
+    const B = s.beams;
+    for (let i = 0; i < this.targets.length; i++) {
+      const sk = this.targets[i];
+      const arrived = s.phase === Phase.Firing ? s.targetSeen[i] === 1 : showLit && B.targetMask[i] !== 0;
+      this.paintSocket(sk, arrived ? this.maskAt(s, B, L.targetCell[i]) : 0, dt, s.phase === Phase.Plan ? previewAlpha : 1);
+    }
+    for (let i = 0; i < this.crystals.length; i++) {
+      const sk = this.crystals[i];
+      const arrived = s.phase === Phase.Firing ? s.crystalSeen[i] === 1 : showLit && B.crystalMask[i] !== 0;
+      this.paintSocket(sk, arrived ? this.maskAt(s, B, L.crystalCell[i]) : 0, dt, s.phase === Phase.Plan ? previewAlpha : 1);
+    }
+
+    // ---- failure: the faulty targets/crystals blink
+    if (this.failT >= 0) {
+      this.failT += dt;
+      const on = this.failT < 0.9 ? (Math.floor(this.failT / 0.15) % 2 === 0 ? 1 : 0.2) : Math.max(0, 1 - (this.failT - 0.9) / 0.3);
+      for (let i = 0; i < this.targets.length; i++) this.targets[i].fault.alpha = B.targetMask[i] !== L.targetColor[i] ? on : 0;
+      for (let i = 0; i < this.crystals.length; i++) this.crystals[i].fault.alpha = B.crystalMask[i] !== L.crystalColor[i] ? on : 0;
+      if (this.failT > 1.2) {
+        this.failT = -1;
+        for (const sk of this.targets) sk.fault.alpha = 0;
+        for (const sk of this.crystals) sk.fault.alpha = 0;
+      }
+    }
+
+    // ---- pieces
+    this.renderPieces(s, dt);
+
+    // ---- cell marker: drop target while dragging
+    const d = this.drag;
+    if (d && d.over >= 0) {
+      this.cellMark.position.set(this.cx(d.over), this.cy(d.over));
+      this.cellMark.alpha = 0.9;
+    } else if (this.cellMark.alpha !== 0) this.cellMark.alpha = 0;
+
+    // ---- hint ring
+    if (this.hintCell >= 0) {
+      this.hintT -= dt;
+      this.hintRing.alpha = this.hintT > 0 ? 0.35 + 0.45 * (0.5 + 0.5 * Math.sin(this.time * 12)) : 0;
+      if (this.hintT <= 0) this.hintCell = -1;
+    }
+
+    // ---- flash
+    if (this.flashT < 1) {
+      this.flashT = Math.min(1, this.flashT + dt / 0.35);
+      this.flash.alpha = 1 - this.flashT;
+      this.flash.width = this.flash.height = this.cell * (0.6 + 2.6 * this.flashT);
+    } else if (this.flash.alpha !== 0) this.flash.alpha = 0;
+
+    this.particles.update(dt);
+  }
+
+  /** Colour actually arriving at a cell (all directions). */
+  private maskAt(s: GameState, B: Beams, cell: number): number {
+    const L = s.level;
+    const i = L.targetOf[cell];
+    if (i >= 0) return B.targetMask[i];
+    const j = L.crystalOf[cell];
+    return j >= 0 ? B.crystalMask[j] : 0;
+  }
+
+  private paintSocket(sk: Socket, mask: number, dt: number, alpha: number): void {
+    for (let p = 0; p < 3; p++) sk.pips[p].alpha = (mask >> p) & 1 ? alpha : 0;
+    sk.core.alpha = mask === sk.need ? alpha : 0;
+    if (sk.pop > 0) sk.pop = Math.max(0, sk.pop - dt * 2.5);
+    if (mask) {
+      sk.glow.tint = theme.beam[mask];
+      sk.glow.alpha = (0.55 + 0.35 * sk.pop + (this.winT >= 0 ? 0.25 : 0)) * alpha;
+      sk.glow.scale.set((this.cell * 1.6 * (1 + 0.25 * sk.pop)) / 64);
+    } else if (sk.glow.alpha !== 0) sk.glow.alpha = 0;
+  }
+
+  private renderPieces(s: GameState, dt: number): void {
+    const L = s.level;
+    // Assign views to placed pieces, by item.
+    const views = this.pieces;
+    let vi = 0;
+    for (let it = 0; it < L.items.length; it++) {
+      // views of item `it` are contiguous: [start, start + count)
+      const start = vi;
+      const end = start + L.items[it].count;
+      let next = start;
+      for (let c = 0; c < L.cells && next < end; c++) {
+        if (s.item[c] !== it) continue;
+        const v = views[next++];
+        const type = L.items[it].cell;
+        const o = type === Cell.Mirror || type === Cell.Mirror1 ? s.param[c] : 0;
+        if (v.cell !== c) {
+          v.cell = c;
+          v.o = o;
+          v.rot = v.rotTo = pieceAngle(type, o);
+          v.rotT = 1;
+        } else if (v.o !== o) {
+          // A quarter turn clockwise (back for an undo of a single-sided mirror).
+          const back = type === Cell.Mirror1 && ((o - v.o) & 3) === 3;
+          v.o = o;
+          v.rotFrom = v.rot;
+          v.rotTo = v.rotTo + (back ? -Math.PI / 2 : Math.PI / 2);
+          v.rotT = 0;
+        }
+        if (v.rotT < 1) {
+          v.rotT = Math.min(1, v.rotT + dt / 0.16);
+          v.rot = v.rotFrom + (v.rotTo - v.rotFrom) * easeOutBack(v.rotT);
+        }
+        v.body.rotation = v.rot;
+        let ox = 0;
+        if (this.shakeCell === c && this.shakeT > 0) ox = Math.sin(this.shakeT * 40) * 4 * this.shakeT;
+        v.root.position.set(this.cx(c) + ox, this.cy(c));
+        const dragged = this.drag !== null && this.drag.from === c;
+        v.root.alpha = dragged ? 0.25 : 1;
+        v.lock.alpha = s.locked[c] ? 0.8 : 0;
+      }
+      for (let k = next; k < end; k++) {
+        if (views[k].root.alpha !== 0) views[k].root.alpha = 0;
+        views[k].cell = -1;
+      }
+      vi = end;
+    }
+    if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt / 0.3);
+
+    // Dragged piece follows the finger, slightly enlarged.
+    for (let it = 0; it < this.dragViews.length; it++) {
+      const v = this.dragViews[it];
+      const d = this.drag;
+      if (d && d.item === it) {
+        v.root.alpha = 0.95;
+        v.root.position.set(d.x, d.y);
+        v.root.scale.set(1.15);
+        v.body.rotation = pieceAngle(L.items[it].cell, d.o);
+      } else if (v.root.alpha !== 0) v.root.alpha = 0;
+    }
+  }
+}

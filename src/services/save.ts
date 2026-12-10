@@ -1,0 +1,93 @@
+/**
+ * Persistent save (progress, stars, lives, settings) through @capacitor/preferences
+ * (UserDefaults on iOS, SharedPreferences on Android, localStorage on the web).
+ */
+import { Preferences } from '@capacitor/preferences';
+import { fullLives, type LivesData } from '../engine/lives';
+import type { Lang } from '../i18n';
+
+export interface SaveData {
+  version: 1;
+  /** Best stars per level id (index = id - 1), 0 = not completed. */
+  stars: number[];
+  /** Highest unlocked level id. */
+  unlocked: number;
+  /** Last level played (for "Continue"). */
+  current: number;
+  lives: LivesData;
+  settings: { sound: boolean; haptics: boolean; lang: Lang | null };
+  /** Board elements already introduced to the player ("New" card). */
+  seen: string[];
+}
+
+const KEY = 'lumigram.save.v1';
+
+export function defaultSave(now: number): SaveData {
+  return {
+    version: 1,
+    stars: [],
+    unlocked: 1,
+    current: 1,
+    lives: fullLives(now),
+    settings: { sound: true, haptics: true, lang: null },
+    seen: [],
+  };
+}
+
+/** Merge stored JSON with defaults, ignoring anything malformed. */
+export function parseSave(raw: string | null, now: number): SaveData {
+  const d = defaultSave(now);
+  if (!raw) return d;
+  try {
+    const p = JSON.parse(raw) as Partial<SaveData>;
+    if (Array.isArray(p.stars)) d.stars = p.stars.map((n) => (Number.isFinite(n) ? Math.max(0, Math.min(3, n)) : 0));
+    if (Number.isFinite(p.unlocked)) d.unlocked = Math.max(1, p.unlocked!);
+    if (Number.isFinite(p.current)) d.current = Math.max(1, p.current!);
+    if (p.lives && Number.isFinite(p.lives.lives) && Number.isFinite(p.lives.since)) d.lives = { lives: p.lives.lives, since: p.lives.since };
+    if (Array.isArray(p.seen)) d.seen = p.seen.filter((x): x is string => typeof x === 'string');
+    if (p.settings) {
+      d.settings.sound = p.settings.sound !== false;
+      d.settings.haptics = p.settings.haptics !== false;
+      d.settings.lang = p.settings.lang === 'fr' || p.settings.lang === 'en' ? p.settings.lang : null;
+    }
+  } catch {
+    /* corrupted save: start fresh */
+  }
+  return d;
+}
+
+export class SaveStore {
+  data: SaveData;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+
+  private constructor(data: SaveData) {
+    this.data = data;
+  }
+
+  static async load(now = Date.now()): Promise<SaveStore> {
+    let raw: string | null = null;
+    try {
+      raw = (await Preferences.get({ key: KEY })).value;
+    } catch {
+      raw = null;
+    }
+    return new SaveStore(parseSave(raw, now));
+  }
+
+  /** Write soon (coalesces bursts of changes). */
+  save(): void {
+    if (this.timer) return;
+    this.timer = setTimeout(() => void this.flush(), 250);
+  }
+
+  /** Write now (lives lost, level completed, app going to background). */
+  async flush(): Promise<void> {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    try {
+      await Preferences.set({ key: KEY, value: JSON.stringify(this.data) });
+    } catch {
+      /* storage unavailable: keep playing */
+    }
+  }
+}

@@ -1,0 +1,6 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <!-- Lumigram is a brand name: identical in French. -->
+    <string name="app_name">Lumigram</string>
+    <string name="title_activity_main">Lumigram</string>
+</resources>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#07070d" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <title>Lumigram</title>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="fps" hidden></div>
+
+    <main id="ui">
+      <!-- HOME -->
+      <section id="screen-home" class="screen">
+        <div class="topbar">
+          <span class="spacer"></span>
+          <button class="icon-btn" id="home-settings" data-icon="gear" data-i18n-aria="reglages"></button>
+        </div>
+        <div class="home-body">
+          <div class="home-glyph" id="home-glyph"></div>
+          <h1 class="logo">Lumigram</h1>
+          <p class="tagline" data-i18n="accueil_sous_titre"></p>
+          <div class="hearts" id="home-hearts" data-i18n-aria="vies"></div>
+        </div>
+        <div class="home-actions">
+          <button class="btn btn-primary" id="home-continue">
+            <span data-i18n="continuer"></span><span class="btn-sub mono" id="home-level"></span>
+          </button>
+          <button class="btn btn-ghost" id="home-map"><span data-icon="map"></span><span data-i18n="carte"></span></button>
+        </div>
+      </section>
+
+      <!-- MAP -->
+      <section id="screen-map" class="screen">
+        <div class="topbar">
+          <button class="icon-btn" id="map-back" data-icon="back" data-i18n-aria="retour"></button>
+          <h2 class="screen-title" data-i18n="carte_titre"></h2>
+          <span class="icon-spacer"></span>
+        </div>
+        <div class="map-grid" id="map-grid"></div>
+      </section>
+
+      <!-- GAME -->
+      <section id="screen-game" class="screen">
+        <header class="hud">
+          <button class="icon-btn" id="btn-pause" data-icon="pause" data-i18n-aria="pause"></button>
+          <div class="hud-level">
+            <span class="hud-label" data-i18n="niveau"></span>
+            <span class="hud-num mono glow" id="hud-level">01</span>
+          </div>
+          <div class="hud-moves" id="hud-try-box">
+            <span class="hud-num-sm mono" id="hud-try">1</span>
+            <span class="hud-label" data-i18n="essai"></span>
+          </div>
+        </header>
+        <div class="hearts" id="hud-hearts" data-i18n-aria="vies"></div>
+        <div class="objective"><p data-i18n="objectif"></p></div>
+        <div id="board-slot">
+          <div id="toast" class="toast" hidden></div>
+        </div>
+        <div class="tray" id="tray" data-i18n-aria="pieces"></div>
+        <nav class="actions">
+          <button class="booster" id="b-undo" data-i18n-aria="annuler">
+            <span class="booster-icon" data-icon="undo"></span><span class="booster-label" data-i18n="annuler"></span>
+          </button>
+          <button class="btn-launch" id="btn-launch"><span data-icon="play"></span><span data-i18n="lancer"></span></button>
+          <button class="booster" id="b-hint" data-i18n-aria="indice">
+            <span class="booster-icon" data-icon="hint"></span><span class="booster-label" data-i18n="indice"></span>
+            <span class="badge mono" id="b-hint-n">1</span>
+          </button>
+          <button class="booster" id="b-preview" data-i18n-aria="apercu">
+            <span class="booster-icon" data-icon="eye"></span><span class="booster-label" data-i18n="apercu"></span>
+            <span class="badge badge-ad" data-i18n="pub"></span>
+          </button>
+        </nav>
+      </section>
+
+      <div id="info" class="info" role="status" hidden>
+        <span class="info-icon"></span>
+        <div class="info-text"><b></b><span class="info-tag"></span><p></p></div>
+      </div>
+
+      <!-- NEW ELEMENTS (first time they appear) -->
+      <section id="ov-intro" class="overlay" hidden>
+        <div class="sheet intro">
+          <h2 class="sheet-title" data-i18n="nouveau"></h2>
+          <ul class="intro-list" id="intro-list"></ul>
+          <p class="intro-tip" data-i18n="revoir"></p>
+          <button class="btn btn-primary" id="intro-ok"><span data-i18n="compris"></span></button>
+        </div>
+      </section>
+
+      <div id="hand" class="hand" hidden><span class="hand-piece"></span><span class="hand-icon" data-icon="hand"></span></div>
+
+      <!-- PAUSE / SETTINGS -->
+      <section id="ov-pause" class="overlay" hidden>
+        <div class="sheet">
+          <h2 class="sheet-title" id="pause-title" data-i18n="pause"></h2>
+          <div class="sheet-actions" id="pause-actions">
+            <button class="btn btn-primary" id="p-resume"><span data-icon="play"></span><span data-i18n="reprendre"></span></button>
+            <button class="btn btn-ghost" id="p-restart"><span data-icon="replay"></span><span data-i18n="recommencer"></span></button>
+          </div>
+          <div class="settings">
+            <button class="setting" id="s-sound"><span data-icon="sound"></span><span data-i18n="son"></span><span class="setting-val" id="s-sound-v"></span></button>
+            <button class="setting" id="s-haptics"><span data-icon="vibrate"></span><span data-i18n="vibrations"></span><span class="setting-val" id="s-haptics-v"></span></button>
+            <button class="setting" id="s-lang"><span data-icon="globe"></span><span data-i18n="langue"></span><span class="setting-val" id="s-lang-v"></span></button>
+          </div>
+          <button class="btn btn-text" id="p-quit"><span data-i18n="quitter"></span></button>
+          <button class="btn btn-text" id="p-close" hidden><span data-i18n="fermer"></span></button>
+        </div>
+      </section>
+
+      <!-- LEVEL COMPLETE -->
+      <section id="ov-win" class="overlay overlay-full" hidden>
+        <p class="win-kicker" id="win-kicker">Lumigram · nº 07</p>
+        <div class="win-figure">
+          <div class="rays"></div>
+          <div id="win-figure"></div>
+        </div>
+        <div class="stars" id="win-stars">
+          <span class="star" data-icon="star"></span><span class="star star-big" data-icon="star"></span><span class="star" data-icon="star"></span>
+        </div>
+        <h2 class="win-title" data-i18n="reussi"></h2>
+        <p class="win-sub" data-i18n="reussi_sous_titre"></p>
+        <div class="stat-cards">
+          <div class="stat"><span class="stat-num mono" id="win-tries">1</span><span class="hud-label" data-i18n="essais"></span></div>
+          <div class="stat"><span class="stat-num mono" id="win-pieces">3</span><span class="hud-label" data-i18n="pieces"></span></div>
+        </div>
+        <div class="win-actions">
+          <button class="btn btn-primary btn-big" id="w-next"><span data-i18n="suivant"></span><span data-icon="arrowRight"></span></button>
+          <div class="row">
+            <button class="btn btn-ghost" id="w-replay"><span data-icon="replay"></span><span data-i18n="rejouer"></span></button>
+            <button class="btn btn-ghost" id="w-map"><span data-icon="map"></span><span data-i18n="carte"></span></button>
+          </div>
+        </div>
+      </section>
+
+      <!-- OUT OF LIVES -->
+      <section id="ov-lives" class="overlay overlay-full" hidden>
+        <div class="topbar">
+          <span class="spacer"></span>
+          <button class="icon-btn" id="l-close" data-icon="close" data-i18n-aria="fermer"></button>
+        </div>
+        <div class="lives-ring">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="52" class="ring-bg" />
+            <circle cx="60" cy="60" r="52" class="ring-fg" id="l-ring" />
+          </svg>
+          <span class="lives-heart" data-icon="heartCracked"></span>
+        </div>
+        <h2 class="lives-title" data-i18n="plus_de_vies"></h2>
+        <div class="hearts hearts-big" id="l-hearts"></div>
+        <p class="lives-next" data-i18n="prochaine_vie"></p>
+        <p class="lives-timer mono" id="l-timer">19:59</p>
+        <div class="win-actions">
+          <button class="btn btn-ad btn-big" id="l-ad"><span data-icon="ad"></span><span data-i18n="pub_vie"></span></button>
+          <button class="btn btn-text" id="l-later"><span data-i18n="plus_tard"></span></button>
+        </div>
+      </section>
+
+      <!-- FAKE AD (web / dev only) -->
+      <section id="ov-ad" class="overlay" hidden>
+        <div class="sheet ad-sheet">
+          <span class="badge badge-ad" data-i18n="pub"></span>
+          <p class="ad-title" data-i18n="pub_test"></p>
+          <p class="ad-count mono" id="ad-count"></p>
+        </div>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

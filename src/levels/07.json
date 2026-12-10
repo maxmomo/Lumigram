@@ -1,0 +1,45 @@
+{
+ "id": 7,
+ "cols": 5,
+ "rows": 6,
+ "walls": [
+  [3, 5]
+ ],
+ "sources": [
+  {
+   "at": [2, 5],
+   "dir": "N",
+   "color": "R"
+  },
+  {
+   "at": [0, 2],
+   "dir": "E",
+   "color": "B"
+  }
+ ],
+ "targets": [
+  {
+   "at": [4, 1],
+   "color": "M"
+  }
+ ],
+ "crystals": [],
+ "inventory": [
+  {
+   "kind": "mirror",
+   "n": 2
+  }
+ ],
+ "solution": [
+  {
+   "at": [2, 1],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [4, 2],
+   "kind": "mirror",
+   "o": "/"
+  }
+ ]
+}
