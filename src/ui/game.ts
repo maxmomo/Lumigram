@@ -383,15 +383,6 @@ export class GameController {
     if (this.tutorialDirty) this.updateTutorial();
   }
 
-  private failReason(): Key {
-    const s = this.state!;
-    const L = s.level;
-    const B = s.beams;
-    for (let i = 0; i < L.targetCell.length; i++) if (B.targetMask[i] && B.targetMask[i] !== L.targetColor[i]) return 'echec_couleur';
-    for (let i = 0; i < L.targetCell.length; i++) if (!B.targetMask[i]) return 'echec_eteinte';
-    return 'echec_cristal';
-  }
-
   private beginFail(): void {
     this.seq = 'fail';
     this.seqT = 0;
@@ -399,7 +390,8 @@ export class GameController {
     this.board.fail();
     haptics.error();
     sfx.fail();
-    this.showToast('surexpose', this.failReason(), false);
+    // No message: the board says it (faulty bulbs blink, the missed shot stays as a ghost,
+    // the life bulb burns out in the HUD).
     this.hideHand();
     if (!isTutorial(this.json)) {
       this.hooks.loseLife();

@@ -16,7 +16,8 @@ import { getLang, setLang, t, translateDom } from '../i18n';
 import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
-import { figureSvg } from './figure-svg';
+import { BEAM_CSS, bulbSvg, CHAPTERS, homeSceneSvg, levelColor, wireSvg } from './workshop';
+import { COLOR_MASK } from '../engine/level';
 
 type ScreenName = 'home' | 'map' | 'game';
 type OverlayName = 'pause' | 'settings' | 'win' | 'lives' | 'ad' | 'intro';
@@ -91,13 +92,14 @@ export class App {
       el.replaceChildren();
       for (let i = 0; i < MAX_LIVES; i++) {
         const h = document.createElement('span');
-        h.innerHTML = ICONS.heart;
+        h.innerHTML = bulbSvg('var(--accent)');
         el.appendChild(h);
       }
     }
     for (let i = 0; i < MAX_LIVES; i++) {
       const h = el.children[i] as HTMLElement;
-      h.className = `heart ${i < n ? 'full' : 'empty'}${lost && i === n ? ' lost' : ''}`;
+      // A lost life is a bulb that flickers and burns out.
+      h.className = `life${i < n ? ' on' : ''}${lost && i === n ? ' lost' : ''}`;
     }
   }
 
@@ -167,7 +169,8 @@ export class App {
     this.save.save();
     this.show('game');
     this.game.start(json);
-    $('win-figure').innerHTML = figureSvg(json); // prepared now: opening the result screen stays cheap
+    // The level's bulbs, prepared now: opening the result screen stays cheap.
+    $('win-figure').innerHTML = json.targets.map((t) => `<span class="win-bulb">${bulbSvg(BEAM_CSS[COLOR_MASK[t.color]])}</span>`).join('');
     this.renderHearts($('hud-hearts'));
     this.relayout();
     if (this.lives() <= 0 && !isTutorial(json)) this.openLives();
@@ -210,32 +213,47 @@ export class App {
   private renderHome(): void {
     const id = Math.min(this.save.data.current, LEVELS.length);
     $('home-level').textContent = `${t('numero')} ${pad2(id)}`;
-    const done = this.save.data.stars.filter((s) => s > 0).length;
-    const glyphLevel = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, done > 0 ? id - 2 : 2))];
-    $('home-glyph').innerHTML = figureSvg(glyphLevel);
+    if (!$('home-glyph').firstChild) $('home-glyph').innerHTML = homeSceneSvg();
     this.renderHearts($('home-hearts'));
     $('home-achievements').hidden = $('home-leaderboard').hidden = !this.games.available;
   }
 
+  /** The map: one string of bulbs per chapter, lit in each level's colour once solved. */
   private renderMap(): void {
-    const grid = $('map-grid');
-    grid.replaceChildren();
+    const list = $('map-grid');
+    list.replaceChildren();
     const d = this.save.data;
-    LEVELS.forEach((lvl) => {
-      const b = document.createElement('button');
-      const locked = lvl.id > d.unlocked;
-      b.className = `tile${locked ? ' locked' : ''}${lvl.id === d.current ? ' current' : ''}`;
-      const stars = d.stars[lvl.id - 1] ?? 0;
-      b.innerHTML =
-        `<span class="tile-num">${pad2(lvl.id)}</span>` +
-        (locked
-          ? `<span class="tile-lock">${ICONS.lock}</span>`
-          : `<span class="tile-stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`);
-      b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
-      if (!locked) b.addEventListener('click', () => this.play(lvl.id));
-      grid.appendChild(b);
+    const total = d.stars.reduce((sum, s) => sum + (s || 0), 0);
+    $('map-total').textContent = `${total} / ${LEVELS.length * 3}`;
+    CHAPTERS.forEach((ch, ci) => {
+      const levels = LEVELS.slice(ch.from - 1, ch.to);
+      if (!levels.length) return;
+      const got = levels.reduce((sum, l) => sum + (d.stars[l.id - 1] ?? 0), 0);
+      const sec = document.createElement('section');
+      sec.className = `chapter${ch.from > d.unlocked ? ' dark' : ''}`;
+      sec.innerHTML =
+        `<header class="chapter-head"><span class="chapter-kicker">${t('chapitre')} ${ci + 1}</span>` +
+        `<h2 class="chapter-name">${t(ch.key)}</h2>` +
+        `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${levels.length * 3}</span></header>` +
+        `<div class="garland"><div class="wire">${wireSvg(levels.length)}</div><div class="bulbs"></div></div>`;
+      const row = sec.querySelector('.bulbs')!;
+      for (const lvl of levels) {
+        const locked = lvl.id > d.unlocked;
+        const stars = d.stars[lvl.id - 1] ?? 0;
+        const b = document.createElement('button');
+        b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${lvl.id === d.current ? ' current' : ''}`;
+        b.innerHTML =
+          `<span class="lvl-bulb">${bulbSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
+          `<span class="lvl-num mono">${pad2(lvl.id)}</span>` +
+          `<span class="lvl-stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
+        b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
+        if (locked) b.disabled = true;
+        else b.addEventListener('click', () => this.play(lvl.id));
+        row.appendChild(b);
+      }
+      list.appendChild(sec);
     });
-    grid.querySelector('.current')?.scrollIntoView({ block: 'center' });
+    list.querySelector('.current')?.closest('.chapter')?.scrollIntoView({ block: 'center' });
   }
 
   // ------------------------------------------------------------------ overlays
@@ -304,7 +322,11 @@ export class App {
     const starEls = [...$('win-stars').children] as HTMLElement[];
     for (const el of starEls) el.classList.remove('on');
     $('w-next').hidden = json.id >= LEVELS.length;
+    const bulbs = [...$('win-figure').children] as HTMLElement[];
+    for (const b of bulbs) b.classList.remove('on');
     this.open('win');
+    // The bulbs light one after the other, then the stars come.
+    bulbs.forEach((b, k) => setTimeout(() => b.classList.add('on'), 120 + k * 110));
     // Stars appear one by one, each with a haptic tick.
     const order = [0, 1, 2];
     order.forEach((i, k) => {
@@ -318,6 +340,7 @@ export class App {
   }
 
   private openLives(): void {
+    if (!$('l-bulb').firstChild) $('l-bulb').innerHTML = bulbSvg('var(--accent)');
     this.renderHearts($('l-hearts'));
     this.updateLivesTimer();
     this.open('lives');

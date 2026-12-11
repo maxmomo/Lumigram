@@ -209,7 +209,7 @@ async function shots() {
       await helpers(p2);
       await playSolution(p2, true);
       await p2.click('#btn-launch', { force: true });
-      await p2.waitForSelector('#toast:not([hidden]):not(.info)', { timeout: 15000 });
+      await p2.waitForFunction(() => (window as any).__lumigram.app.game.seq === 'fail', null, { timeout: 15000 });
       await p2.waitForTimeout(150);
       await shot(p2, `${pre}-10-fail`);
       await p2.waitForTimeout(1600);

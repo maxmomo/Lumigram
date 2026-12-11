@@ -51,7 +51,7 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
 - **Accessibilité des couleurs :** chaque récepteur et porte porte sa **recette en points R/V/B** (R en haut, V en bas à droite, B en bas à gauche), et les filtres de couleur composée aussi. La règle du mélange se lit donc sans distinguer les couleurs : un récepteur magenta a des points R et B. Au tir, chaque point s'allume quand sa primaire arrive, et la coupelle se remplit quand la couleur est exacte.
 - **Après un tir raté :**
   - Les récepteurs et portes fautifs clignotent en blanc, et non en rouge, car le rouge est une couleur de lumière.
-  - Le toast « Surexposé » donne la raison, et le joueur perd une vie.
+  - Aucun message (retiré le 11/12/2026, à la demande du joueur) : le plateau suffit, et le joueur perd une vie, montrée par une ampoule qui grille dans le HUD.
   - Le plateau revient en planification **avec les pièces en place**.
   - Le tir raté reste affiché en **fantôme** léger, pour apprendre de l'erreur sans révéler le prochain tir.
 - **Étoiles :** 3 si c'est réussi du 1er coup, 2 au 2e essai, 1 au-delà. Utiliser l'Indice ou l'Aperçu plafonne à 2 étoiles.

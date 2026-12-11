@@ -20,7 +20,8 @@ export const ICONS = {
   vibrate: svg('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>'),
   globe: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>'),
   lock: svg('<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'),
-  gear: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M5.6 18.4l1.8-1.8M16.6 7.4l1.8-1.8"/>'),
+  // Cog with real teeth (the old one read as a sun).
+  gear: svg('<circle cx="12" cy="12" r="2.8"/><path d="M10.4 3.2h3.2l.5 2.4a6.8 6.8 0 0 1 1.7 1l2.3-.8 1.6 2.8-1.8 1.6a6.9 6.9 0 0 1 0 1.9l1.8 1.6-1.6 2.8-2.3-.8a6.8 6.8 0 0 1-1.7 1l-.5 2.4h-3.2l-.5-2.4a6.8 6.8 0 0 1-1.7-1l-2.3.8-1.6-2.8 1.8-1.6a6.9 6.9 0 0 1 0-1.9L4.3 8.6l1.6-2.8 2.3.8a6.8 6.8 0 0 1 1.7-1z"/>'),
   trophy: svg('<path d="M8 4.5h8v5a4 4 0 0 1-8 0z"/><path d="M8 6.5H5a3 3 0 0 0 3 4M16 6.5h3a3 3 0 0 1-3 4"/><path d="M12 13.5V17M8.5 20h7M9.5 17h5"/>'),
   podium: svg('<path d="M9 20V9.5h6V20M3.5 20v-6H9M15 13h5.5v7M2.5 20h19"/><path d="m12 4 .8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2z"/>'),
   ad: svg('<rect x="3.5" y="6" width="17" height="12" rx="2"/><path d="M10 9.5v5l4-2.5z"/>'),

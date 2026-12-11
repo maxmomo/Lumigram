@@ -25,9 +25,8 @@
           <button class="icon-btn" id="home-settings" data-icon="gear" data-i18n-aria="reglages"></button>
         </div>
         <div class="home-body">
-          <div class="home-glyph" id="home-glyph"></div>
+          <div class="scene" id="home-glyph"></div>
           <h1 class="logo">Lumigram</h1>
-          <p class="tagline" data-i18n="accueil_sous_titre"></p>
           <div class="hearts" id="home-hearts" data-i18n-aria="vies"></div>
           <p class="home-note" id="home-note" role="status" hidden></p>
         </div>
@@ -44,9 +43,9 @@
         <div class="topbar">
           <button class="icon-btn" id="map-back" data-icon="back" data-i18n-aria="retour"></button>
           <h2 class="screen-title" data-i18n="carte_titre"></h2>
-          <span class="icon-spacer"></span>
+          <span class="map-total mono" id="map-total" data-i18n-aria="etoiles"></span>
         </div>
-        <div class="map-grid" id="map-grid"></div>
+        <div class="map-list" id="map-grid"></div>
       </section>
 
       <!-- GAME -->
@@ -131,7 +130,6 @@
           <span class="star" data-icon="star"></span><span class="star star-big" data-icon="star"></span><span class="star" data-icon="star"></span>
         </div>
         <h2 class="win-title" data-i18n="reussi"></h2>
-        <p class="win-sub" data-i18n="reussi_sous_titre"></p>
         <div class="stat-cards">
           <div class="stat"><span class="stat-num mono" id="win-tries">1</span><span class="hud-label" data-i18n="essais"></span></div>
           <div class="stat"><span class="stat-num mono" id="win-pieces">3</span><span class="hud-label" data-i18n="pieces"></span></div>
@@ -156,7 +154,7 @@
             <circle cx="60" cy="60" r="52" class="ring-bg" />
             <circle cx="60" cy="60" r="52" class="ring-fg" id="l-ring" />
           </svg>
-          <span class="lives-heart" data-icon="heartCracked"></span>
+          <span class="lives-bulb life lost-done" id="l-bulb"></span>
         </div>
         <h2 class="lives-title" data-i18n="plus_de_vies"></h2>
         <div class="hearts hearts-big" id="l-hearts"></div>

@@ -23,7 +23,6 @@ describe('i18n', () => {
     expect(t('pub_vie')).toBe('Regarder une pub pour +1 vie');
     setLang('en');
     expect(t('objectif')).toBe('Light every bulb with its exact colour');
-    expect(t('surexpose')).toBe('Overexposed');
     expect(t('pub_recompense', { s: 3 })).toBe('Reward in 3 s');
   });
 
