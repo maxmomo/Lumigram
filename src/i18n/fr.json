@@ -79,5 +79,11 @@
   "coul_W": "blanc",
   "nouveau": "Nouveau",
   "compris": "Compris",
-  "revoir": "Touche un élément du plateau pour revoir son rôle."
+  "revoir": "Touche un élément du plateau pour revoir son rôle.",
+  "succes": "Succès",
+  "classement": "Classement",
+  "choix_pub": "Choix publicitaires",
+  "jeux_connexion": "Connecte-toi à {name} pour voir tes succès et le classement",
+  "jeux_connexion_ios": "Pour voir tes succès et le classement, connecte-toi dans Réglages > Game Center",
+  "jeux_indispo": "{name} est indisponible pour le moment"
 }

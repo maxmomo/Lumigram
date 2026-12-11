@@ -136,7 +136,10 @@ async function boot(): Promise<void> {
   app.show('home');
   onResize();
   requestAnimationFrame(() => {
-    if (Capacitor.isNativePlatform()) SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
+    if (!Capacitor.isNativePlatform()) return;
+    SplashScreen.hide({ fadeOutDuration: 250 }).catch(() => {});
+    // Game Center / Play Games, then ad consent: after the splash, never in front of it.
+    setTimeout(() => void app!.startServices(), 400);
   });
 }
 

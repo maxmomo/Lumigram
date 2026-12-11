@@ -17,7 +17,11 @@
       <!-- HOME -->
       <section id="screen-home" class="screen">
         <div class="topbar">
-          <span class="spacer"></span>
+          <div class="topbar-group">
+            <!-- Game Center (iOS) / Play Games (Android): shown once the native service answers. -->
+            <button class="icon-btn" id="home-achievements" data-icon="trophy" data-i18n-aria="succes" hidden></button>
+            <button class="icon-btn" id="home-leaderboard" data-icon="podium" data-i18n-aria="classement" hidden></button>
+          </div>
           <button class="icon-btn" id="home-settings" data-icon="gear" data-i18n-aria="reglages"></button>
         </div>
         <div class="home-body">
@@ -25,6 +29,7 @@
           <h1 class="logo">Lumigram</h1>
           <p class="tagline" data-i18n="accueil_sous_titre"></p>
           <div class="hearts" id="home-hearts" data-i18n-aria="vies"></div>
+          <p class="home-note" id="home-note" role="status" hidden></p>
         </div>
         <div class="home-actions">
           <button class="btn btn-primary" id="home-continue">
@@ -108,6 +113,7 @@
             <button class="setting" id="s-sound"><span data-icon="sound"></span><span data-i18n="son"></span><span class="setting-val" id="s-sound-v"></span></button>
             <button class="setting" id="s-haptics"><span data-icon="vibrate"></span><span data-i18n="vibrations"></span><span class="setting-val" id="s-haptics-v"></span></button>
             <button class="setting" id="s-lang"><span data-icon="globe"></span><span data-i18n="langue"></span><span class="setting-val" id="s-lang-v"></span></button>
+            <button class="setting" id="s-ads" hidden><span data-icon="ad"></span><span data-i18n="choix_pub"></span><span class="setting-val" data-icon="arrowRight"></span></button>
           </div>
           <button class="btn btn-text" id="p-quit"><span data-i18n="quitter"></span></button>
           <button class="btn btn-text" id="p-close" hidden><span data-i18n="fermer"></span></button>
@@ -158,6 +164,7 @@
         <p class="lives-timer mono" id="l-timer">19:59</p>
         <div class="win-actions">
           <button class="btn btn-ad btn-big" id="l-ad"><span data-icon="ad"></span><span data-i18n="pub_vie"></span></button>
+          <p class="lives-note" id="l-note" role="status" data-i18n="pub_indispo" hidden></p>
           <button class="btn btn-text" id="l-later"><span data-i18n="plus_tard"></span></button>
         </div>
       </section>

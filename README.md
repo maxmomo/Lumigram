@@ -100,14 +100,40 @@ npm run check:browser -- boosters <dossier>   # Indice / Aperçu / Annuler
 npm run assets    # Pillow : génère icônes et splash Android/iOS dans les projets natifs
 ```
 
-## Publicité (AdMob)
+## Publicité (Unity LevelPlay)
 
-Le code contient **uniquement les identifiants de test officiels de Google** :
+Même intégration que dans pronoVelo : plugin `capacitor-levelplay-ads` (version exacte 1.1.1), réseaux ironSource Ads et Unity Ads, vidéo récompensée seulement (« +1 vie » et « Aperçu »). Code : `src/services/ads.ts` et `src/services/ads-consent.ts`.
 
-- l'App ID dans `AndroidManifest.xml` et `Info.plist` ;
-- les blocs « récompensé » dans `src/services/ads.ts`.
+- **Ordre au premier lancement :** connexion Game Center ou Play Jeux, puis fenêtre de consentement du plugin (RGPD), puis fenêtre de suivi d'Apple (ATT, sur iOS), puis démarrage du SDK. Un refus donne des pubs non personnalisées. Réglages > « Choix publicitaires » rouvre la fenêtre.
+- **Identifiants à renseigner** dans `LEVELPLAY` (`src/services/ads.ts`) : la clé d'app et le bloc « vidéo récompensée », pour iOS et pour Android (platform.ironsrc.com : *Apps*, puis *Setup > Ad units*). Tant qu'un identifiant vaut `TODO`, il n'y a aucune pub sur cette plateforme, et le jeu affiche « Aucune publicité disponible ».
+- **Configuration native**, maintenue par `npx cap sync` (hook `capacitor:sync:after` du plugin, à partir du bloc `levelplay` de `package.json`) :
+  - sur Android, l'adaptateur Unity Ads dans `android/app/build.gradle` ;
+  - sur iOS, le texte ATT, les SKAdNetwork et `LevelPlayCMPProvider` dans `Info.plist`, plus le trait SPM `unityads` dans `capacitor.config.ts`.
+- **iOS :** le paquet SPM 1.x embarque le SDK LevelPlay ; le patch de pronoVelo (0.1.42) n'est plus nécessaire. `-ObjC` est dans `OTHER_LDFLAGS`. Xcode 16.3 ou plus récent est requis (traits SPM, Swift tools 6.1).
+- **Tester :** construire avec `VITE_ADS_TEST=1` (mode test LevelPlay). Ne jamais tester de vraies pubs sur un appareil non déclaré dans LevelPlay (*Setup > Test devices*), ni cliquer sur ses propres pubs.
+- **Avant publication :** une page de politique de confidentialité, à indiquer dans `PRIVACY_URL` (`ads-consent.ts`) et dans les fiches des stores ; un fichier `app-ads.txt` sur le site de l'éditeur, avec les lignes fournies par LevelPlay.
 
-Avant de publier, remplacez-les par vos identifiants réels en dehors du code versionné (variables de build, fichiers non suivis), puis passez `initializeForTesting` à `false`.
+## Game Center et Google Play Jeux
+
+Un classement (total d'étoiles) et 7 succès, calculés à partir de la sauvegarde : la progression faite hors ligne ou sans être connecté est envoyée à la connexion suivante. La liste complète, avec noms et descriptions FR/EN, est dans [store/game-services.md](store/game-services.md). Les boutons trophée et classement de l'accueil n'apparaissent que si le service répond.
+
+Aucun plugin Game Center n'existe pour Capacitor 9. Le jeu a donc son propre petit plugin natif, `GameServices` :
+- iOS : `ios/App/App/GameServicesPlugin.swift` (GameKit), enregistré dans `CapacitorView.swift` ;
+- Android : `android/.../GameServicesPlugin.java` (Play Games Services v2), enregistré dans `MainActivity.java`.
+
+Mise en place :
+
+1. **iOS :**
+   - la capacité Game Center est déjà dans `App.entitlements` ;
+   - dans App Store Connect, à la fiche de l'app, activer Game Center, puis créer le classement et les succès avec les ID de la fiche ;
+   - régénérer le profil App Store dans Codemagic (*Fetch profiles*) pour qu'il inclue Game Center.
+2. **Android :**
+   - dans la Play Console, ouvrir *Services de jeux Play > Configuration*, créer le projet et lier les identifiants OAuth (empreinte SHA-1 de la clé de signature de Google Play) ;
+   - créer le classement et les succès ;
+   - recopier l'ID du projet et chaque ID `CgkI…` dans `android/app/src/main/res/values/game_services.xml`.
+   
+   Tant que `game_services_project_id` est vide, Play Jeux reste coupé.
+3. **Versions :** au premier build réussi, figer `playGamesVersion` (`android/variables.gradle`, aujourd'hui `20.+`) sur la version résolue.
 
 ## Build dans le cloud (Codemagic)
 
@@ -121,7 +147,7 @@ Mise en place, une seule fois :
 4. iOS : dans App Store Connect, créer l'app avec l'identifiant `app.lumigram.game`, puis une clé API (*Utilisateurs et accès → Intégrations*, rôle *App Manager*). L'ajouter dans *Team settings → Team integrations → Developer Portal* sous le nom **`Lumigram ASC`**. Dans *Code signing identities*, générer ou importer un certificat de distribution, puis récupérer le profil App Store de `app.lumigram.game` (*Fetch profiles*).
 5. Lancer `android-release` puis `ios-release` à la main pour un premier essai, et lire les logs.
 
-Avant la vraie sortie, remplacer les identifiants AdMob de test par les vrais **via la configuration native du build** (voir « Publicité »), jamais en dur dans le code commun.
+Avant la vraie sortie, renseigner les identifiants LevelPlay, Game Center et Play Jeux : voir les deux sections ci-dessus.
 
 ## Structure
 
@@ -129,9 +155,9 @@ Avant la vraie sortie, remplacer les identifiants AdMob de test par les vrais **
 src/engine/     moteur pur (step, toggle, undo), solveur, vies
 src/render/     rendu PixiJS (plateau, tracé, particules)
 src/ui/         écrans HTML/CSS, contrôleur de partie, tutoriel
-src/services/   sauvegarde, haptique, audio, publicité
+src/services/   sauvegarde, haptique, audio, publicité (LevelPlay), Game Center / Play Jeux
 src/i18n/       fr.json / en.json + t()
 src/levels/     30 niveaux JSON
-store/          fiches magasin FR/EN
+store/          fiches magasin FR/EN, contenu Game Center / Play Jeux
 tests/          Vitest
 ```

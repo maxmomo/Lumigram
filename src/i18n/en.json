@@ -79,5 +79,11 @@
   "coul_W": "white",
   "nouveau": "New",
   "compris": "Got it",
-  "revoir": "Tap anything on the board to see what it does."
+  "revoir": "Tap anything on the board to see what it does.",
+  "succes": "Achievements",
+  "classement": "Leaderboard",
+  "choix_pub": "Ad choices",
+  "jeux_connexion": "Sign in to {name} to see your achievements and the leaderboard",
+  "jeux_connexion_ios": "To see your achievements and the leaderboard, sign in under Settings > Game Center",
+  "jeux_indispo": "{name} is unavailable right now"
 }

@@ -1,3 +1,6 @@
 /* Lumigram is a brand name: the same in every language. */
 "CFBundleDisplayName" = "Lumigram";
 "CFBundleName" = "Lumigram";
+
+/* Apple tracking prompt (ATT), shown before personalised ads. */
+"NSUserTrackingUsageDescription" = "Ton identifiant publicitaire sert à t'afficher des publicités adaptées. Tu peux refuser sans rien perdre du jeu.";

@@ -137,7 +137,19 @@ Règles de perf adoptées avec Pixi v8, mesurées et non supposées :
 
 - **`appId` :** `app.lumigram.game`, provisoire, à remplacer par le domaine réel avant publication.
 - **Node :** Capacitor 9 exige Node ≥ 24 (`.nvmrc` = 24, `engines` dans package.json). Le reste de la chaîne (Vite, Vitest, tsx) fonctionne aussi sous Node 22.
-- **AdMob :** **uniquement les identifiants de test officiels de Google**, avec `initializeForTesting: true`. À remplacer avant publication, en dehors du code versionné.
+- **Publicité : Unity LevelPlay (11/12/2026), à la place d'AdMob,** comme dans pronoVelo, où AdMob ne servait plus aucune pub sur iOS.
+  - Plugin `capacitor-levelplay-ads` en version exacte **1.1.1**. Son paquet SPM embarque le SDK, ce qui rend inutile le patch de pronoVelo (0.1.42), et Capacitor 9 réécrit sa dépendance `capacitor-swift-pm` au `sync`.
+  - **Vidéo récompensée seulement.** Pas d'interstitiel : pronoVelo l'a abandonné, car ses pubs duraient 1 à 2 min. Pas de bannière : elle prendrait la place du plateau.
+  - **Consentement :** fenêtre « custom » du plugin, aux partenaires ironSource et Unity Ads. Elle est réglée en `opt_in`, le régime le plus strict, puisque le jeu sort d'abord en France. Ses textes sont ceux du plugin : ils vouvoient là où le jeu tutoie, mais les remplacer en partie aurait mélangé les deux.
+  - **Ordre :** connexion Game Center, puis consentement, puis ATT, puis SDK, après le splash, pour n'avoir jamais deux fenêtres système à la fois.
+  - **Sans identifiant** (`TODO`) : aucune pub, et « Aucune publicité disponible » s'affiche. La fausse pub reste réservée au web.
+- **Game Center / Play Jeux (11/12/2026) :**
+  - Aucun plugin compatible avec Capacitor 9 : le seul maintenu, `@openforge/capacitor-game-connect`, s'arrête à Capacitor 5. Un plugin `GameServices` est donc écrit dans l'app, en Swift/GameKit et en Java/Play Games v2, avec la même API JS.
+  - Classement et succès sont **recalculés à partir de la sauvegarde** à chaque victoire et à chaque connexion. La sauvegarde ne contient aucun état en plus, et rien n'est perdu hors ligne.
+  - Côté iOS, les succès déjà obtenus sont relus une fois pour éviter de réafficher leur bannière. Côté Android, un succès déjà débloqué ne fait rien.
+  - GameKit ne présente sa fenêtre de connexion qu'une fois par lancement. Après un refus, le bouton renvoie donc vers Réglages > Game Center.
+  - Android sans ID de projet Play Jeux : service coupé et boutons cachés.
+- **iOS, divers :** un manifeste de confidentialité propre à l'app (`PrivacyInfo.xcprivacy`, UserDefaults CA92.1), `ITSAppUsesNonExemptEncryption = false` (ce qui supprime la question d'export à chaque build TestFlight) et `arm64` au lieu d'`armv7` dans `UIRequiredDeviceCapabilities`, l'app visant iOS 16 minimum.
 - **Portrait verrouillé :** `screenOrientation="portrait"` sur Android. Sur iOS, portrait seul dans `UISupportedInterfaceOrientations`, plus `UIRequiresFullScreen`.
 - **Zones sûres :** `viewport-fit=cover` + `env(safe-area-inset-*)`. Sur Android, Capacitor 9 `SystemBars` (`insetsHandling: 'css'`) fournit `--safe-area-inset-*`.
 - **iOS :** `npx cap sync ios` échoue sous Windows (liens symboliques SPM). Il faut le lancer sur un Mac.

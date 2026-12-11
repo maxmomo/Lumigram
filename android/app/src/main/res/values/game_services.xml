@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Google Play Games Services ids (Play Console > Grow users > Play Games Services > Setup and management).
+  Not secrets: they ship in every copy of the app.
+  - game_services_project_id: the numeric project id ("Project ID" in Configuration).
+  - gs_leaderboard_KEY / gs_achievement_KEY: the ids the console gives each item (they start with "CgkI").
+    The KEYs are the ones used in src/services/achievements.ts; store/game-services.md lists every item.
+  While game_services_project_id is empty, Play Games stays off and the trophy buttons stay hidden.
+-->
+<resources>
+    <string name="game_services_project_id" translatable="false"></string>
+
+    <string name="gs_leaderboard_stars" translatable="false"></string>
+
+    <string name="gs_achievement_first_light" translatable="false"></string>
+    <string name="gs_achievement_tutorial" translatable="false"></string>
+    <string name="gs_achievement_level_10" translatable="false"></string>
+    <string name="gs_achievement_level_20" translatable="false"></string>
+    <string name="gs_achievement_level_30" translatable="false"></string>
+    <string name="gs_achievement_perfect_10" translatable="false"></string>
+    <string name="gs_achievement_all_stars" translatable="false"></string>
+</resources>

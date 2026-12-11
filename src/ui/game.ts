@@ -13,6 +13,7 @@ import type { BoardRenderer } from '../render/board';
 import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
 import { t, type Key } from '../i18n';
+import type { RewardResult } from '../services/ads';
 import { pieceSvg, elementSvg, elementTitle, elementText, type ElementKind } from './elements';
 
 export interface GameHooks {
@@ -22,7 +23,7 @@ export interface GameHooks {
   refreshHearts(lost?: boolean): void;
   completed(json: LevelJSON, stars: number): void;
   outOfLives(): void;
-  watchAd(): Promise<boolean>;
+  watchAd(): Promise<RewardResult>;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -337,10 +338,11 @@ export class GameController {
     if (!s || !this.editable() || this.board.previewing) return;
     this.adBusy = true;
     this.paused = true;
-    const ok = await this.hooks.watchAd();
+    const result = await this.hooks.watchAd();
     this.paused = false;
     this.adBusy = false;
-    if (!ok || !this.state || !canEdit(this.state)) return;
+    if (result === 'unavailable') this.showToast('pub_indispo', null, true);
+    if (result !== 'rewarded' || !this.state || !canEdit(this.state)) return;
     predict(this.state);
     this.state.previewUsed = true;
     this.board.showPreview(3);

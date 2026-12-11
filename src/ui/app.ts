@@ -9,6 +9,7 @@ import { settle, loseLife, addLife, msToNext, formatCountdown, MAX_LIVES, REGEN_
 import type { BoardRenderer } from '../render/board';
 import type { SaveStore } from '../services/save';
 import { createAdService, type AdService } from '../services/ads';
+import { GameServices } from '../services/game-services';
 import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
 import { getLang, setLang, t, translateDom } from '../i18n';
@@ -33,6 +34,8 @@ export interface LoopControl {
 export class App {
   readonly game: GameController;
   private readonly ads: AdService;
+  readonly games = new GameServices();
+  private noteTimer: ReturnType<typeof setTimeout> | null = null;
   private screen: ScreenName = 'home';
   private overlays: OverlayName[] = [];
   private introPending: string[] = [];
@@ -45,7 +48,6 @@ export class App {
     private readonly loop: LoopControl,
   ) {
     this.ads = createAdService((s) => this.fakeAd(s));
-    void this.ads.init();
     haptics.enabled = save.data.settings.haptics;
     sfx.enabled = save.data.settings.sound;
 
@@ -105,7 +107,37 @@ export class App {
     d.unlocked = Math.max(d.unlocked, Math.min(json.id + 1, LEVELS.length));
     d.current = Math.min(json.id + 1, LEVELS.length);
     // Written right after the win frame (not inside it): keeps the win animation smooth.
-    setTimeout(() => void this.save.flush(), 30);
+    setTimeout(() => {
+      void this.save.flush();
+      void this.games.sync(d.stars, LEVELS.length);
+    }, 30);
+  }
+
+  /**
+   * Native services, once the home screen is up. One system window at a time: Game Center sign-in first,
+   * then the ad consent window and Apple's tracking prompt (first launch only).
+   */
+  async startServices(): Promise<void> {
+    await this.games.start();
+    if (this.screen === 'home') this.renderHome();
+    void this.games.sync(this.save.data.stars, LEVELS.length);
+    await this.ads.init();
+  }
+
+  private async openGames(kind: 'achievements' | 'leaderboard'): Promise<void> {
+    haptics.tap();
+    const r = kind === 'achievements' ? await this.games.showAchievements() : await this.games.showLeaderboard();
+    if (r === 'signed-out') this.note(t(this.games.name === 'Game Center' ? 'jeux_connexion_ios' : 'jeux_connexion', { name: this.games.name }));
+    else if (r === 'unavailable') this.note(t('jeux_indispo', { name: this.games.name }));
+  }
+
+  /** Short message under the hearts of the home screen. */
+  private note(text: string): void {
+    const el = $('home-note');
+    el.textContent = text;
+    el.hidden = false;
+    if (this.noteTimer) clearTimeout(this.noteTimer);
+    this.noteTimer = setTimeout(() => (el.hidden = true), 4500);
   }
 
   // ------------------------------------------------------------------ navigation
@@ -182,6 +214,7 @@ export class App {
     const glyphLevel = LEVELS[Math.max(0, Math.min(LEVELS.length - 1, done > 0 ? id - 2 : 2))];
     $('home-glyph').innerHTML = figureSvg(glyphLevel);
     this.renderHearts($('home-hearts'));
+    $('home-achievements').hidden = $('home-leaderboard').hidden = !this.games.available;
   }
 
   private renderMap(): void {
@@ -261,6 +294,7 @@ export class App {
     set('s-sound-v', s.sound);
     set('s-haptics-v', s.haptics);
     $('s-lang-v').textContent = getLang() === 'fr' ? 'Français' : 'English';
+    $('s-ads').hidden = !this.ads.hasPrivacyOptions;
   }
 
   private openWin(json: LevelJSON, stars: number, s: GameState): void {
@@ -331,6 +365,8 @@ export class App {
     $('home-continue').addEventListener('click', () => this.play(Math.min(this.save.data.current, LEVELS.length)));
     $('home-map').addEventListener('click', () => this.show('map'));
     $('home-settings').addEventListener('click', () => this.openSettings());
+    $('home-achievements').addEventListener('click', () => void this.openGames('achievements'));
+    $('home-leaderboard').addEventListener('click', () => void this.openGames('leaderboard'));
     $('map-back').addEventListener('click', () => this.show('home'));
     $('btn-pause').addEventListener('click', () => this.openPause());
 
@@ -357,6 +393,7 @@ export class App {
       this.save.save();
       this.refreshSettings();
     });
+    $('s-ads').addEventListener('click', () => void this.ads.showPrivacyOptions());
     $('s-lang').addEventListener('click', () => {
       const next = getLang() === 'fr' ? 'en' : 'fr';
       setLang(next);
@@ -391,8 +428,10 @@ export class App {
       this.show('home');
     });
     $('l-ad').addEventListener('click', async () => {
-      const ok = await this.ads.showRewarded();
-      if (!ok) return;
+      $('l-note').hidden = true;
+      const result = await this.ads.showRewarded();
+      if (result === 'unavailable') $('l-note').hidden = false;
+      if (result !== 'rewarded') return;
       this.save.data.lives = addLife(this.save.data.lives, Date.now());
       void this.save.flush();
       this.close('lives');

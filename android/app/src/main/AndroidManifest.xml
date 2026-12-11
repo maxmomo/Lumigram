@@ -25,10 +25,10 @@
 
         </activity>
 
-        <!-- AdMob: Google's official TEST application id. Replace only at release time. -->
+        <!-- Google Play Games: project id from res/values/game_services.xml (empty = Play Games off). -->
         <meta-data
-            android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/game_services_project_id" />
 
         <provider
             android:name="androidx.core.content.FileProvider"
