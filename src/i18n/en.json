@@ -101,5 +101,22 @@
   "chap_19": "Spectrum",
   "chap_20": "Labyrinth",
   "chap_21": "Mastery",
-  "chap_22": "Total light"
+  "chap_22": "Total light",
+  "theme": "Theme",
+  "theme_nuit": "Night",
+  "theme_jour": "Day",
+  "theme_auto": "Auto",
+  "secrets": "Secrets",
+  "secret_trouve": "Secret found",
+  "secret_deja": "Already found",
+  "serie": "Perfect streak ×{n}",
+  "record": "record",
+  "chapitre_fini": "Chapter complete",
+  "vies_rechargees": "lives refilled",
+  "egg_disco": "Disco mode",
+  "egg_fiat": "Fiat lux",
+  "egg_answer": "42: the answer was light",
+  "egg_night": "The bulbs stay up with you",
+  "egg_party": "Festival of lights",
+  "egg_42": "The answer was light"
 }

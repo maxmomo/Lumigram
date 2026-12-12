@@ -17,6 +17,8 @@ export class Particles {
   private readonly maxLife: Float32Array;
   private readonly size: Float32Array;
   private readonly drag: Float32Array;
+  /** Peak opacity: 1 for bursts, low for motes (which also fade in). */
+  private readonly peak: Float32Array;
   private next = 0;
   private seed = 12345;
 
@@ -29,6 +31,7 @@ export class Particles {
     this.maxLife = new Float32Array(capacity);
     this.size = new Float32Array(capacity);
     this.drag = new Float32Array(capacity);
+    this.peak = new Float32Array(capacity);
     for (let i = 0; i < capacity; i++) {
       const s = new Sprite(texture);
       s.anchor.set(0.5);
@@ -37,6 +40,30 @@ export class Particles {
       this.sprites.push(s);
       this.view.addChild(s);
     }
+  }
+
+  /** Additive on a dark page, normal on a light one (switching theme). */
+  setAdditive(on: boolean): void {
+    for (const s of this.sprites) s.blendMode = on ? 'add' : 'normal';
+  }
+
+  /**
+   * Slow, faint motes (dust in the light): straight drift, no drag, `alpha` at most.
+   * They share the pool with the bursts and are the first to be recycled.
+   */
+  mote(x: number, y: number, color: number, vx: number, vy: number, size: number, life: number, alpha: number): void {
+    const i = this.next;
+    this.next = (this.next + 1) % this.capacity;
+    this.x[i] = x;
+    this.y[i] = y;
+    this.vx[i] = vx;
+    this.vy[i] = vy;
+    this.maxLife[i] = life;
+    this.life[i] = life;
+    this.size[i] = size;
+    this.drag[i] = 0;
+    this.peak[i] = alpha;
+    this.sprites[i].tint = color;
   }
 
   /** Cheap deterministic pseudo-random in [0, 1). */
@@ -59,6 +86,7 @@ export class Particles {
       this.life[i] = this.maxLife[i];
       this.size[i] = size * (0.6 + this.rand() * 0.6);
       this.drag[i] = drag;
+      this.peak[i] = 1;
       this.sprites[i].tint = color;
     }
   }
@@ -79,8 +107,10 @@ export class Particles {
       this.y[i] += this.vy[i] * dt;
       const k = this.life[i] / this.maxLife[i];
       s.position.set(this.x[i], this.y[i]);
-      s.alpha = k;
-      const sz = this.size[i] * (0.4 + 0.6 * k);
+      const peak = this.peak[i];
+      // Bursts fade out; motes (peak < 1) fade in and out.
+      s.alpha = peak < 1 ? peak * Math.min(1, (1 - k) * 4, k * 3) : k;
+      const sz = peak < 1 ? this.size[i] : this.size[i] * (0.4 + 0.6 * k);
       s.width = sz;
       s.height = sz;
     }

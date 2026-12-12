@@ -54,7 +54,41 @@ interface PieceView {
   rotFrom: number;
   rotTo: number;
   rotT: number;
+  /** Set-down bounce, 1 → 0. */
+  pop: number;
   lock: Sprite;
+}
+
+/** A ripple: a soft ring that grows and fades (pooled). */
+interface Ripple {
+  s: Sprite;
+  x: number;
+  y: number;
+  /** Age in seconds (negative = not started yet). */
+  t: number;
+  dur: number;
+  size: number;
+  color: number;
+}
+
+const RIPPLES = 24;
+
+/** Rotate the hue of a colour (disco mode). White stays white. */
+function hueShift(c: number, turns: number): number {
+  const r = (c >> 16) & 255;
+  const g = (c >> 8) & 255;
+  const b = c & 255;
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max - min < 24) return c;
+  let h = max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
+  h = (((h / 6 + turns) % 1) + 1) % 1;
+  const sat = (max - min) / max;
+  const f = (n: number) => {
+    const k = (n + h * 6) % 6;
+    return Math.round(max * (1 - sat * Math.max(0, Math.min(k, 4 - k, 1))));
+  };
+  return (f(5) << 16) | (f(3) << 8) | f(1);
 }
 
 /** Lit state of a receiver or a gate: glow, filled bowl, one dot per primary received. */
@@ -91,6 +125,13 @@ export class BoardRenderer {
   private readonly cellMark: Graphics = new Graphics();
   private readonly hintRing: Sprite;
   private readonly flash: Sprite;
+  private readonly ripples: Ripple[] = [];
+  private nextRipple = 0;
+  private moteAcc = 0;
+  /** Cell of the last piece set down: its view bounces once assigned. */
+  private popCell = -1;
+  /** Easter egg: every beam slowly cycles through the rainbow. */
+  disco = false;
 
   private level: Level | null = null;
   private cell = 40;
@@ -128,11 +169,7 @@ export class BoardRenderer {
 
   constructor(_screenW: number, _screenH: number) {
     this.tex = getTextures();
-    this.particles = new Particles(this.tex.dot, 200, theme.additive);
-    if (theme.additive) {
-      this.glowLayer.blendMode = 'add';
-      this.fxLayer.blendMode = 'add';
-    }
+    this.particles = new Particles(this.tex.dot, 260, theme.additive);
     this.hintRing = this.dotSprite();
     this.hintRing.tint = theme.accent;
     this.hintRing.alpha = 0;
@@ -140,10 +177,36 @@ export class BoardRenderer {
     this.flash.alpha = 0;
     this.cellMark.alpha = 0;
     this.fxLayer.addChild(this.hintRing, this.flash);
+    for (let i = 0; i < RIPPLES; i++) {
+      const sp = new Sprite(this.tex.ring);
+      sp.anchor.set(0.5);
+      sp.alpha = 0;
+      this.fxLayer.addChild(sp);
+      this.ripples.push({ s: sp, x: 0, y: 0, t: 1, dur: 0, size: 0, color: 0xffffff });
+    }
+    this.applyBlend();
     this.stage.addChild(
       this.bg, this.staticLayer, this.cellMark, this.ghostLayer, this.glowLayer, this.lineLayer, this.coreLayer,
       this.socketLayer, this.pieceLayer, this.fxLayer, this.particles.view, this.dragLayer,
     );
+  }
+
+  /** Glows add up on a dark page; on a light page they are laid over normally. */
+  private applyBlend(): void {
+    const mode = theme.additive ? 'add' : 'normal';
+    this.glowLayer.blendMode = mode;
+    this.fxLayer.blendMode = mode;
+    this.hintRing.blendMode = mode;
+    this.flash.blendMode = mode;
+    for (const r of this.ripples) r.s.blendMode = mode;
+    this.particles.setAdditive(theme.additive);
+  }
+
+  /** The theme changed: new blending, and everything drawn again in its colours. */
+  refreshTheme(): void {
+    this.applyBlend();
+    this.hintRing.tint = theme.accent;
+    if (this.level) this.setLevel(this.level);
   }
 
   private dotSprite(): Sprite {
@@ -222,7 +285,7 @@ export class BoardRenderer {
     root.addChild(body, lock);
     root.alpha = 0;
     layer.addChild(root);
-    return { root, body, item, cell: -1, o: 0, rot: 0, rotFrom: 0, rotTo: 0, rotT: 1, lock };
+    return { root, body, item, cell: -1, o: 0, rot: 0, rotFrom: 0, rotTo: 0, rotT: 1, pop: 0, lock };
   }
 
   resetFx(): void {
@@ -236,6 +299,10 @@ export class BoardRenderer {
     this.hintRing.alpha = 0;
     this.drag = null;
     this.particles.clear();
+    for (const r of this.ripples) {
+      r.t = r.dur = 1;
+      r.s.alpha = 0;
+    }
     for (const s of [...this.targets, ...this.crystals]) {
       s.fault.alpha = 0;
       s.pop = 0;
@@ -263,8 +330,8 @@ export class BoardRenderer {
     this.hintRing.width = this.hintRing.height = this.cell * 1.5;
     const c = this.cell;
     this.cellMark.clear();
-    this.cellMark.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, c * 0.16).stroke({ width: 2, color: 0xffffff, alpha: 0.7 });
-    this.cellMark.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, c * 0.16).fill({ color: 0xffffff, alpha: 0.08 });
+    this.cellMark.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, c * 0.16).stroke({ width: 2, color: theme.chalk, alpha: 0.7 });
+    this.cellMark.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, c * 0.16).fill({ color: theme.chalk, alpha: 0.08 });
   }
 
   /** Centre of cell c (CSS px). */
@@ -310,7 +377,7 @@ export class BoardRenderer {
         if (solid) g.circle(px, py, PIP_SIZE * k).fill({ color: col, alpha: 1 });
         else g.circle(px, py, PIP_SIZE * k).fill({ color: col, alpha: 0.35 }).stroke({ width: 1.2 * k, color: col, alpha: 1 });
       } else if (!solid) {
-        g.circle(px, py, 1 * k).fill({ color: 0xffffff, alpha: 0.18 });
+        g.circle(px, py, 1 * k).fill({ color: theme.chalk, alpha: 0.18 });
       }
     }
   }
@@ -328,7 +395,7 @@ export class BoardRenderer {
       if (L.type[i] === Cell.Wall) continue;
       g.roundRect(this.cx(i) - c / 2 + 1.5, this.cy(i) - c / 2 + 1.5, c - 3, c - 3, c * 0.12);
     }
-    g.fill({ color: theme.chalk, alpha: 0.045 });
+    g.fill({ color: theme.chalk, alpha: theme.tileAlpha });
 
     // Walls: brick blocks (light stops there).
     for (let i = 0; i < L.cells; i++) {
@@ -337,14 +404,14 @@ export class BoardRenderer {
       const x0 = this.cx(i) - s / 2;
       const y0 = this.cy(i) - s / 2;
       const h = s / 3;
-      g.roundRect(x0, y0, s, s, c * 0.06).fill({ color: 0x3a3236, alpha: 1 });
+      g.roundRect(x0, y0, s, s, c * 0.06).fill({ color: theme.wall, alpha: 1 });
       for (let r = 1; r < 3; r++) g.moveTo(x0, y0 + r * h).lineTo(x0 + s, y0 + r * h);
       for (let r = 0; r < 3; r++) {
         for (const f of r === 1 ? [0.25, 0.75] : [0.5]) g.moveTo(x0 + s * f, y0 + r * h).lineTo(x0 + s * f, y0 + (r + 1) * h);
       }
       g.stroke({ width: Math.max(1.5, 1.8 * k), color: theme.bg, alpha: 1 });
       for (let r = 0; r < 3; r++) g.moveTo(x0 + 2 * k, y0 + r * h + 2.2 * k).lineTo(x0 + s - 2 * k, y0 + r * h + 2.2 * k);
-      g.stroke({ width: Math.max(1, 1.2 * k), color: 0xffffff, alpha: 0.07 });
+      g.stroke({ width: Math.max(1, 1.2 * k), color: theme.wallHi, alpha: theme.wallHiAlpha });
     }
 
     // Emitters: a projector aimed where the beam goes; its lens sits at the cell centre, where
@@ -375,11 +442,11 @@ export class BoardRenderer {
       const x = this.cx(cell);
       const y = this.cy(cell);
       const col = theme.beam[L.targetColor[i]];
-      g.rect(x - 5.5 * k, y + 9 * k, 11 * k, 7 * k).fill({ color: 0x77777f, alpha: 1 });
+      g.rect(x - 5.5 * k, y + 9 * k, 11 * k, 7 * k).fill({ color: theme.bulbBase, alpha: 1 });
       g.moveTo(x - 5.5 * k, y + 11.5 * k).lineTo(x + 5.5 * k, y + 11.5 * k);
       g.moveTo(x - 5.5 * k, y + 14 * k).lineTo(x + 5.5 * k, y + 14 * k);
-      g.stroke({ width: 1.3 * k, color: 0x2e2e34, alpha: 1 });
-      g.roundRect(x - 2.6 * k, y + 16 * k, 5.2 * k, 2.8 * k, 1 * k).fill({ color: 0x55555d, alpha: 1 });
+      g.stroke({ width: 1.3 * k, color: theme.bulbBaseLine, alpha: 1 });
+      g.roundRect(x - 2.6 * k, y + 16 * k, 5.2 * k, 2.8 * k, 1 * k).fill({ color: theme.bulbCap, alpha: 1 });
       g.circle(x, y + BULB_DY * k, BULB_R * k).fill({ color: theme.ink, alpha: 1 });
       g.circle(x, y + BULB_DY * k, BULB_R * k).fill({ color: col, alpha: 0.12 }).stroke({ width: 2.2 * k, color: col, alpha: 1 });
       const hr = BULB_R * 0.72 * k;
@@ -407,9 +474,9 @@ export class BoardRenderer {
       if (!isPieceCell(t)) continue;
       const x = this.cx(i);
       const y = this.cy(i);
-      g.roundRect(x - c / 2 + 4, y - c / 2 + 4, c - 8, c - 8, c * 0.12).fill({ color: 0xffffff, alpha: 0.05 });
+      g.roundRect(x - c / 2 + 4, y - c / 2 + 4, c - 8, c - 8, c * 0.12).fill({ color: theme.plate, alpha: theme.plateAlpha });
       for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.circle(x + dx * c * 0.36, y + dy * c * 0.36, 1.6);
-      g.fill({ color: 0xffffff, alpha: 0.35 });
+      g.fill({ color: theme.plate, alpha: theme.rivetAlpha });
       this.pieceShape(g, x, y, t, L.param[i], pieceAngle(t, L.param[i]));
     }
 
@@ -441,9 +508,9 @@ export class BoardRenderer {
         g.moveTo(x + ux * len * t0 + nx * off, y + uy * len * t0 + ny * off).lineTo(x + ux * len * t1 + nx * off, y + uy * len * t1 + ny * off);
       if (type === Cell.Mirror) {
         // Double-sided: a silver blade in a dark frame, the same on both faces.
-        seg(0, -1, 1).stroke({ width: w + 4 * k, color: 0x50606c, alpha: 1, cap: 'round' });
-        seg(0, -1, 1).stroke({ width: w, color: 0xcde6f0, alpha: 1, cap: 'round' });
-        seg(0, -0.8, 0.8).stroke({ width: Math.max(1.2, w * 0.3), color: 0xffffff, alpha: 1, cap: 'round' });
+        seg(0, -1, 1).stroke({ width: w + 4 * k, color: theme.mirrorFrame, alpha: 1, cap: 'round' });
+        seg(0, -1, 1).stroke({ width: w, color: theme.mirrorBlade, alpha: 1, cap: 'round' });
+        seg(0, -0.8, 0.8).stroke({ width: Math.max(1.2, w * 0.3), color: theme.mirrorShine, alpha: 1, cap: 'round' });
       } else {
         // Single-sided: glowing bright face, dark hatched back.
         seg(w * 0.85, -0.95, 0.95).stroke({ width: w * 0.9, color: 0x9fe8ff, alpha: 0.35, cap: 'round' });
@@ -462,19 +529,19 @@ export class BoardRenderer {
       const py = (v: number) => y + (v - 20) * k;
       // A block of glass: tinted body, a bright edge, a reflection on one face.
       g.poly([px(20), py(6.5), px(33), py(29.5), px(7), py(29.5)])
-        .fill({ color: 0xbfe6ff, alpha: 0.2 })
-        .stroke({ width: 2.2 * k, color: 0xe6f7ff, alpha: 1, join: 'round' });
-      g.moveTo(px(18.2), py(11)).lineTo(px(11.2), py(23.5)).stroke({ width: 1.4 * k, color: 0xffffff, alpha: 0.45, cap: 'round' });
+        .fill({ color: theme.glass, alpha: theme.additive ? 0.2 : 0.35 })
+        .stroke({ width: 2.2 * k, color: theme.glassEdge, alpha: 1, join: 'round' });
+      g.moveTo(px(18.2), py(11)).lineTo(px(11.2), py(23.5)).stroke({ width: 1.4 * k, color: 0xffffff, alpha: theme.additive ? 0.45 : 0.9, cap: 'round' });
       // One beam in, two out to the sides.
       g.moveTo(px(20), py(27)).lineTo(px(20), py(19.5));
       g.moveTo(px(13.5), py(19.5)).lineTo(px(26.5), py(19.5));
       g.moveTo(px(15.8), py(17.2)).lineTo(px(13.5), py(19.5)).lineTo(px(15.8), py(21.8));
       g.moveTo(px(24.2), py(17.2)).lineTo(px(26.5), py(19.5)).lineTo(px(24.2), py(21.8));
-      g.stroke({ width: 1.8 * k, color: 0xffffff, alpha: 0.9, cap: 'round', join: 'round' });
+      g.stroke({ width: 1.8 * k, color: theme.glassMark, alpha: 0.9, cap: 'round', join: 'round' });
     } else if (type === Cell.Filter) {
       const col = theme.beam[param];
       // A pane of coloured glass in a frame.
-      g.roundRect(x - 12.5 * k, y - 12.5 * k, 25 * k, 25 * k, 4 * k).fill({ color: 0x2e2e36, alpha: 1 }).stroke({ width: 1.2 * k, color: 0x6a6a76, alpha: 1 });
+      g.roundRect(x - 12.5 * k, y - 12.5 * k, 25 * k, 25 * k, 4 * k).fill({ color: theme.filterFrame, alpha: 1 }).stroke({ width: 1.2 * k, color: theme.filterFrameLine, alpha: 1 });
       g.roundRect(x - 9 * k, y - 9 * k, 18 * k, 18 * k, 2 * k).fill({ color: col, alpha: 0.55 }).stroke({ width: 1.4 * k, color: col, alpha: 1 });
       g.moveTo(x - 6 * k, y + 1 * k).lineTo(x + 1 * k, y - 6 * k).stroke({ width: 1.6 * k, color: 0xffffff, alpha: 0.5, cap: 'round' });
       if (param !== 1 && param !== 2 && param !== 4) this.pips(g, x, y, param, true);
@@ -526,16 +593,56 @@ export class BoardRenderer {
     this.particles.emit(x, y, color, count, speed, size, life);
   }
 
+  /** A soft ring growing from (x, y) to `size` px across, over `dur` s, after `delay` s. */
+  ripple(x: number, y: number, color: number, size: number, dur = 0.5, delay = 0): void {
+    const r = this.ripples[this.nextRipple];
+    this.nextRipple = (this.nextRipple + 1) % RIPPLES;
+    r.x = x;
+    r.y = y;
+    r.t = -delay;
+    r.dur = dur;
+    r.size = size;
+    r.color = color;
+    r.s.alpha = 0;
+  }
+
+  /** A piece was set down on `cell`: it bounces in place, a ring spreads under it. */
+  placed(cell: number): void {
+    this.popCell = cell;
+    for (const v of this.pieces) if (v.cell === cell) v.pop = 1;
+    this.ripple(this.cx(cell), this.cy(cell), theme.chalk, this.cell * 1.5, 0.35);
+  }
+
+  /** The shot starts: each projector kicks out a ring of its colour. */
+  launched(): void {
+    const L = this.level;
+    if (!L) return;
+    for (let i = 0; i < L.sourceCell.length; i++) {
+      const c = L.sourceCell[i];
+      const col = theme.beam[L.sourceColor[i]];
+      this.ripple(this.cx(c), this.cy(c), col, this.cell * 1.8, 0.45);
+      this.particles.emit(this.cx(c) + DX[L.sourceDir[i]] * this.cell * 0.3, this.cy(c) + DY[L.sourceDir[i]] * this.cell * 0.3, col, 6, this.cell * 1.6, this.cell * 0.2, 0.35);
+    }
+  }
+
   targetHit(i: number, mask: number): void {
     const s = this.targets[i];
     s.pop = 1;
-    this.burst(this.cx(s.cell), this.cy(s.cell), theme.beam[mask], 14, this.cell * 3, this.cell * 0.3, 0.5);
+    const ok = mask === s.need;
+    const x = this.cx(s.cell);
+    const y = this.cy(s.cell) + (BULB_DY * this.cell) / 40;
+    this.burst(x, y, theme.beam[mask], ok ? 18 : 10, this.cell * 3, this.cell * 0.3, 0.5);
+    if (ok) {
+      this.ripple(x, y, theme.beam[mask], this.cell * 2.2, 0.55);
+      this.ripple(x, y, theme.beam[mask], this.cell * 1.4, 0.4, 0.08);
+    }
   }
 
   crystalHit(i: number, mask: number): void {
     const s = this.crystals[i];
     s.pop = 1;
     this.burst(this.cx(s.cell), this.cy(s.cell), theme.beam[mask], 8, this.cell * 2.4, this.cell * 0.24, 0.4);
+    if (mask === s.need) this.ripple(this.cx(s.cell), this.cy(s.cell), theme.beam[mask], this.cell * 1.6, 0.4);
   }
 
   /** Blink a cell (hint booster). */
@@ -559,8 +666,17 @@ export class BoardRenderer {
     this.winT = 0;
     for (let i = 0; i < L.targetCell.length; i++) {
       const k = L.targetCell[i];
-      this.burst(this.cx(k), this.cy(k), theme.beam[L.targetColor[i]], 26, this.cell * 5, this.cell * 0.4, 1.0);
-      this.burst(this.cx(k), this.cy(k), 0xffffff, 10, this.cell * 3.5, this.cell * 0.3, 0.8);
+      const col = theme.beam[L.targetColor[i]];
+      this.burst(this.cx(k), this.cy(k), col, 26, this.cell * 5, this.cell * 0.4, 1.0);
+      this.burst(this.cx(k), this.cy(k), theme.additive ? 0xffffff : col, 10, this.cell * 3.5, this.cell * 0.3, 0.8);
+      // The bulbs answer one after the other, in a wave.
+      this.ripple(this.cx(k), this.cy(k), col, this.cell * 4, 0.9, 0.12 * i);
+      this.ripple(this.cx(k), this.cy(k), col, this.cell * 2.4, 0.7, 0.12 * i + 0.18);
+    }
+    // And the projectors, which made it happen.
+    for (let i = 0; i < L.sourceCell.length; i++) {
+      const c = L.sourceCell[i];
+      this.ripple(this.cx(c), this.cy(c), theme.beam[L.sourceColor[i]], this.cell * 2.6, 0.8, 0.3);
     }
   }
 
@@ -580,6 +696,7 @@ export class BoardRenderer {
     const lineW = Math.max(3, c * 0.075);
     const coreW = Math.max(1.4, c * 0.028);
     const k = (c * 0.55) / 64;
+    if (this.disco) color = hueShift(color, this.time * 0.25 + (x + y) / (this.cell * 24));
     const glow = this.glowSeg[slot];
     glow.position.set(x, y);
     glow.rotation = angle;
@@ -587,7 +704,7 @@ export class BoardRenderer {
     glow.width = len / glow.scale.x + 64;
     glow.height = 64;
     glow.tint = color;
-    glow.alpha = Math.min(1, 0.75 * this.glowBoost) * alpha;
+    glow.alpha = Math.min(1, theme.glowAlpha * this.glowBoost) * alpha;
     const ca = Math.cos(angle);
     const sa = Math.sin(angle);
     const line = this.lineSeg[slot];
@@ -768,6 +885,38 @@ export class BoardRenderer {
       this.flash.width = this.flash.height = this.cell * (0.6 + 2.6 * this.flashT);
     } else if (this.flash.alpha !== 0) this.flash.alpha = 0;
 
+    // ---- ripples
+    for (const r of this.ripples) {
+      if (r.t >= r.dur) continue;
+      r.t += dt;
+      if (r.t < 0) continue;
+      const k = Math.min(1, r.t / r.dur);
+      const e = 1 - (1 - k) * (1 - k) * (1 - k);
+      r.s.position.set(r.x, r.y);
+      r.s.width = r.s.height = r.size * (0.25 + 0.75 * e);
+      r.s.tint = this.disco ? hueShift(r.color, this.time * 0.25) : r.color;
+      r.s.alpha = k >= 1 ? 0 : (1 - k) * (theme.additive ? 0.9 : 0.7);
+    }
+
+    // ---- dust in the light: while planning, a few faint motes drift over the board
+    if (s.phase === Phase.Plan && this.boardVisible && dt > 0) {
+      this.moteAcc += dt;
+      while (this.moteAcc > 0.28) {
+        this.moteAcc -= 0.28;
+        const r1 = this.particles.rand();
+        const r2 = this.particles.rand();
+        const r3 = this.particles.rand();
+        const src = Math.floor(r3 * L.sourceCell.length) % L.sourceCell.length;
+        const col = this.disco ? hueShift(0xff3b5c, r3) : theme.additive ? theme.beam[L.sourceColor[src]] : theme.chalk;
+        const c = this.cell;
+        this.particles.mote(
+          this.ox + r1 * L.cols * c, this.oy + r2 * L.rows * c, col,
+          (r2 - 0.5) * c * 0.25, -c * (0.08 + 0.12 * r1), c * (0.1 + 0.12 * r3), 3 + 2 * r1,
+          theme.additive ? 0.32 : 0.12,
+        );
+      }
+    }
+
     this.particles.update(dt);
   }
 
@@ -807,6 +956,10 @@ export class BoardRenderer {
         const type = L.items[it].cell;
         const o = type === Cell.Mirror || type === Cell.Mirror1 ? s.param[c] : 0;
         if (v.cell !== c) {
+          if (c === this.popCell) {
+            v.pop = 1;
+            this.popCell = -1;
+          }
           v.cell = c;
           v.o = o;
           v.rot = v.rotTo = pieceAngle(type, o);
@@ -824,6 +977,12 @@ export class BoardRenderer {
           v.rot = v.rotFrom + (v.rotTo - v.rotFrom) * easeOutBack(v.rotT);
         }
         v.body.rotation = v.rot;
+        if (v.pop > 0) {
+          v.pop = Math.max(0, v.pop - dt / 0.32);
+          // Dropped from a little height: squash, then settle.
+          const t = 1 - v.pop;
+          v.root.scale.set(t < 1 ? 1.22 - 0.22 * easeOutBack(t) : 1);
+        } else if (v.root.scale.x !== 1) v.root.scale.set(1);
         let ox = 0;
         if (this.shakeCell === c && this.shakeT > 0) ox = Math.sin(this.shakeT * 40) * 4 * this.shakeT;
         v.root.position.set(this.cx(c) + ox, this.cy(c));

@@ -101,5 +101,22 @@
   "chap_19": "Spectre",
   "chap_20": "Labyrinthe",
   "chap_21": "Maîtrise",
-  "chap_22": "Lumière totale"
+  "chap_22": "Lumière totale",
+  "theme": "Thème",
+  "theme_nuit": "Nuit",
+  "theme_jour": "Jour",
+  "theme_auto": "Auto",
+  "secrets": "Secrets",
+  "secret_trouve": "Secret trouvé",
+  "secret_deja": "Déjà trouvé",
+  "serie": "Série parfaite ×{n}",
+  "record": "record",
+  "chapitre_fini": "Chapitre terminé",
+  "vies_rechargees": "vies rechargées",
+  "egg_disco": "Mode disco",
+  "egg_fiat": "Fiat lux",
+  "egg_answer": "42 : la réponse était la lumière",
+  "egg_night": "Les ampoules veillent avec toi",
+  "egg_party": "Fête des lumières",
+  "egg_42": "La réponse était la lumière"
 }

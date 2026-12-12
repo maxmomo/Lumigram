@@ -9,6 +9,8 @@ export interface Textures {
    * Used as a nine-slice: stretched along a rail it makes a neon glow with soft round ends.
    */
   glowCapsule: Texture;
+  /** Soft ring (ripples: a piece set down, a bulb lighting up, a projector firing). */
+  ring: Texture;
 }
 
 function canvas(w: number, h: number): [HTMLCanvasElement, CanvasRenderingContext2D] {
@@ -48,6 +50,19 @@ export function getTextures(): Textures {
   }
   l.putImageData(img, 0, 0);
 
-  cache = { dot: Texture.from(dc), glowCapsule: Texture.from(lc) };
+  const [rc, r] = canvas(128, 128);
+  const rimg = r.createImageData(128, 128);
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 128; x++) {
+      const d = Math.hypot(x + 0.5 - 64, y + 0.5 - 64);
+      const a = Math.exp(-(((d - 54) / 5) ** 2)) + 0.25 * Math.exp(-(((d - 50) / 12) ** 2));
+      const i = (y * 128 + x) * 4;
+      rimg.data[i] = rimg.data[i + 1] = rimg.data[i + 2] = 255;
+      rimg.data[i + 3] = Math.round(Math.min(1, a) * 255);
+    }
+  }
+  r.putImageData(rimg, 0, 0);
+
+  cache = { dot: Texture.from(dc), glowCapsule: Texture.from(lc), ring: Texture.from(rc) };
   return cache;
 }

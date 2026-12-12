@@ -18,7 +18,8 @@ import { t, type Key } from '../i18n';
 export type ElementKind = 'source' | 'target' | 'mix' | 'wall' | 'crystal' | PieceKind;
 
 const BEAM_CSS = ['', 'var(--beam-r)', 'var(--beam-g)', 'var(--beam-y)', 'var(--beam-b)', 'var(--beam-m)', 'var(--beam-c)', 'var(--beam-w)'];
-const DARK = '#16161a';
+/** Element bodies: dark on the night page, light on the day page (as on the board). */
+const DARK = 'var(--el-ink)';
 /** Recipe dots: slot of each primary (R top, G bottom-right, B bottom-left). */
 export const PIP_ANGLE = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6];
 export const PIP_R = 4.8;

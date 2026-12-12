@@ -63,6 +63,8 @@ export class GameController {
   private gesture: Gesture | null = null;
   private trayButtons: HTMLButtonElement[] = [];
   private infoT = 0;
+  /** Bulbs lit so far in this shot (each one chimes a note higher). */
+  private chimes = 0;
 
   private readonly el = {
     level: $('hud-level'),
@@ -271,9 +273,9 @@ export class GameController {
 
   private afterEdit(r: Act, cell: number): void {
     if (r === Act.Ok) {
-      sfx.tap();
+      sfx.place();
       haptics.tap();
-      this.board.burst(this.board.cx(cell), this.board.cy(cell), 0xffffff, 6, this.board.cellSize * 1.6, this.board.cellSize * 0.18, 0.3);
+      this.board.placed(cell);
       this.tutorialDirty = true;
     } else {
       haptics.no();
@@ -295,6 +297,8 @@ export class GameController {
     this.selected = -1;
     if (launch(s)) {
       this.hideInfo();
+      this.chimes = 0;
+      this.board.launched();
       sfx.launch();
       haptics.medium();
       this.hideHand();
@@ -361,7 +365,9 @@ export class GameController {
       const a = s.evA[i];
       if (type === Ev.TargetHit) {
         this.board.targetHit(a, s.beams.targetMask[a]);
-        sfx.filter();
+        // Each bulb lit with its exact colour rings one note higher: a little tune per level.
+        if (s.beams.targetMask[a] === s.level.targetColor[a]) sfx.chime(this.chimes++);
+        else sfx.filter();
         haptics.tap();
       } else if (type === Ev.CrystalHit) {
         this.board.crystalHit(a, s.beams.crystalMask[a]);

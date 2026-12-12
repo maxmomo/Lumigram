@@ -5,19 +5,27 @@
 import { LEVELS } from '../levels';
 import type { LevelJSON } from '../engine/level';
 import type { GameState } from '../engine/game';
-import { settle, loseLife, addLife, msToNext, formatCountdown, MAX_LIVES, REGEN_MS } from '../engine/lives';
+import { settle, loseLife, addLife, msToNext, formatCountdown, fullLives, MAX_LIVES, REGEN_MS } from '../engine/lives';
 import type { BoardRenderer } from '../render/board';
 import type { SaveStore } from '../services/save';
 import { createAdService, type AdService } from '../services/ads';
 import { GameServices } from '../services/game-services';
 import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
-import { getLang, setLang, t, translateDom } from '../i18n';
+import { getLang, setLang, t, translateDom, type Key } from '../i18n';
 import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
 import { BEAM_CSS, bulbSvg, CHAPTERS, homeSceneSvg, levelColor, wireSvg } from './workshop';
 import { COLOR_MASK } from '../engine/level';
+import { Capacitor } from '@capacitor/core';
+import { StatusBar, Style } from '@capacitor/status-bar';
+import { resolveTheme, setTheme, theme, type ThemePref } from '../theme';
+
+/** Easter eggs, in the order the settings count them. */
+export const EGGS = ['disco', 'fiat', 'answer', 'night', 'party'] as const;
+type Egg = (typeof EGGS)[number];
+const THEME_CYCLE: ThemePref[] = ['night', 'day', 'auto'];
 
 type ScreenName = 'home' | 'map' | 'game';
 type OverlayName = 'pause' | 'settings' | 'win' | 'lives' | 'ad' | 'intro';
@@ -42,6 +50,12 @@ export class App {
   private introPending: string[] = [];
   private livesTimer: ReturnType<typeof setInterval> | null = null;
   private heartsTimer: ReturnType<typeof setInterval> | null = null;
+  /** What the last win changed, for the result screen. */
+  private lastWin: { streak: number; record: boolean; chapterDone: number } = { streak: 0, record: false, chapterDone: -1 };
+  /** Quick taps counted for the easter eggs. */
+  private taps: Record<string, number[]> = {};
+  private secretTimer: ReturnType<typeof setTimeout> | null = null;
+  private nightShown = false;
 
   constructor(
     private readonly save: SaveStore,
@@ -54,6 +68,8 @@ export class App {
 
     this.game = new GameController(board, {
       loseLife: () => {
+        // A missed shot ends the perfect streak.
+        this.save.data.streak = 0;
         this.save.data.lives = loseLife(this.save.data.lives, Date.now());
         void this.save.flush();
         return this.save.data.lives.lives;
@@ -67,6 +83,20 @@ export class App {
     this.game.onWinScreen = (json, stars, s) => this.openWin(json, stars, s);
     this.bind();
     this.heartsTimer = setInterval(() => this.tickHearts(), 5000);
+    // "Auto" follows the system theme, live.
+    matchMedia?.('(prefers-color-scheme: light)').addEventListener?.('change', () => {
+      if (this.save.data.settings.theme === 'auto') this.applyTheme();
+    });
+  }
+
+  /** Apply the theme picked in the settings (board, status bar, page). */
+  applyTheme(): void {
+    const name = resolveTheme(this.save.data.settings.theme);
+    if (name === theme.name) return;
+    setTheme(name);
+    this.board.refreshTheme();
+    this.loop.renderOnce();
+    if (Capacitor.isNativePlatform()) StatusBar.setStyle({ style: name === 'day' ? Style.Light : Style.Dark }).catch(() => {});
   }
 
   // ------------------------------------------------------------------ lives & progress
@@ -105,7 +135,19 @@ export class App {
 
   private completed(json: LevelJSON, stars: number): void {
     const d = this.save.data;
+    const chapter = CHAPTERS.findIndex((c) => json.id >= c.from && json.id <= c.to);
+    const chapterDone = () => chapter >= 0 && LEVELS.slice(CHAPTERS[chapter].from - 1, CHAPTERS[chapter].to).every((l) => (d.stars[l.id - 1] ?? 0) > 0);
+    const wasDone = chapterDone();
+    // Perfect streak: levels won on the first try, without help.
+    d.streak = stars >= 3 ? d.streak + 1 : 0;
+    const record = d.streak >= 2 && d.streak > d.bestStreak;
+    d.bestStreak = Math.max(d.bestStreak, d.streak);
     d.stars[json.id - 1] = Math.max(d.stars[json.id - 1] ?? 0, stars);
+    // A chapter finished for the first time refills the lives: a reward, and a reason to go on.
+    const justDone = !wasDone && chapterDone();
+    if (justDone) d.lives = fullLives(Date.now());
+    this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1 };
+    if (json.id === 42) this.foundEgg('answer');
     d.unlocked = Math.max(d.unlocked, Math.min(json.id + 1, LEVELS.length));
     d.current = Math.min(json.id + 1, LEVELS.length);
     // Written right after the win frame (not inside it): keeps the win animation smooth.
@@ -214,8 +256,34 @@ export class App {
     const id = Math.min(this.save.data.current, LEVELS.length);
     $('home-level').textContent = `${t('numero')} ${pad2(id)}`;
     if (!$('home-glyph').firstChild) $('home-glyph').innerHTML = homeSceneSvg();
+    // Up late: the bulbs keep you company (once per launch).
+    const h = new Date().getHours();
+    if (!this.nightShown && h >= 0 && h < 5) {
+      this.nightShown = true;
+      setTimeout(() => {
+        if (this.screen === 'home' && !this.overlays.length) this.foundEgg('night');
+        else this.nightShown = false;
+      }, 1600);
+    }
     this.renderHearts($('home-hearts'));
+    this.renderHomeChapter(id);
     $('home-achievements').hidden = $('home-leaderboard').hidden = !this.games.available;
+  }
+
+  /** Home: the chapter in progress, as its string of bulbs ("one more to finish it"). */
+  private renderHomeChapter(id: number): void {
+    const el = $('home-chapter');
+    const ci = CHAPTERS.findIndex((c) => id >= c.from && id <= c.to);
+    if (ci < 0) return;
+    const ch = CHAPTERS[ci];
+    const levels = LEVELS.slice(ch.from - 1, ch.to);
+    const d = this.save.data;
+    const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
+    el.innerHTML =
+      `<div class="wc-bulbs">${levels
+        .map((l) => `<span class="wc-b${(d.stars[l.id - 1] ?? 0) > 0 ? ' lit' : ''}${l.id === id ? ' next' : ''}">${bulbSvg(BEAM_CSS[levelColor(l)])}</span>`)
+        .join('')}</div>` +
+      `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
   }
 
   /** The map: one string of bulbs per chapter, lit in each level's colour once solved. */
@@ -230,7 +298,8 @@ export class App {
       if (!levels.length) return;
       const got = levels.reduce((sum, l) => sum + (d.stars[l.id - 1] ?? 0), 0);
       const sec = document.createElement('section');
-      sec.className = `chapter${ch.from > d.unlocked ? ' dark' : ''}`;
+      const complete = levels.every((l) => (d.stars[l.id - 1] ?? 0) > 0);
+      sec.className = `chapter${ch.from > d.unlocked ? ' dark' : ''}${complete ? ' complete' : ''}${got === levels.length * 3 ? ' perfect' : ''}`;
       sec.innerHTML =
         `<header class="chapter-head"><span class="chapter-kicker">${t('chapitre')} ${ci + 1}</span>` +
         `<h2 class="chapter-name">${t(ch.key)}</h2>` +
@@ -312,6 +381,10 @@ export class App {
     set('s-sound-v', s.sound);
     set('s-haptics-v', s.haptics);
     $('s-lang-v').textContent = getLang() === 'fr' ? 'Français' : 'English';
+    $('s-theme-v').textContent = t(s.theme === 'day' ? 'theme_jour' : s.theme === 'auto' ? 'theme_auto' : 'theme_nuit');
+    const found = this.save.data.eggs.filter((e) => (EGGS as readonly string[]).includes(e)).length;
+    $('s-eggs').hidden = found === 0;
+    $('s-eggs-v').textContent = `${found} / ${EGGS.length}`;
     $('s-ads').hidden = !this.ads.hasPrivacyOptions;
   }
 
@@ -322,6 +395,13 @@ export class App {
     const starEls = [...$('win-stars').children] as HTMLElement[];
     for (const el of starEls) el.classList.remove('on');
     $('w-next').hidden = json.id >= LEVELS.length;
+    $('win-title').textContent = json.id === 42 ? t('egg_42') : t('reussi');
+    const w = this.lastWin;
+    const streakEl = $('win-streak');
+    streakEl.hidden = w.streak < 2;
+    streakEl.classList.remove('on');
+    streakEl.textContent = t('serie', { n: w.streak }) + (w.record ? ` · ${t('record')}` : '');
+    this.renderWinChapter(json, w.chapterDone >= 0);
     const bulbs = [...$('win-figure').children] as HTMLElement[];
     for (const b of bulbs) b.classList.remove('on');
     this.open('win');
@@ -337,6 +417,80 @@ export class App {
         sfx.star(k);
       }, 380 + k * 330);
     });
+    const after = 380 + Math.max(1, stars) * 330 + 120;
+    if (w.streak >= 2) {
+      setTimeout(() => {
+        streakEl.classList.add('on');
+        sfx.streak(w.streak);
+      }, after);
+    }
+    // The chapter's string of bulbs: this level's bulb lights up last.
+    setTimeout(() => {
+      $('win-chapter').classList.add('on');
+      if (w.chapterDone >= 0) {
+        haptics.success();
+        sfx.win();
+      }
+    }, after + 250);
+  }
+
+  /** Under the result: the chapter as a little string of bulbs, and what finishing it gave. */
+  private renderWinChapter(json: LevelJSON, justDone: boolean): void {
+    const el = $('win-chapter');
+    el.classList.remove('on', 'done');
+    const ci = CHAPTERS.findIndex((c) => json.id >= c.from && json.id <= c.to);
+    if (ci < 0) {
+      el.replaceChildren();
+      return;
+    }
+    const ch = CHAPTERS[ci];
+    const levels = LEVELS.slice(ch.from - 1, ch.to);
+    const d = this.save.data;
+    const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
+    el.innerHTML =
+      `<div class="wc-bulbs">${levels
+        .map((l) => {
+          const on = (d.stars[l.id - 1] ?? 0) > 0;
+          const cls = l.id === json.id ? 'wc-b this' : on ? 'wc-b lit' : 'wc-b';
+          return `<span class="${cls}">${bulbSvg(BEAM_CSS[levelColor(l)])}</span>`;
+        })
+        .join('')}</div>` +
+      `<p class="wc-text">${justDone ? `<b>${t('chapitre_fini')}</b> · ${t('vies_rechargees')}` : `${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span>`}</p>`;
+    if (justDone) el.classList.add('done');
+  }
+
+  // ------------------------------------------------------------------ easter eggs
+
+  /** n taps on `key` within `ms`: true once reached (and the count starts again). */
+  private tapped(key: string, n: number, ms: number): boolean {
+    const now = Date.now();
+    const list = (this.taps[key] ?? []).filter((x) => now - x < ms);
+    list.push(now);
+    this.taps[key] = list;
+    if (list.length < n) return false;
+    this.taps[key] = [];
+    return true;
+  }
+
+  /** A secret found: a sparkle of sound, a short note, counted in the settings. */
+  private foundEgg(egg: Egg): void {
+    const d = this.save.data;
+    const first = !d.eggs.includes(egg);
+    if (first) {
+      d.eggs.push(egg);
+      this.save.save();
+    }
+    sfx.secret();
+    haptics.success();
+    const el = $('secret');
+    const found = d.eggs.filter((e) => (EGGS as readonly string[]).includes(e)).length;
+    el.innerHTML = `<b>${t(('egg_' + egg) as Key)}</b><span>${first ? t('secret_trouve') : t('secret_deja')} · ${found}/${EGGS.length}</span>`;
+    el.hidden = false;
+    el.classList.remove('in');
+    void el.offsetWidth;
+    el.classList.add('in');
+    if (this.secretTimer) clearTimeout(this.secretTimer);
+    this.secretTimer = setTimeout(() => (el.hidden = true), 3200);
   }
 
   private openLives(): void {
@@ -417,6 +571,49 @@ export class App {
       this.refreshSettings();
     });
     $('s-ads').addEventListener('click', () => void this.ads.showPrivacyOptions());
+    $('s-theme').addEventListener('click', () => {
+      const s = this.save.data.settings;
+      s.theme = THEME_CYCLE[(THEME_CYCLE.indexOf(s.theme) + 1) % THEME_CYCLE.length];
+      haptics.tap();
+      sfx.tap();
+      this.save.save();
+      this.applyTheme();
+      this.refreshSettings();
+    });
+
+    // ---- easter eggs
+    $('home-glyph').addEventListener('click', () => {
+      const bulb = $('home-glyph').querySelector('.scene-bulb');
+      bulb?.classList.remove('poke');
+      void (bulb as HTMLElement | null)?.getBoundingClientRect();
+      bulb?.classList.add('poke');
+      sfx.chime((this.taps.disco?.length ?? 0) % 5);
+      if (this.tapped('disco', 5, 2500)) {
+        this.board.disco = !this.board.disco;
+        document.documentElement.classList.toggle('disco', this.board.disco);
+        this.foundEgg('disco');
+      }
+    });
+    document.querySelector('.logo')!.addEventListener('click', () => {
+      if (!this.tapped('fiat', 7, 3000)) return;
+      const logo = document.querySelector('.logo') as HTMLElement;
+      logo.textContent = 'Fiat lux';
+      logo.classList.add('fiat');
+      this.foundEgg('fiat');
+      setTimeout(() => {
+        logo.textContent = 'Lumigram';
+        logo.classList.remove('fiat');
+      }, 2600);
+    });
+    $('map-total').addEventListener('click', () => {
+      if (!this.tapped('party', 3, 1500)) return;
+      const list = $('map-grid');
+      list.classList.remove('party');
+      void list.offsetWidth;
+      list.classList.add('party');
+      setTimeout(() => list.classList.remove('party'), 3200);
+      this.foundEgg('party');
+    });
     $('s-lang').addEventListener('click', () => {
       const next = getLang() === 'fr' ? 'en' : 'fr';
       setLang(next);

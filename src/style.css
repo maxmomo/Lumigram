@@ -15,6 +15,16 @@
   --ink-text: #0b0b0d;
   --line: rgba(242, 241, 236, 0.14);
   --line-strong: rgba(242, 241, 236, 0.28);
+  /* Off things (stars not won, empty rings) and shadows, per theme. */
+  --faint: rgba(242, 241, 236, .2);
+  --overlay: rgba(5, 5, 6, .8);
+  --shadow: rgba(0, 0, 0, .6);
+  /* Unlit bulb glass, its rim and filament; element bodies in the icons; the garland wire. */
+  --bulb-glass: #16161a;
+  --bulb-rim: rgba(242, 241, 236, .3);
+  --bulb-fil: rgba(242, 241, 236, .4);
+  --el-ink: #16161a;
+  --wire: rgba(242, 241, 236, .22);
   --font-title: 'Manrope', system-ui, sans-serif;
   --font-body: 'Manrope', system-ui, sans-serif;
   --r: 12px;
@@ -25,6 +35,22 @@
   --sal: var(--safe-area-inset-left, env(safe-area-inset-left, 0px));
   --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
+
+/* Day: warm paper, same shapes. Only the colours of the page and the off things change. */
+:root.day {
+  --surface: #fffdf8;
+  --line: rgba(29, 28, 34, .12);
+  --line-strong: rgba(29, 28, 34, .26);
+  --faint: rgba(29, 28, 34, .16);
+  --overlay: rgba(243, 239, 230, .88);
+  --shadow: rgba(70, 50, 20, .16);
+  --bulb-glass: #e9e3d8;
+  --bulb-rim: rgba(29, 28, 34, .28);
+  --bulb-fil: rgba(29, 28, 34, .38);
+  --el-ink: #fbf9f4;
+  --wire: rgba(29, 28, 34, .25);
+}
+html { transition: background-color .3s ease; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body {
@@ -159,7 +185,7 @@ svg { width: 100%; height: 100%; display: block; }
 @keyframes swing { 25% { transform: rotate(7deg); } 60% { transform: rotate(-5deg); } }
 .lvl-num { font-size: 14px; font-weight: 800; margin-top: 2px; }
 .lvl-stars { display: flex; gap: 1px; height: 9px; }
-.lvl-stars span { width: 9px; height: 9px; color: rgba(242, 241, 236, .2); }
+.lvl-stars span { width: 9px; height: 9px; color: var(--faint); }
 .lvl-stars span.on { color: var(--accent); }
 .lvl-stars span.on svg { fill: var(--accent); }
 .lvl.locked { opacity: .32; }
@@ -271,7 +297,7 @@ svg { width: 100%; height: 100%; display: block; }
 .info {
   position: fixed; z-index: 15; transform: translate(-50%, -100%); width: max-content; max-width: min(84vw, 320px);
   display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r);
-  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+  background: var(--surface); border: 1px solid var(--line-strong); box-shadow: 0 8px 24px var(--shadow);
   pointer-events: none;
 }
 .info.below { transform: translate(-50%, 0); }
@@ -302,7 +328,7 @@ svg { width: 100%; height: 100%; display: block; }
 .overlay {
   position: absolute; inset: 0; z-index: 20; pointer-events: auto;
   display: flex; align-items: center; justify-content: center; padding: inherit;
-  background: rgba(5, 5, 6, .8); animation: fade .2s ease;
+  background: var(--overlay); animation: fade .2s ease;
 }
 .overlay-full { flex-direction: column; justify-content: flex-start; background: var(--bg); overflow-y: auto; }
 @keyframes fade { from { opacity: 0; } }
@@ -330,7 +356,7 @@ svg { width: 100%; height: 100%; display: block; }
 .win-bulb { width: clamp(52px, 19vw, 88px); aspect-ratio: 40 / 48; transform: translateY(6px); transition: transform .4s cubic-bezier(.3,1.5,.5,1); }
 .win-bulb.on { transform: none; }
 .stars { display: flex; align-items: center; gap: 8px; height: 48px; margin-top: 6px; flex: none; }
-.star { width: 34px; height: 34px; color: rgba(242, 241, 236, .2); transform: scale(.85); transition: transform .3s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
+.star { width: 34px; height: 34px; color: var(--faint); transform: scale(.85); transition: transform .3s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
 .star-big { width: 42px; height: 42px; }
 .star.on { color: var(--accent); transform: scale(1); }
 .star.on svg { fill: var(--accent); }
@@ -345,7 +371,7 @@ svg { width: 100%; height: 100%; display: block; }
 
 #ov-lives .topbar { width: 100%; }
 .lives-ring { position: relative; width: min(44vw, 180px); aspect-ratio: 1; margin-top: 6px; flex: none; }
-.ring-bg { stroke: rgba(242, 241, 236, .1); stroke-width: 3; fill: none; }
+.ring-bg { stroke: var(--faint); stroke-width: 3; fill: none; }
 .ring-fg { stroke: var(--text); stroke-width: 3; fill: none; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 60px 60px; transition: stroke-dashoffset 1s linear; }
 .lives-bulb.life { position: absolute; left: 31%; top: 24%; width: 38%; height: auto; aspect-ratio: 40 / 48; }
 .lives-bulb svg { overflow: visible; }
@@ -393,3 +419,84 @@ svg { width: 100%; height: 100%; display: block; }
   .hand svg { animation: none !important; }
   .scene *, .logo, #home-hearts, .lvl-bulb { animation: none !important; }
 }
+
+/* ---------- juice: light that sweeps, things that answer the finger ---------- */
+/* A ready Launch button breathes, and a glint runs across it now and then. */
+.btn-launch, .home-actions .btn-primary { overflow: hidden; }
+.btn-launch.ready { animation: breathe 1.8s ease-in-out infinite; }
+@keyframes breathe { 50% { transform: scale(1.025); } }
+.btn-launch.ready::after, .home-actions .btn-primary::after {
+  content: ''; position: absolute; inset: -20% auto -20% 0; width: 38%; pointer-events: none;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
+  transform: translateX(-160%) skewX(-18deg); animation: glint 3.6s ease-in-out 1.2s infinite;
+}
+.day .btn-launch.ready::after, .day .home-actions .btn-primary::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent); }
+.home-actions .btn-primary { position: relative; }
+@keyframes glint { 0% { transform: translateX(-160%) skewX(-18deg); } 35%, 100% { transform: translateX(380%) skewX(-18deg); } }
+.piece:not(.empty):active svg { transform: scale(1.12) rotate(-6deg); }
+.piece svg { transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
+
+/* Win: the stars land, the bulbs swing as they light. */
+.star.on { animation: star-land .45s cubic-bezier(.3,1.6,.5,1); }
+@keyframes star-land { 0% { transform: scale(1.6) rotate(-25deg); opacity: 0; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.win-bulb { transform-origin: 50% 0; }
+.win-bulb.on { animation: swing .7s ease; }
+
+/* Perfect streak, under the title. */
+.win-streak {
+  margin: 8px 0 0; padding: 5px 12px; border-radius: 999px; font-size: 14px; font-weight: 800; color: var(--ink-text);
+  background: var(--accent); opacity: 0; transform: scale(.6);
+  transition: opacity .25s ease, transform .35s cubic-bezier(.3,1.7,.5,1);
+}
+.win-streak.on { opacity: 1; transform: none; }
+
+/* The chapter as a little string of six bulbs; this level's bulb lights last. */
+.win-chapter { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
+.wc-bulbs { display: flex; gap: 10px; }
+.wc-b { display: block; width: 22px; height: 27px; transform-origin: 50% 0; }
+.wc-b svg { overflow: visible; }
+.wc-b.lit .b-on, .wc-b.lit .b-glow, .win-chapter.on .wc-b.this .b-on, .win-chapter.on .wc-b.this .b-glow { opacity: 1; }
+.wc-b.lit .b-fil, .win-chapter.on .wc-b.this .b-fil { opacity: 0; }
+.win-chapter.on .wc-b.this { animation: swing .7s ease; }
+.win-chapter.done.on .wc-b { animation: twinkle 1.2s ease-in-out calc(var(--i, 0) * 80ms) 2; }
+.wc-b:nth-child(2) { --i: 1; } .wc-b:nth-child(3) { --i: 2; } .wc-b:nth-child(4) { --i: 3; } .wc-b:nth-child(5) { --i: 4; } .wc-b:nth-child(6) { --i: 5; }
+@keyframes twinkle { 30% { transform: translateY(-4px) rotate(6deg); } 60% { transform: rotate(-4deg); } }
+.wc-text { margin: 0; font-size: 13px; color: var(--text-dim); text-align: center; }
+.wc-text b { color: var(--accent); font-weight: 800; }
+
+/* Map: a finished chapter shows its stars in gold; the bulbs of a perfect one (all 18 stars) breathe. */
+.chapter.complete .chapter-stars { color: var(--accent); }
+.chapter.perfect .lvl.on .lvl-bulb { animation: glow-breathe 3s ease-in-out infinite; }
+.chapter.perfect .lvl:nth-child(2n) .lvl-bulb { animation-delay: -1.5s; }
+@keyframes glow-breathe { 50% { opacity: .78; } }
+
+/* ---------- secrets ---------- */
+.secret {
+  position: absolute; z-index: 40; left: 50%; top: calc(var(--sat) + 14px); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 18px; border-radius: 14px;
+  background: var(--surface); border: 1px solid var(--accent); box-shadow: 0 8px 24px var(--shadow);
+  pointer-events: none; white-space: nowrap;
+}
+.secret.in { animation: secret-in 3.2s ease both; }
+@keyframes secret-in { 0% { opacity: 0; transform: translate(-50%, -12px) scale(.9); } 10%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
+.secret b { font-size: 15px; font-weight: 800; color: var(--accent); }
+.secret span { font-size: 12px; color: var(--text-dim); }
+.setting-static { cursor: default; }
+/* The home bulb answers a tap with a swing (and five taps start the disco). */
+.scene-bulb { transform-box: fill-box; transform-origin: 50% 0; cursor: pointer; }
+.scene-bulb.poke { animation: swing .5s ease; }
+.logo.fiat { color: var(--accent); }
+.logo.fiat { animation: lit .5s ease both; }
+:root.disco .logo { animation: disco-hue 3s linear infinite; color: var(--beam-m); }
+@keyframes disco-hue { to { filter: hue-rotate(360deg); } }
+.map-list.party .lvl .b-on, .map-list.party .lvl .b-glow { opacity: 1; }
+.map-list.party .lvl .b-fil { opacity: 0; }
+.map-list.party .lvl-bulb { animation: disco-hue 1.6s linear infinite, swing .8s ease 2; }
+@media (prefers-reduced-motion: reduce) {
+  .btn-launch.ready, .btn-launch.ready::after, .home-actions .btn-primary::after, .star.on, .win-bulb.on, .chapter.perfect .lvl-bulb { animation: none !important; }
+}
+
+/* Home: the chapter in progress; the next bulb to light sways. */
+.home-chapter { margin-top: 22px; animation: lit-soft .6s ease 1.5s both; }
+.wc-b.next { animation: sway 2.6s ease-in-out infinite; }
+.wc-b.next .b-fil { stroke: var(--accent); }

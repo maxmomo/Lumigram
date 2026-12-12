@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-    <meta name="theme-color" content="#07070d" />
-    <meta name="color-scheme" content="dark" />
+    <meta name="theme-color" content="#0b0b0d" />
+    <meta name="color-scheme" content="dark light" />
     <meta name="format-detection" content="telephone=no" />
     <link rel="icon" href="./icon.svg" type="image/svg+xml" />
     <title>Lumigram</title>
@@ -29,6 +29,7 @@
           <h1 class="logo">Lumigram</h1>
           <div class="hearts" id="home-hearts" data-i18n-aria="vies"></div>
           <p class="home-note" id="home-note" role="status" hidden></p>
+          <div class="home-chapter win-chapter" id="home-chapter"></div>
         </div>
         <div class="home-actions">
           <button class="btn btn-primary" id="home-continue">
@@ -98,6 +99,8 @@
         </div>
       </section>
 
+      <div id="secret" class="secret" role="status" hidden></div>
+
       <div id="hand" class="hand" hidden><span class="hand-piece"></span><span class="hand-icon" data-icon="hand"></span></div>
 
       <!-- PAUSE / SETTINGS -->
@@ -112,6 +115,8 @@
             <button class="setting" id="s-sound"><span data-icon="sound"></span><span data-i18n="son"></span><span class="setting-val" id="s-sound-v"></span></button>
             <button class="setting" id="s-haptics"><span data-icon="vibrate"></span><span data-i18n="vibrations"></span><span class="setting-val" id="s-haptics-v"></span></button>
             <button class="setting" id="s-lang"><span data-icon="globe"></span><span data-i18n="langue"></span><span class="setting-val" id="s-lang-v"></span></button>
+            <button class="setting" id="s-theme"><span data-icon="theme"></span><span data-i18n="theme"></span><span class="setting-val" id="s-theme-v"></span></button>
+            <div class="setting setting-static" id="s-eggs" hidden><span data-icon="spark"></span><span data-i18n="secrets"></span><span class="setting-val mono" id="s-eggs-v"></span></div>
             <button class="setting" id="s-ads" hidden><span data-icon="ad"></span><span data-i18n="choix_pub"></span><span class="setting-val" data-icon="arrowRight"></span></button>
           </div>
           <button class="btn btn-text" id="p-quit"><span data-i18n="quitter"></span></button>
@@ -129,7 +134,9 @@
         <div class="stars" id="win-stars">
           <span class="star" data-icon="star"></span><span class="star star-big" data-icon="star"></span><span class="star" data-icon="star"></span>
         </div>
-        <h2 class="win-title" data-i18n="reussi"></h2>
+        <h2 class="win-title" id="win-title" data-i18n="reussi"></h2>
+        <p class="win-streak" id="win-streak" hidden></p>
+        <div class="win-chapter" id="win-chapter"></div>
         <div class="stat-cards">
           <div class="stat"><span class="stat-num mono" id="win-tries">1</span><span class="hud-label" data-i18n="essais"></span></div>
           <div class="stat"><span class="stat-num mono" id="win-pieces">3</span><span class="hud-label" data-i18n="pieces"></span></div>

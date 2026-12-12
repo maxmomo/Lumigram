@@ -5,6 +5,7 @@
 import { Preferences } from '@capacitor/preferences';
 import { fullLives, type LivesData } from '../engine/lives';
 import type { Lang } from '../i18n';
+import type { ThemePref } from '../theme';
 
 export interface SaveData {
   version: 1;
@@ -15,9 +16,14 @@ export interface SaveData {
   /** Last level played (for "Continue"). */
   current: number;
   lives: LivesData;
-  settings: { sound: boolean; haptics: boolean; lang: Lang | null };
+  settings: { sound: boolean; haptics: boolean; lang: Lang | null; theme: ThemePref };
   /** Board elements already introduced to the player ("New" card). */
   seen: string[];
+  /** Levels won in a row on the first try (any failed shot breaks it), and the record. */
+  streak: number;
+  bestStreak: number;
+  /** Secrets found (easter eggs). */
+  eggs: string[];
 }
 
 const KEY = 'lumigram.save.v1';
@@ -29,8 +35,11 @@ export function defaultSave(now: number): SaveData {
     unlocked: 1,
     current: 1,
     lives: fullLives(now),
-    settings: { sound: true, haptics: true, lang: null },
+    settings: { sound: true, haptics: true, lang: null, theme: 'night' },
     seen: [],
+    streak: 0,
+    bestStreak: 0,
+    eggs: [],
   };
 }
 
@@ -45,10 +54,15 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (Number.isFinite(p.current)) d.current = Math.max(1, p.current!);
     if (p.lives && Number.isFinite(p.lives.lives) && Number.isFinite(p.lives.since)) d.lives = { lives: p.lives.lives, since: p.lives.since };
     if (Array.isArray(p.seen)) d.seen = p.seen.filter((x): x is string => typeof x === 'string');
+    if (Number.isFinite(p.streak)) d.streak = Math.max(0, p.streak!);
+    if (Number.isFinite(p.bestStreak)) d.bestStreak = Math.max(d.streak, p.bestStreak!);
+    if (Array.isArray(p.eggs)) d.eggs = p.eggs.filter((x): x is string => typeof x === 'string');
     if (p.settings) {
       d.settings.sound = p.settings.sound !== false;
       d.settings.haptics = p.settings.haptics !== false;
       d.settings.lang = p.settings.lang === 'fr' || p.settings.lang === 'en' ? p.settings.lang : null;
+      const th = p.settings.theme;
+      d.settings.theme = th === 'day' || th === 'auto' ? th : 'night';
     }
   } catch {
     /* corrupted save: start fresh */

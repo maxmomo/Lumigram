@@ -38,8 +38,8 @@ export function bulbSvg(color: string): string {
     `<rect x="15" y="27.5" width="10" height="8" rx="1" fill="#6c6c74"/>` +
     `<path d="M15 30.2h10M15 32.9h10" stroke="#2a2a30" stroke-width="1.2"/>` +
     `<rect x="17.3" y="35.5" width="5.4" height="3.2" rx="1.2" fill="#4a4a52"/>` +
-    `<circle cx="20" cy="17" r="11.5" fill="#16161a" stroke="rgba(242,241,236,.3)" stroke-width="1.6"/>` +
-    `<path class="b-fil" d="M16 19.5l1.4-3 1.3 3 1.3-3 1.3 3 1.3-3 1.4 3M16 19.5v6M24 19.5v6" fill="none" stroke="rgba(242,241,236,.4)" stroke-width="1" stroke-linejoin="round"/>` +
+    `<circle cx="20" cy="17" r="11.5" fill="var(--bulb-glass)" stroke="var(--bulb-rim)" stroke-width="1.6"/>` +
+    `<path class="b-fil" d="M16 19.5l1.4-3 1.3 3 1.3-3 1.3 3 1.3-3 1.4 3M16 19.5v6M24 19.5v6" fill="none" stroke="var(--bulb-fil)" stroke-width="1" stroke-linejoin="round"/>` +
     `<g class="b-on"><circle cx="20" cy="17" r="11.5" fill="var(--c)"/><circle cx="20" cy="17" r="6" fill="#fff" opacity=".55"/></g>` +
     `<path d="M12.6 14.2a8 8 0 0 1 5.2-5.4" fill="none" stroke="#fff" stroke-opacity=".4" stroke-width="1.5" stroke-linecap="round"/>` +
     `</svg>`
@@ -78,7 +78,7 @@ export function wireSvg(n: number): string {
   let d = `M0 6Q${x(0) / 2} ${y + 6} ${x(0)} ${y}`;
   for (let i = 1; i < n; i++) d += `Q${(x(i - 1) + x(i)) / 2} ${y + 16} ${x(i)} ${y}`;
   d += `Q${(x(n - 1) + 600) / 2} ${y + 6} 600 6`;
-  return `<svg viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(242,241,236,.22)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<svg viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="var(--wire)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
 /** Chapters of the map: six levels each (one string of bulbs), named after what they teach. */

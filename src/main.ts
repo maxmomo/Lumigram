@@ -12,7 +12,7 @@ import { Capacitor } from '@capacitor/core';
 import { App as CapApp } from '@capacitor/app';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { SplashScreen } from '@capacitor/splash-screen';
-import { applyTheme } from './theme';
+import { applyTheme, resolveTheme, setTheme } from './theme';
 import { SaveStore } from './services/save';
 import { detectLang, setLang, translateDom } from './i18n';
 import { ICONS } from './ui/icons';
@@ -26,6 +26,9 @@ const DEBUG = new URLSearchParams(location.search).has('debug');
 async function boot(): Promise<void> {
   applyTheme();
   const save = await SaveStore.load();
+  // The saved theme before anything is drawn (the board reads it when it is built).
+  const themeName = resolveTheme(save.data.settings.theme);
+  setTheme(themeName);
   setLang(save.data.settings.lang ?? detectLang());
   document.querySelectorAll<HTMLElement>('[data-icon]').forEach((el) => {
     el.innerHTML = ICONS[el.dataset.icon as keyof typeof ICONS] ?? '';
@@ -130,7 +133,8 @@ async function boot(): Promise<void> {
     void CapApp.addListener('backButton', () => {
       if (!app!.back()) void CapApp.exitApp();
     });
-    StatusBar.setStyle({ style: Style.Dark }).catch(() => {}); // light icons on the dark background
+    // Light icons on the night page, dark ones on the day page.
+    StatusBar.setStyle({ style: themeName === 'day' ? Style.Light : Style.Dark }).catch(() => {});
   }
 
   app.show('home');

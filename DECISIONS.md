@@ -110,6 +110,32 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   - Pour les niveaux 7–132, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
   - Chaque chapitre est vérifié contre son nom (pas de prisme dans « Miroirs », quatre projecteurs dans « Quatre projecteurs »…), ainsi que la taille des grilles et le nombre d'objets.
 
+## v5 : thème clair, effets, série, secrets (12/12/2026)
+
+Demande du joueur : un jeu plus satisfaisant et plus marquant visuellement, sans changer l'univers, un thème clair, des easter eggs, et plus d'envie d'y revenir.
+
+- **Thème Jour** (`DAY` dans `src/theme.ts`), à côté de **Nuit** (l'original). Réglages > Thème : Nuit → Jour → Auto (suit le système, en direct).
+  - Mêmes formes. Seules changent les couleurs : papier chaud #f3efe6, corps clairs, faisceaux plus profonds pour rester lisibles sur fond clair. La lumière blanche devient un lavande clair.
+  - Sur fond clair, les halos ne s'additionnent plus (mélange normal, opacité réduite) : l'additif n'éclaire rien sur du blanc.
+  - Le plateau lit toutes ses couleurs dans le thème (`refreshTheme()` redessine tout, sans recharger). L'interface HTML passe par des variables CSS (`:root.day`), la barre d'état native suit.
+- **Effets** (plateau) :
+  - Une pièce posée tombe et rebondit, avec un anneau sous elle et un « toc » au son légèrement varié.
+  - Au tir, chaque projecteur envoie un anneau de sa couleur.
+  - Chaque ampoule allumée avec sa couleur exacte sonne une note plus haute que la précédente (gamme pentatonique) : chaque niveau joue sa petite mélodie.
+  - À la victoire, les ampoules répondent en vague d'anneaux, puis les projecteurs.
+  - En planification, de rares poussières flottent dans la lumière, dans la couleur des projecteurs (Nuit) ou en gris (Jour).
+  - Tout est en pools pré-alloués (anneaux, particules) : aucune allocation par frame.
+- **Interface :** le bouton Lancer respire quand tout est posé, et un reflet le traverse. Les étoiles « atterrissent », les ampoules du résultat se balancent en s'allumant.
+- **Envie de revenir :**
+  - *Série parfaite :* niveaux gagnés au premier essai sans aide d'affilée. Un tir raté la casse. Elle est affichée sur l'écran de victoire, avec son record.
+  - *Chapitre :* sur l'accueil et à la victoire, la guirlande des six ampoules du chapitre en cours (« plus qu'une »). Finir un chapitre pour la première fois **recharge les vies**. Sur la carte, un chapitre fini a ses étoiles en or, et les ampoules d'un chapitre à 18/18 respirent.
+- **Secrets** (compteur dans les réglages dès le premier trouvé, 5 au total). Les révéler ici gâcherait un peu la surprise :
+  - accueil : toucher 5 fois l'ampoule → mode disco (les faisceaux changent de teinte) ;
+  - accueil : toucher 7 fois le titre → « Fiat lux » ;
+  - gagner le niveau 42 ;
+  - ouvrir le jeu entre minuit et 5 h ;
+  - carte : toucher 3 fois le total d'étoiles → fête des lumières.
+
 ## Rendu : PixiJS v8 plutôt que Canvas 2D
 
 - Le plateau est fait de **sprites réutilisés** (faisceaux, lueurs, particules). En WebGL, une frame se résume à quelques draw calls batchés, quel que soit le nombre de segments. En Canvas 2D, chaque `stroke()` avec `shadowBlur`, indispensable au néon, se paie à chaque frame et s'effondre sur mobile milieu de gamme.

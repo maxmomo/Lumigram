@@ -48,6 +48,28 @@ class Sfx {
     o.stop(t0 + dur + 0.02);
   }
 
+  /** A piece set down: a short wooden "tock", pitch slightly varied so it never sounds looped. */
+  place(): void {
+    const f = 520 + Math.random() * 60;
+    this.tone(f, 0.06, 'triangle', 0, 0.55, f * 0.6);
+    this.tone(f * 2.02, 0.04, 'sine', 0.005, 0.2);
+  }
+  /** Bulb n of the shot lights up: notes climb a major pentatonic scale. */
+  chime(n: number): void {
+    const scale = [0, 2, 4, 7, 9];
+    const semis = scale[n % 5] + 12 * Math.floor(n / 5);
+    const f = 659.25 * Math.pow(2, semis / 12);
+    this.tone(f, 0.5, 'sine', 0, 0.45);
+    this.tone(f * 2, 0.3, 'triangle', 0.01, 0.12);
+  }
+  /** A perfect streak grows. */
+  streak(n: number): void {
+    [0, 4, 7, 12].forEach((s, i) => this.tone(784 * Math.pow(2, (s + Math.min(n, 8)) / 12), 0.18, 'triangle', i * 0.06, 0.32));
+  }
+  /** A secret found. */
+  secret(): void {
+    [1568, 1319, 1047, 1319, 1568, 2093].forEach((f, i) => this.tone(f, 0.16, 'sine', i * 0.07, 0.3));
+  }
   tap(): void { this.tone(880, 0.07, 'triangle', 0, 0.5, 1320); }
   no(): void { this.tone(160, 0.09, 'square', 0, 0.25); this.tone(140, 0.09, 'square', 0.11, 0.25); }
   launch(): void { this.tone(330, 0.25, 'sine', 0, 0.6, 990); }
