@@ -24,7 +24,11 @@ function write(json: LevelJSON, note: string): void {
     id: json.id, cols: json.cols, rows: json.rows,
     ...(json.tutorial ? { tutorial: json.tutorial } : {}),
     walls: json.walls ?? [], sources: json.sources, targets: json.targets, crystals: json.crystals ?? [],
+    ...(json.darks?.length ? { darks: json.darks } : {}),
+    ...(json.portals?.length ? { portals: json.portals } : {}),
+    ...(json.relays?.length ? { relays: json.relays } : {}),
     ...(json.fixed?.length ? { fixed: json.fixed } : {}),
+    ...(json.turned?.length ? { turned: json.turned } : {}),
     inventory: json.inventory, solution: json.solution,
   };
   const text = JSON.stringify(ordered, null, 1).replace(/\[\s+(-?\d+),\s+(-?\d+)\s+\]/g, '[$1, $2]');

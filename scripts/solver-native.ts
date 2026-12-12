@@ -8,7 +8,7 @@ import { existsSync, renameSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { Cell, orientName, MASK_NAME, cellX, cellY, type Level, type PieceJSON, type ColorName } from '../src/engine/level';
+import { describePiece, type Level, type PieceJSON } from '../src/engine/level';
 import { solve as solveTs, pieceKey, type SolveOptions, type SolveResult } from '../src/engine/solver';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -47,14 +47,6 @@ function build(): boolean {
   return ready;
 }
 
-function describe(L: Level, c: number, t: number, prm: number): PieceJSON {
-  const at: [number, number] = [cellX(L, c), cellY(L, c)];
-  if (t === Cell.Mirror) return { at, kind: 'mirror', o: orientName(prm) };
-  if (t === Cell.Mirror1) return { at, kind: 'mirror1', r: prm };
-  if (t === Cell.Filter) return { at, kind: 'filter', color: MASK_NAME[prm] as ColorName };
-  return { at, kind: 'prism' };
-}
-
 export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
   if (!build()) return solveTs(L, opts);
   const parts: number[] = [L.cols, L.rows, opts.maxNodes ?? 3_000_000, opts.maxSolutions ?? 50];
@@ -67,6 +59,10 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
   for (let i = 0; i < L.crystalCell.length; i++) parts.push(L.crystalCell[i], L.crystalColor[i]);
   parts.push(L.items.length);
   for (const it of L.items) parts.push(it.cell, it.color, it.count);
+  parts.push(L.darkCell.length, ...L.darkCell);
+  parts.push(L.relayCell.length);
+  for (let i = 0; i < L.relayCell.length; i++) parts.push(L.relayCell[i], L.relayOut[i], L.relayDir[i]);
+  parts.push(L.turnCell.length, ...L.turnCell);
   const res = spawnSync(bin, { input: parts.join(' '), encoding: 'utf8', maxBuffer: 64 << 20 });
   if (res.status !== 0) throw new Error(`solver-native failed: ${res.error?.message ?? res.stderr}`);
   const lines = res.stdout.trim().split('\n');
@@ -74,7 +70,12 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
   const solutions = lines.slice(1).map((line) => {
     const v = line.split(' ').map(Number);
     const out: PieceJSON[] = [];
-    for (let i = 0; i < v[0]; i++) out.push(describe(L, v[1 + i * 3], v[2 + i * 3], v[3 + i * 3]));
+    for (let i = 0; i < v[0]; i++) {
+      const c = v[1 + i * 3];
+      const p = describePiece(L, c, v[2 + i * 3], v[3 + i * 3]);
+      if (L.turnable[c]) p.turn = true;
+      out.push(p);
+    }
     return out;
   });
   const sets = solutions.map((sol) => new Set(sol.map(pieceKey)));

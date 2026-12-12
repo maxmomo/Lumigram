@@ -62,6 +62,11 @@ class Sfx {
     this.tone(f, 0.5, 'sine', 0, 0.45);
     this.tone(f * 2, 0.3, 'triangle', 0.01, 0.12);
   }
+  /** A relay clicks on: a short electric blip. */
+  relay(): void {
+    this.tone(880, 0.05, 'square', 0, 0.12, 1320);
+    this.tone(1320, 0.12, 'sine', 0.04, 0.25);
+  }
   /** A perfect streak grows. */
   streak(n: number): void {
     [0, 4, 7, 12].forEach((s, i) => this.tone(784 * Math.pow(2, (s + Math.min(n, 8)) / 12), 0.18, 'triangle', i * 0.06, 0.32));

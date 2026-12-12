@@ -83,7 +83,7 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   4. Le prisme.
   5. Le filtre.
   6. Les portes : le chemin court n'est pas le bon.
-- **Niveaux générés (7–132)** par `scripts/level-gen.ts`, à partir des specs de `scripts/level-specs.ts` (taille, émetteurs, pièces, récepteurs, portes, murs, pièces pré-posées) :
+- **Niveaux générés (7–180)** par `scripts/level-gen.ts`, à partir des specs de `scripts/level-specs.ts` (taille, émetteurs, pièces, récepteurs, portes, murs, pièces pré-posées) :
   1. Les sources sont placées au bord, orientées vers l'intérieur, avec quelques murs.
   2. Les pièces de la solution sont posées une à une sur des cases éclairées. Une anticipation d'un coup vérifie que la pièce suivante aura encore une place, et un bonus favorise la création d'un **point de mélange**.
   3. Les récepteurs sont placés là où la lumière arrive : d'abord le point de mélange, puis les fins de faisceaux. Ils ne doivent ni voler la lumière d'un autre récepteur, ni laisser une pièce dans le noir. Avec des prismes, un faisceau peut sortir de la grille sans récepteur. Un faisceau arrêté par le dos d'un miroir simple face sert alors une porte.
@@ -107,8 +107,37 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   - `scripts/solver-native.c` en est un portage C, 10 fois plus rapide, compilé à la volée avec gcc. Il sert au générateur et aux tests d'unicité ; s'il n'y a pas de compilateur C, le solveur TypeScript prend le relais. Les tests des niveaux 7–48 font tourner les deux et vérifient qu'ils donnent le même résultat.
 - **Tests** (`tests/levels.test.ts`, `tests/unique-*.test.ts`) :
   - Pour chaque niveau, la solution stockée est rejouée via l'API du jeu, glissée pièce à pièce, puis lancée.
-  - Pour les niveaux 7–132, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
+  - Pour les niveaux 7–180, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
   - Chaque chapitre est vérifié contre son nom (pas de prisme dans « Miroirs », quatre projecteurs dans « Quatre projecteurs »…), ainsi que la taille des grilles et le nombre d'objets.
+
+## v6 : cinq nouveaux objets, 180 niveaux en 30 chapitres (12/12/2026)
+
+Validés par le joueur après le rapport de la v4 (« ajoute tout »).
+
+- **Miroir dichroïque** (`dichroic`, pièce d'inventaire, avec une couleur et deux orientations) : il renvoie les primaires de sa couleur comme un miroir et laisse passer les autres tout droit. Dans `param`, l'orientation occupe le bit 0 et la couleur les bits 1 à 3 (`makeParam` / `orientOf` / `colorOf`).
+- **Ampoule de nuit** (`darks`) : elle absorbe la lumière et doit rester éteinte. Elle est posée là où la lumière passait pendant la construction de la solution, ou là où elle déborderait si une pièce manquait. Le raffinage s'en sert aussi, à la place d'un mur, pour éliminer une solution parasite (`refineDarks`).
+- **Pièce à tourner** (`fixed` avec `turn: true`) : elle est pré-posée dans la mauvaise orientation et le joueur peut la tourner, pas la déplacer. Son orientation finale est dans `turned`. L'indice la remet dans le bon sens en premier. Le solveur essaie toutes les combinaisons d'orientations de ces pièces.
+- **Fibre optique** (`portals`, paires de cases) : la lumière qui entre par un bout ressort par l'autre, dans la même direction, au même instant.
+- **Relais** (`relays` : un capteur et un projecteur) : le capteur absorbe la lumière, et le projecteur renvoie exactement les primaires reçues, au même instant. C'est la réaction en chaîne.
+- **Pas de délai** pour les fibres et les relais : le BFS reste un parcours en largeur exact, donc les temps d'arrivée restent les plus courts, et l'ordre canonique du solveur reste valide.
+  - Le solveur TypeScript est comparé à une recherche naïve (test, 500 plateaux aléatoires avec tous les objets), puis au solveur C (le même code porté).
+  - Des fuzz ponctuels ont aussi tourné sur plus de 1 000 plateaux solubles.
+- **Générateur :**
+  - Fibres et relais sont posés pendant la construction : l'entrée (ou le capteur) sur une case éclairée, la sortie (ou le projecteur) sur une case sombre avec de la place devant.
+  - Chacun doit porter de la lumière dans la solution.
+  - Les pièces à tourner sont prises parmi les pièces pré-posées (miroirs, miroirs simple face, dichroïques).
+- **Rendu :**
+  - Dichroïque : une lame de verre coloré striée.
+  - Ampoule de nuit : du verre noir et un croissant de lune.
+  - Fibre : une douille cuivre.
+  - Relais : une cellule photo et un projecteur acier.
+  - Pièce à tourner : une plaque avec une flèche courbe dorée.
+  - Les paires (bouts de fibre, capteur et projecteur) sont marquées de 1 à 4 points. Chaque objet a sa fiche « Nouveau » et sa bulle d'info.
+- **Chapitres** (30 × 6 = 180 niveaux) : chaque objet a son chapitre d'introduction, puis il se mélange au reste.
+  - Chapitres introduits : 12 Ampoules de nuit, 14 Dichroïques, 17 À tourner, 19 Fibres optiques, 22 Relais.
+  - Chapitres adaptés aux nouveaux objets : 20 Indices (pièces à tourner), 23 Filtres croisés (dichroïques), 24 Spectre (ampoules de nuit), 26 Labyrinthe (fibres), 28 Maîtrise, 30 Lumière totale.
+  - Nouveaux chapitres de mélange : 25 Nuit et couleurs, 27 Réseau, 29 Réaction en chaîne.
+  - Les autres chapitres sont gardés tels quels (renumérotés grâce aux clés `key`).
 
 ## v5 : thème clair, effets, série, secrets (12/12/2026)
 

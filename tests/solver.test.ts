@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compileLevel, orientCount, orientName, Cell, MASK_NAME, type Level, type PieceJSON } from '../src/engine/level';
+import { compileLevel, orientCount, makeParam, colorOf, describePiece, Cell, type Level, type PieceJSON } from '../src/engine/level';
 import { solve, pieceKey } from '../src/engine/solver';
 import { createBeams, propagate, evaluate, litEmptyCells, Outcome } from '../src/engine/beams';
 import { LEVELS } from '../src/levels';
@@ -52,13 +52,14 @@ describe('solver', () => {
     expect(res.exhausted).toBe(false);
   });
 
-  it('finds the same solutions as a plain search, on random boards', () => {
+  it('finds the same solutions as a plain search, on random boards (every kind of object)', () => {
     let rand = 12345;
     const R = () => ((rand = (Math.imul(rand, 1103515245) + 12345) >>> 0) >>> 8) / 16777216;
     const pick = <T>(a: readonly T[]): T => a[Math.floor(R() * a.length)];
     const colors = ['R', 'G', 'B', 'Y', 'M', 'C', 'W'] as const;
+    const dirs = ['N', 'E', 'S', 'W'] as const;
     let solvable = 0;
-    for (let k = 0; k < 400; k++) {
+    for (let k = 0; k < 500; k++) {
       const cols = 4 + Math.floor(R() * 2);
       const rows = 4 + Math.floor(R() * 2);
       const used = new Set<number>();
@@ -73,13 +74,17 @@ describe('solver', () => {
       };
       const json = lvl({
         cols, rows,
-        sources: Array.from({ length: 1 + Math.floor(R() * 2) }, () => ({ at: free(), dir: pick(['N', 'E', 'S', 'W'] as const), color: pick(colors) })),
+        sources: Array.from({ length: 1 + Math.floor(R() * 2) }, () => ({ at: free(), dir: pick(dirs), color: pick(colors) })),
         targets: Array.from({ length: 1 + Math.floor(R() * 2) }, () => ({ at: free(), color: pick(colors) })),
-        crystals: R() < 0.4 ? [{ at: free(), color: pick(colors) }] : [],
-        walls: R() < 0.5 ? [free()] : [],
+        crystals: R() < 0.3 ? [{ at: free(), color: pick(colors) }] : [],
+        walls: R() < 0.4 ? [free()] : [],
+        darks: R() < 0.3 ? [free()] : [],
+        portals: R() < 0.25 ? [[free(), free()]] : [],
+        relays: R() < 0.25 ? [{ at: free(), out: free(), dir: pick(dirs) }] : [],
+        fixed: R() < 0.3 ? [{ at: free(), kind: pick(['mirror', 'mirror1', 'dichroic'] as const), o: '/', r: 1, color: pick(colors), turn: true }] : [],
         inventory: Array.from({ length: 2 + Math.floor(R() * 2) }, () => {
-          const kind = pick(['mirror', 'mirror1', 'prism', 'filter', 'mirror'] as const);
-          return kind === 'filter' ? { kind, color: pick(colors), n: 1 } : { kind, n: 1 };
+          const kind = pick(['mirror', 'mirror1', 'prism', 'filter', 'mirror', 'dichroic'] as const);
+          return kind === 'filter' || kind === 'dichroic' ? { kind, color: pick(colors), n: 1 } : { kind, n: 1 };
         }),
       });
       const L = compileLevel(json);
@@ -98,19 +103,23 @@ function minimalSets(sols: PieceJSON[][]): string[] {
   return sets.filter((x) => !sets.some((y) => y !== x && y.split('|').every((p) => x.split('|').includes(p)))).sort();
 }
 
-/** Reference: every set of pieces, each placed on a lit empty cell, without any pruning. */
+/**
+ * Reference: for every orientation of the pieces that turn, every set of pieces, each placed on
+ * a lit empty cell, without any pruning.
+ */
 function plainSolve(L: Level): PieceJSON[][] {
   const type = new Uint8Array(L.type);
   const param = new Uint8Array(L.param);
   const left = L.items.map((it) => it.count);
   const B = createBeams(L);
   const out: PieceJSON[][] = [];
-  const placed: PieceJSON[] = [];
+  const placed: number[] = [];
   const seen = new Set<string>();
+  const pieces = () => [...placed, ...L.turnCell].map((c) => describePiece(L, c, type[c], param[c]));
   const dfs = (): void => {
     propagate(L, type, param, B);
     if (evaluate(L, B) === Outcome.Win) {
-      out.push([...placed]);
+      out.push(pieces());
       return;
     }
     const list = new Int16Array(L.cells);
@@ -119,17 +128,12 @@ function plainSolve(L: Level): PieceJSON[][] {
       const c = list[i];
       L.items.forEach((item, it) => {
         if (!left[it]) return;
-        const orients = orientCount(item.cell);
-        for (let o = 0; o < orients; o++) {
+        for (let o = 0; o < orientCount(item.cell); o++) {
           type[c] = item.cell;
-          param[c] = orients > 1 ? o : item.color;
-          const p: PieceJSON = { at: [c % L.cols, Math.floor(c / L.cols)], kind: item.kind };
-          if (item.kind === 'mirror') p.o = orientName(o);
-          if (item.kind === 'mirror1') p.r = o;
-          if (item.kind === 'filter') p.color = MASK_NAME[item.color] as PieceJSON['color'];
-          placed.push(p);
+          param[c] = makeParam(item.cell, o, item.color);
+          placed.push(c);
           left[it]--;
-          const key = placed.map(pieceKey).sort().join('|');
+          const key = pieces().map(pieceKey).sort().join('|');
           if (!seen.has(key)) {
             seen.add(key);
             dfs();
@@ -142,6 +146,17 @@ function plainSolve(L: Level): PieceJSON[][] {
       });
     }
   };
-  dfs();
+  const turns = (i: number): void => {
+    if (i === L.turnCell.length) {
+      seen.add(pieces().map(pieceKey).sort().join('|'));
+      return dfs();
+    }
+    const c = L.turnCell[i];
+    for (let o = 0; o < orientCount(type[c]); o++) {
+      param[c] = makeParam(type[c], o, colorOf(type[c], L.param[c]));
+      turns(i + 1);
+    }
+  };
+  turns(0);
   return out;
 }

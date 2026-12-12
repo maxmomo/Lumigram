@@ -17,7 +17,7 @@ export function uniqueness(from: number, to: number, tsCheck = false): void {
       const res = solve(L, { maxNodes: 20_000_000, maxSolutions: 4 });
       expect(res.exhausted, 'exhaustive').toBe(true);
       expect(res.solutions.length, 'solutions').toBe(1);
-      expect(new Set(res.solutions[0].map(pieceKey))).toEqual(new Set(l.solution.map(pieceKey)));
+      expect(new Set(res.solutions[0].map(pieceKey))).toEqual(new Set([...l.solution, ...(l.turned ?? [])].map(pieceKey)));
       if (tsCheck) expect(solveTs(L, { maxNodes: 20_000_000, maxSolutions: 4 }), 'TypeScript solver').toEqual(res);
     });
   }

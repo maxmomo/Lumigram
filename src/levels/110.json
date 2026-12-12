@@ -3,126 +3,103 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [0, 6],
-  [4, 3],
-  [5, 4],
-  [6, 9],
-  [0, 0]
+  [2, 3],
+  [0, 1],
+  [1, 4],
+  [5, 2]
  ],
  "sources": [
   {
-   "at": [6, 6],
-   "dir": "W",
-   "color": "Y"
-  },
-  {
-   "at": [6, 1],
-   "dir": "W",
-   "color": "C"
-  },
-  {
-   "at": [1, 9],
+   "at": [2, 9],
    "dir": "N",
+   "color": "W"
+  },
+  {
+   "at": [6, 8],
+   "dir": "W",
    "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [0, 3],
+   "at": [1, 9],
    "color": "Y"
   },
   {
-   "at": [0, 1],
-   "color": "R"
-  },
-  {
-   "at": [5, 3],
-   "color": "B"
+   "at": [1, 5],
+   "color": "W"
   }
  ],
  "crystals": [
   {
-   "at": [6, 3],
-   "color": "Y"
-  },
-  {
-   "at": [1, 4],
+   "at": [2, 6],
    "color": "B"
   },
   {
-   "at": [3, 4],
-   "color": "G"
+   "at": [3, 6],
+   "color": "B"
   },
   {
-   "at": [3, 2],
-   "color": "W"
+   "at": [0, 7],
+   "color": "B"
+  },
+  {
+   "at": [4, 1],
+   "color": "B"
   }
+ ],
+ "portals": [
+  [
+   [4, 0],
+   [5, 7]
+  ]
  ],
  "fixed": [
   {
-   "at": [6, 5],
+   "at": [1, 7],
    "kind": "prism"
   },
   {
-   "at": [0, 2],
+   "at": [0, 8],
    "kind": "prism"
-  },
-  {
-   "at": [5, 0],
-   "kind": "prism"
-  },
-  {
-   "at": [4, 2],
-   "kind": "filter",
-   "color": "R"
   }
  ],
  "inventory": [
   {
    "kind": "mirror",
-   "n": 6
+   "n": 4
   },
   {
    "kind": "filter",
-   "color": "G",
+   "color": "Y",
    "n": 1
   }
  ],
  "solution": [
   {
-   "at": [3, 1],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [3, 6],
+   "at": [2, 7],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [3, 5],
+   "at": [4, 8],
    "kind": "mirror",
-   "o": "/"
+   "o": "\\"
   },
   {
-   "at": [3, 3],
+   "at": [1, 8],
    "kind": "filter",
-   "color": "G"
+   "color": "Y"
   },
   {
-   "at": [1, 0],
+   "at": [5, 6],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [0, 6],
    "kind": "mirror",
    "o": "/"
-  },
-  {
-   "at": [6, 2],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [0, 5],
-   "kind": "mirror",
-   "o": "\\"
   }
  ]
 }

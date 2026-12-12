@@ -3,135 +3,94 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [0, 9],
-  [0, 3],
-  [0, 4],
-  [3, 0],
-  [2, 7],
-  [1, 0]
+  [1, 9],
+  [4, 1],
+  [2, 1],
+  [5, 1]
  ],
  "sources": [
   {
-   "at": [5, 9],
-   "dir": "N",
+   "at": [3, 0],
+   "dir": "S",
    "color": "R"
   },
   {
-   "at": [6, 7],
-   "dir": "W",
-   "color": "G"
-  },
-  {
-   "at": [6, 5],
-   "dir": "W",
-   "color": "B"
-  },
-  {
-   "at": [0, 8],
+   "at": [0, 4],
    "dir": "E",
-   "color": "W"
+   "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [4, 1],
+   "at": [5, 9],
    "color": "M"
   },
   {
-   "at": [1, 9],
-   "color": "C"
-  },
-  {
-   "at": [2, 0],
-   "color": "G"
-  },
-  {
-   "at": [4, 9],
-   "color": "G"
+   "at": [0, 3],
+   "color": "R"
   }
  ],
  "crystals": [
   {
-   "at": [3, 2],
+   "at": [1, 5],
+   "color": "R"
+  },
+  {
+   "at": [4, 3],
    "color": "R"
   },
   {
    "at": [2, 8],
-   "color": "W"
-  },
+   "color": "R"
+  }
+ ],
+ "relays": [
   {
-   "at": [3, 7],
-   "color": "W"
-  },
-  {
-   "at": [2, 6],
-   "color": "W"
+   "at": [1, 1],
+   "out": [4, 7],
+   "dir": "E"
   }
  ],
  "fixed": [
   {
-   "at": [2, 1],
-   "kind": "prism"
-  },
-  {
-   "at": [3, 6],
-   "kind": "prism"
-  },
-  {
-   "at": [4, 7],
-   "kind": "prism"
-  },
-  {
-   "at": [4, 5],
+   "at": [5, 8],
    "kind": "prism"
   }
  ],
  "inventory": [
   {
    "kind": "mirror",
-   "n": 6
+   "n": 4
   },
   {
-   "kind": "filter",
-   "color": "C",
+   "kind": "prism",
    "n": 1
   }
  ],
  "solution": [
   {
-   "at": [5, 6],
+   "at": [6, 4],
    "kind": "mirror",
    "o": "\\"
   },
   {
    "at": [3, 8],
-   "kind": "mirror",
-   "o": "/"
+   "kind": "prism"
   },
   {
-   "at": [1, 5],
+   "at": [1, 8],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [1, 6],
+   "at": [6, 9],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [1, 7],
-   "kind": "filter",
-   "color": "C"
-  },
-  {
-   "at": [3, 1],
+   "at": [5, 3],
    "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [1, 1],
-   "kind": "mirror",
-   "o": "/"
+   "o": "\\"
   }
  ]
 }

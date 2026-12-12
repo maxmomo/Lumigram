@@ -3,7 +3,7 @@
  * replays the light propagation over time. `step(state, dt)` is pure, deterministic and
  * allocation-free; the renderer only reads the state.
  */
-import { Cell, kindCell, orientCount, pieceOrient, cellOf, COLOR_MASK, type Level, type PieceJSON } from './level';
+import { Cell, kindCell, orientCount, pieceOrient, cellOf, COLOR_MASK, hasColor, makeParam, orientOf, colorOf, type Level, type PieceJSON } from './level';
 import { createBeams, copyBeams, propagate, evaluate, Outcome, type Beams, UNREACHED } from './beams';
 
 /** Light speed during a launch, in cells per second. */
@@ -25,6 +25,10 @@ export enum Ev {
   CrystalHit = 1,
   Win = 2,
   Fail = 3,
+  /** Light reached a bulb that must stay dark: a = its index. */
+  DarkHit = 4,
+  /** A relay's projector fires: a = relay index. */
+  RelayOn = 5,
 }
 
 export enum Act {
@@ -33,7 +37,7 @@ export enum Act {
   NoPiece = 1,
   /** The cell is not free. */
   Occupied = 2,
-  /** Fixed or hint-placed piece. */
+  /** Fixed or hint-placed piece (pre-placed pieces that turn cannot be moved). */
   Locked = 3,
   /** Prisms and filters have no orientation. */
   NotRotatable = 4,
@@ -75,6 +79,8 @@ export interface GameState {
   previewUsed: boolean;
   targetSeen: Uint8Array;
   crystalSeen: Uint8Array;
+  darkSeen: Uint8Array;
+  relaySeen: Uint8Array;
   evType: Uint8Array;
   evA: Int16Array;
   evCount: number;
@@ -100,6 +106,8 @@ export function createState(level: Level): GameState {
     previewUsed: false,
     targetSeen: new Uint8Array(level.targetCell.length),
     crystalSeen: new Uint8Array(level.crystalCell.length),
+    darkSeen: new Uint8Array(level.darkCell.length),
+    relaySeen: new Uint8Array(level.relayCell.length),
     evType: new Uint8Array(EV_CAP),
     evA: new Int16Array(EV_CAP),
     evCount: 0,
@@ -127,7 +135,7 @@ const isPlaced = (s: GameState, c: number) => s.item[c] >= 0;
 function setPiece(s: GameState, c: number, item: number, o: number): void {
   const it = s.level.items[item];
   s.type[c] = it.cell;
-  s.param[c] = orientCount(it.cell) > 1 ? o : it.color;
+  s.param[c] = makeParam(it.cell, o, it.color);
   s.item[c] = item;
 }
 
@@ -157,7 +165,7 @@ export function remove(s: GameState, cell: number, record = true): Act {
   if (!isPlaced(s, cell)) return Act.Nothing;
   if (s.locked[cell]) return Act.Locked;
   const item = s.item[cell];
-  const o = s.param[cell];
+  const o = orientOf(s.type[cell], s.param[cell]);
   s.left[item]++;
   clearPiece(s, cell);
   if (record) s.history.push({ op: 'remove', cell, item, o });
@@ -171,21 +179,29 @@ export function move(s: GameState, from: number, to: number, record = true): Act
   if (s.locked[from]) return Act.Locked;
   if (to < 0 || to >= s.level.cells || s.type[to] !== Cell.Empty) return Act.Occupied;
   const item = s.item[from];
-  const o = s.param[from];
+  const o = orientOf(s.type[from], s.param[from]);
   clearPiece(s, from);
   setPiece(s, to, item, o);
   if (record) s.history.push({ op: 'move', from, to });
   return Act.Ok;
 }
 
-/** Tap on a placed piece: mirrors turn a quarter ('/' <-> '\'). */
+/** Turn the piece on a cell by `k` steps (its orientation count wraps). */
+function turnBy(s: GameState, cell: number, k: number): void {
+  const t = s.type[cell];
+  const n = orientCount(t);
+  s.param[cell] = makeParam(t, (orientOf(t, s.param[cell]) + k + n) % n, colorOf(t, s.param[cell]));
+}
+
+/** Tap on a placed piece (or a pre-placed one that turns): mirrors turn a quarter ('/' <-> '\'). */
 export function rotate(s: GameState, cell: number, record = true): Act {
   if (!canEdit(s)) return Act.Busy;
   const n = orientCount(s.type[cell]);
-  if (!isPlaced(s, cell)) return n > 1 ? Act.Locked : Act.Nothing;
+  const turnable = s.level.turnable[cell] === 1;
+  if (!isPlaced(s, cell) && !turnable) return n > 1 ? Act.Locked : Act.Nothing;
   if (s.locked[cell]) return Act.Locked;
   if (n < 2) return Act.NotRotatable;
-  s.param[cell] = (s.param[cell] + 1) % n;
+  turnBy(s, cell, 1);
   if (record) s.history.push({ op: 'rotate', cell });
   return Act.Ok;
 }
@@ -210,16 +226,14 @@ export function undo(s: GameState): number {
       return m.cell;
     case 'move': {
       const item = s.item[m.to];
-      const o = s.param[m.to];
+      const o = orientOf(s.type[m.to], s.param[m.to]);
       clearPiece(s, m.to);
       setPiece(s, m.from, item, o);
       return m.from;
     }
-    case 'rotate': {
-      const n = orientCount(s.type[m.cell]);
-      s.param[m.cell] = (s.param[m.cell] + n - 1) % n;
+    case 'rotate':
+      turnBy(s, m.cell, -1);
       return m.cell;
-    }
   }
 }
 
@@ -239,6 +253,8 @@ export function launch(s: GameState): boolean {
   s.attempts++;
   s.targetSeen.fill(0);
   s.crystalSeen.fill(0);
+  s.darkSeen.fill(0);
+  s.relaySeen.fill(0);
   s.evCount = 0;
   return true;
 }
@@ -265,6 +281,18 @@ export function step(s: GameState, dt: number): void {
     if (!s.crystalSeen[i] && B.crystalTime[i] !== UNREACHED && B.crystalTime[i] <= s.t) {
       s.crystalSeen[i] = 1;
       emit(s, Ev.CrystalHit, i);
+    }
+  }
+  for (let i = 0; i < s.darkSeen.length; i++) {
+    if (!s.darkSeen[i] && B.darkTime[i] !== UNREACHED && B.darkTime[i] <= s.t) {
+      s.darkSeen[i] = 1;
+      emit(s, Ev.DarkHit, i);
+    }
+  }
+  for (let i = 0; i < s.relaySeen.length; i++) {
+    if (!s.relaySeen[i] && B.relayTime[i] !== UNREACHED && B.relayTime[i] <= s.t) {
+      s.relaySeen[i] = 1;
+      emit(s, Ev.RelayOn, i);
     }
   }
   if (s.t >= B.duration + VERDICT_DELAY * LIGHT_SPEED) {
@@ -295,10 +323,9 @@ export function predict(s: GameState): Beams {
 
 export function isCorrect(s: GameState, p: PieceJSON): boolean {
   const c = cellOf(s.level, p.at);
-  if (s.type[c] !== kindCell(p.kind)) return false;
-  if (p.kind === 'mirror' || p.kind === 'mirror1') return s.param[c] === pieceOrient(p);
-  if (p.kind === 'filter') return s.param[c] === COLOR_MASK[p.color ?? 'W'];
-  return true;
+  const t = kindCell(p.kind);
+  if (s.type[c] !== t) return false;
+  return s.param[c] === makeParam(t, pieceOrient(p), hasColor(p.kind) ? COLOR_MASK[p.color ?? 'W'] : 0);
 }
 
 /**
@@ -308,13 +335,26 @@ export function isCorrect(s: GameState, p: PieceJSON): boolean {
 export function applyHint(s: GameState): number {
   if (!canEdit(s)) return -1;
   const L = s.level;
+  // Pre-placed pieces that turn: set the right way first.
+  for (const p of L.json.turned ?? []) {
+    const c = cellOf(L, p.at);
+    if (isCorrect(s, p)) {
+      s.locked[c] = 1;
+      continue;
+    }
+    s.param[c] = makeParam(s.type[c], pieceOrient(p), colorOf(s.type[c], s.param[c]));
+    s.locked[c] = 1;
+    s.history.length = 0;
+    s.hintsUsed++;
+    return c;
+  }
   for (const p of L.json.solution) {
     if (isCorrect(s, p)) {
       s.locked[cellOf(L, p.at)] = 1;
       continue;
     }
     const c = cellOf(L, p.at);
-    const it = L.items.findIndex((x) => x.cell === kindCell(p.kind) && (p.kind !== 'filter' || x.color === COLOR_MASK[p.color ?? 'W']));
+    const it = L.items.findIndex((x) => x.cell === kindCell(p.kind) && (!hasColor(p.kind) || x.color === COLOR_MASK[p.color ?? 'W']));
     if (it < 0) continue;
     // Free the cell.
     if (s.item[c] >= 0) {

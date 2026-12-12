@@ -1,0 +1,104 @@
+{
+ "id": 157,
+ "cols": 7,
+ "rows": 10,
+ "walls": [
+  [4, 5],
+  [1, 2],
+  [6, 9],
+  [1, 7]
+ ],
+ "sources": [
+  {
+   "at": [6, 8],
+   "dir": "W",
+   "color": "R"
+  },
+  {
+   "at": [4, 9],
+   "dir": "N",
+   "color": "G"
+  },
+  {
+   "at": [2, 0],
+   "dir": "S",
+   "color": "B"
+  }
+ ],
+ "targets": [
+  {
+   "at": [3, 4],
+   "color": "Y"
+  },
+  {
+   "at": [0, 9],
+   "color": "R"
+  }
+ ],
+ "crystals": [
+  {
+   "at": [3, 7],
+   "color": "B"
+  },
+  {
+   "at": [5, 5],
+   "color": "B"
+  }
+ ],
+ "portals": [
+  [
+   [5, 1],
+   [6, 7]
+  ]
+ ],
+ "relays": [
+  {
+   "at": [6, 5],
+   "out": [3, 0],
+   "dir": "E"
+  }
+ ],
+ "fixed": [
+  {
+   "at": [0, 8],
+   "kind": "prism"
+  },
+  {
+   "at": [6, 0],
+   "kind": "prism"
+  }
+ ],
+ "inventory": [
+  {
+   "kind": "mirror",
+   "n": 5
+  }
+ ],
+ "solution": [
+  {
+   "at": [4, 6],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [3, 6],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [2, 7],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [0, 4],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [5, 7],
+   "kind": "mirror",
+   "o": "/"
+  }
+ ]
+}

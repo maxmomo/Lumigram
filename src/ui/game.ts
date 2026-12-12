@@ -4,7 +4,7 @@
  * consumes engine events (juice) and runs the win / fail sequences.
  * Sequences are driven by the frame dt (not timers), so pausing freezes them cleanly.
  */
-import { compileLevel, cellOf, kindCell, isPieceCell, Cell, COLOR_MASK, type LevelJSON } from '../engine/level';
+import { compileLevel, cellOf, kindCell, cellKind, isPieceCell, orientOf, colorOf, hasColor, Cell, COLOR_MASK, type LevelJSON } from '../engine/level';
 import {
   createState, clearBoard, step, launch, place, move, remove, rotate, undo, canUndo, canEdit, applyHint, predict,
   backToPlan, starsFor, isCorrect, placedCount, Phase, Ev, Act, type GameState,
@@ -33,7 +33,8 @@ const DRAG_START = 8;
 
 interface Gesture {
   pointerId: number;
-  kind: 'tray' | 'cell';
+  /** tray: a piece from the tray; cell: a placed piece; turn: a pre-placed piece that turns (tap only). */
+  kind: 'tray' | 'cell' | 'turn';
   item: number;
   from: number;
   o: number;
@@ -186,7 +187,11 @@ export class GameController {
       return;
     }
     if (s.item[cell] >= 0) {
-      this.gesture = { pointerId: e.pointerId, kind: 'cell', item: s.item[cell], from: cell, o: s.param[cell], x0: e.clientX, y0: e.clientY, moved: false };
+      this.gesture = { pointerId: e.pointerId, kind: 'cell', item: s.item[cell], from: cell, o: orientOf(s.type[cell], s.param[cell]), x0: e.clientX, y0: e.clientY, moved: false };
+      return;
+    }
+    if (s.level.turnable[cell]) {
+      this.gesture = { pointerId: e.pointerId, kind: 'turn', item: -1, from: cell, o: 0, x0: e.clientX, y0: e.clientY, moved: false };
       return;
     }
     const type = s.type[cell];
@@ -213,6 +218,7 @@ export class GameController {
     if (!g || e.pointerId !== g.pointerId) return;
     if (!g.moved && Math.hypot(e.clientX - g.x0, e.clientY - g.y0) < DRAG_START) return;
     g.moved = true;
+    if (g.kind === 'turn') return; // pre-placed: turns, never moves
     this.hideInfo();
     const s = this.state!;
     const x = e.clientX;
@@ -246,7 +252,7 @@ export class GameController {
           this.tutorialDirty = true;
         }
       }
-    } else if (g.kind === 'cell') {
+    } else if (g.kind === 'cell' || g.kind === 'turn') {
       const r = rotate(s, g.from);
       if (r === Act.Ok) {
         sfx.tap();
@@ -265,7 +271,7 @@ export class GameController {
       if (this.selected >= 0) {
         const it = s.level.items[g.item];
         const r = this.trayButtons[g.item].getBoundingClientRect();
-        this.showInfo(it.kind, it.color, 0, r.left + r.width / 2, r.top, false, 0);
+        this.showInfo(it.kind, it.color, 0, r.left + r.width / 2, r.top, '', 0);
       } else this.hideInfo();
     }
     this.refreshHud();
@@ -372,6 +378,14 @@ export class GameController {
       } else if (type === Ev.CrystalHit) {
         this.board.crystalHit(a, s.beams.crystalMask[a]);
         sfx.tap();
+      } else if (type === Ev.DarkHit) {
+        this.board.darkHit(a, s.beams.darkMask[a]);
+        sfx.no();
+        haptics.no();
+      } else if (type === Ev.RelayOn) {
+        this.board.relayOn(a, s.beams.relayMask[a]);
+        sfx.relay();
+        haptics.tap();
       } else if (type === Ev.Win) this.beginWin();
       else if (type === Ev.Fail) this.beginFail();
     }
@@ -492,21 +506,26 @@ export class GameController {
       kind = 'crystal';
       color = L.crystalColor[L.crystalOf[cell]];
     } else if (type === Cell.Wall) kind = 'wall';
+    else if (type === Cell.Dark) kind = 'dark';
+    else if (type === Cell.Portal) kind = 'portal';
+    else if (type === Cell.Sensor || type === Cell.Relay) kind = 'relay';
     else if (isPieceCell(type)) {
-      kind = type === Cell.Mirror ? 'mirror' : type === Cell.Mirror1 ? 'mirror1' : type === Cell.Prism ? 'prism' : 'filter';
-      if (type === Cell.Filter) color = s.param[cell];
+      kind = cellKind(type);
+      color = colorOf(type, s.param[cell]);
       if (type === Cell.Mirror1) dir = s.param[cell];
+      if (type === Cell.Dichroic) dir = 0;
     } else return;
     const fixed = isPieceCell(type) && s.item[cell] < 0;
-    this.showInfo(kind, color, dir, this.board.cx(cell), this.board.cy(cell), fixed, this.board.cellSize * 0.55);
+    const tag = !fixed ? '' : L.turnable[cell] ? t('piece_tourne') : t('piece_fixe');
+    this.showInfo(kind, color, dir, this.board.cx(cell), this.board.cy(cell), tag, this.board.cellSize * 0.55);
   }
 
   /** Bubble above (or below) the point (x, y): icon, name, one sentence. */
-  private showInfo(kind: ElementKind, color: number, dir: number, x: number, y: number, fixed: boolean, gap: number): void {
+  private showInfo(kind: ElementKind, color: number, dir: number, x: number, y: number, tag: string, gap: number): void {
     const el = this.el.info;
     el.querySelector('.info-icon')!.innerHTML = elementSvg(kind, color, dir);
     el.querySelector('b')!.textContent = elementTitle(kind);
-    el.querySelector('.info-tag')!.textContent = fixed ? t('piece_fixe') : '';
+    el.querySelector('.info-tag')!.textContent = tag;
     el.querySelector('p')!.textContent = elementText(kind, color);
     el.hidden = false;
     el.classList.remove('below');
@@ -550,7 +569,7 @@ export class GameController {
       const x = this.board.cx(c);
       const y = this.board.cy(c);
       if (s.type[c] === kindCell(p.kind)) return this.handTap(x, y); // right piece, wrong way: turn it
-      const it = L.items.findIndex((i) => i.cell === kindCell(p.kind) && (p.kind !== 'filter' || i.color === COLOR_MASK[p.color ?? 'W']));
+      const it = L.items.findIndex((i) => i.cell === kindCell(p.kind) && (!hasColor(p.kind) || i.color === COLOR_MASK[p.color ?? 'W']));
       if (s.type[c] !== Cell.Empty) return this.handTap(x, y);
       if (it >= 0 && s.left[it] > 0) {
         const r = this.trayButtons[it].getBoundingClientRect();

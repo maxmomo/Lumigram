@@ -3,83 +3,99 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [2, 3],
-  [6, 0],
-  [2, 7],
-  [3, 2],
-  [0, 0],
-  [6, 2],
-  [0, 7],
-  [1, 9]
+  [3, 5],
+  [5, 2],
+  [4, 9],
+  [2, 1],
+  [6, 3]
  ],
  "sources": [
   {
-   "at": [6, 1],
-   "dir": "W",
+   "at": [5, 9],
+   "dir": "N",
    "color": "R"
   },
   {
-   "at": [4, 0],
-   "dir": "S",
+   "at": [0, 3],
+   "dir": "E",
    "color": "G"
   },
   {
-   "at": [6, 6],
-   "dir": "W",
+   "at": [0, 6],
+   "dir": "E",
    "color": "B"
-  },
-  {
-   "at": [5, 0],
-   "dir": "S",
-   "color": "R"
   }
  ],
  "targets": [
   {
-   "at": [3, 4],
+   "at": [4, 0],
    "color": "M"
   },
   {
-   "at": [0, 6],
+   "at": [5, 3],
    "color": "G"
   },
   {
-   "at": [3, 0],
-   "color": "R"
+   "at": [3, 9],
+   "color": "B"
   },
   {
-   "at": [3, 9],
-   "color": "R"
+   "at": [0, 9],
+   "color": "B"
   }
  ],
  "crystals": [
   {
-   "at": [4, 6],
-   "color": "W"
+   "at": [5, 5],
+   "color": "R"
   },
   {
-   "at": [1, 5],
-   "color": "Y"
+   "at": [3, 7],
+   "color": "M"
   }
  ],
  "fixed": [
   {
-   "at": [1, 0],
+   "at": [6, 5],
+   "kind": "mirror",
+   "o": "/",
+   "turn": true
+  },
+  {
+   "at": [2, 8],
+   "kind": "mirror",
+   "o": "/",
+   "turn": true
+  },
+  {
+   "at": [2, 7],
    "kind": "prism"
   },
   {
-   "at": [3, 7],
+   "at": [4, 5],
    "kind": "prism"
+  }
+ ],
+ "turned": [
+  {
+   "at": [6, 5],
+   "kind": "mirror",
+   "o": "\\"
   },
   {
-   "at": [1, 1],
-   "kind": "prism"
+   "at": [2, 8],
+   "kind": "mirror",
+   "o": "\\"
   }
  ],
  "inventory": [
   {
    "kind": "mirror",
-   "n": 6
+   "n": 4
+  },
+  {
+   "kind": "prism",
+   "n": 2
   }
  ],
  "solution": [
@@ -89,27 +105,25 @@
    "o": "\\"
   },
   {
-   "at": [2, 4],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
    "at": [5, 7],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [4, 8],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [1, 8],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [0, 1],
+   "at": [1, 7],
+   "kind": "prism"
+  },
+  {
+   "at": [1, 9],
+   "kind": "prism"
+  },
+  {
+   "at": [6, 8],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [1, 0],
    "kind": "mirror",
    "o": "/"
   }

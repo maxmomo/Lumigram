@@ -24,6 +24,12 @@ export interface Beams {
   /** Arrival time of the first light at each target / crystal (UNREACHED if none). */
   targetTime: Uint16Array;
   crystalTime: Uint16Array;
+  /** Light reaching each bulb that must stay dark, and when. */
+  darkMask: Uint8Array;
+  darkTime: Uint16Array;
+  /** Light powering each relay, and when its projector fires. */
+  relayMask: Uint8Array;
+  relayTime: Uint16Array;
   /** When the last beam stops (animation length, in cells). */
   duration: number;
   /** Number of out entries carrying light. */
@@ -40,6 +46,10 @@ export function createBeams(L: Level): Beams {
     crystalMask: new Uint8Array(L.crystalCell.length),
     targetTime: new Uint16Array(L.targetCell.length),
     crystalTime: new Uint16Array(L.crystalCell.length),
+    darkMask: new Uint8Array(L.darkCell.length),
+    darkTime: new Uint16Array(L.darkCell.length),
+    relayMask: new Uint8Array(L.relayCell.length),
+    relayTime: new Uint16Array(L.relayCell.length),
     duration: 0,
     litCount: 0,
     queue: new Int32Array(n + 4),
@@ -53,6 +63,10 @@ export function copyBeams(src: Beams, dst: Beams): void {
   dst.crystalMask.set(src.crystalMask);
   dst.targetTime.set(src.targetTime);
   dst.crystalTime.set(src.crystalTime);
+  dst.darkMask.set(src.darkMask);
+  dst.darkTime.set(src.darkTime);
+  dst.relayMask.set(src.relayMask);
+  dst.relayTime.set(src.relayTime);
   dst.duration = src.duration;
   dst.litCount = src.litCount;
 }
@@ -70,6 +84,10 @@ export function propagate(L: Level, type: Uint8Array, param: Uint8Array, B: Beam
   B.crystalMask.fill(0);
   B.targetTime.fill(UNREACHED);
   B.crystalTime.fill(UNREACHED);
+  B.darkMask.fill(0);
+  B.darkTime.fill(UNREACHED);
+  B.relayMask.fill(0);
+  B.relayTime.fill(UNREACHED);
   let duration = 0;
   const q = B.queue;
 
@@ -104,7 +122,43 @@ export function propagate(L: Level, type: Uint8Array, param: Uint8Array, B: Beam
       switch (k) {
         case Cell.Wall:
         case Cell.Source:
+        case Cell.Relay:
           if (t - 0.5 > duration) duration = t - 0.5;
+          break;
+        case Cell.Dark: {
+          const i = L.darkOf[nc];
+          B.darkMask[i] |= bit;
+          if (t < B.darkTime[i]) B.darkTime[i] = t;
+          if (t > duration) duration = t;
+          break;
+        }
+        case Cell.Sensor: {
+          // The relay's projector sends the light on at once (like a fibre: no extra time, so
+          // the BFS order, and shortest arrival times, hold).
+          const i = param[nc];
+          if (t > duration) duration = t;
+          const eo = L.relayOut[i] * 4 + L.relayDir[i];
+          B.relayMask[i] |= bit;
+          if (t < B.relayTime[i]) B.relayTime[i] = t;
+          if (!(B.out[eo] & bit)) {
+            B.out[eo] |= bit;
+            B.time[tOff + eo] = t;
+            q[tail++] = eo;
+          }
+          break;
+        }
+        case Cell.Portal: {
+          // Out of the other end of the fibre, same direction, same instant.
+          const eo = param[nc] * 4 + d;
+          if (!(B.out[eo] & bit)) {
+            B.out[eo] |= bit;
+            B.time[tOff + eo] = t;
+            q[tail++] = eo;
+          } else if (t > duration) duration = t;
+          break;
+        }
+        case Cell.Dichroic:
+          d1 = (param[nc] >> 1) & bit ? REFLECT[param[nc] & 1][d] : d;
           break;
         case Cell.Target: {
           const i = L.targetOf[nc];
@@ -168,6 +222,8 @@ export enum Outcome {
   WrongColor = 1,
   /** A target or crystal received no light at all. */
   Unlit = 2,
+  /** A bulb that must stay dark was lit. */
+  DarkLit = 3,
 }
 
 export function targetOk(L: Level, B: Beams, i: number): boolean {
@@ -190,6 +246,7 @@ export function evaluate(L: Level, B: Beams): Outcome {
     if (B.crystalMask[i] === 0) unlit = true;
     else wrong = true;
   }
+  for (let i = 0; i < L.darkCell.length; i++) if (B.darkMask[i]) return Outcome.DarkLit;
   return wrong ? Outcome.WrongColor : unlit ? Outcome.Unlit : Outcome.Win;
 }
 

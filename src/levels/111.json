@@ -3,143 +3,94 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [2, 3],
-  [5, 8],
-  [5, 4],
-  [3, 6],
-  [0, 9]
+  [5, 9],
+  [5, 5],
+  [6, 9],
+  [2, 1]
  ],
  "sources": [
   {
-   "at": [6, 5],
-   "dir": "W",
-   "color": "W"
-  },
-  {
-   "at": [6, 7],
-   "dir": "W",
+   "at": [3, 0],
+   "dir": "S",
    "color": "R"
   },
   {
-   "at": [1, 9],
-   "dir": "N",
+   "at": [6, 3],
+   "dir": "W",
    "color": "G"
   },
   {
-   "at": [0, 6],
+   "at": [0, 7],
    "dir": "E",
    "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [3, 9],
-   "color": "C"
+   "at": [4, 8],
+   "color": "Y"
   },
   {
-   "at": [6, 1],
+   "at": [6, 7],
    "color": "B"
   },
   {
-   "at": [6, 0],
+   "at": [1, 0],
    "color": "R"
   },
   {
-   "at": [2, 4],
-   "color": "B"
+   "at": [6, 2],
+   "color": "G"
   }
  ],
  "crystals": [
   {
-   "at": [4, 2],
-   "color": "R"
-  },
-  {
-   "at": [2, 7],
-   "color": "C"
-  },
-  {
-   "at": [2, 5],
-   "color": "W"
-  },
-  {
-   "at": [0, 3],
-   "color": "W"
-  },
-  {
-   "at": [2, 1],
-   "color": "W"
-  },
-  {
-   "at": [4, 1],
-   "color": "W"
+   "at": [3, 7],
+   "color": "M"
   }
+ ],
+ "portals": [
+  [
+   [4, 9],
+   [0, 5]
+  ]
  ],
  "fixed": [
   {
-   "at": [3, 7],
+   "at": [2, 3],
    "kind": "prism"
   },
   {
-   "at": [0, 1],
-   "kind": "prism"
-  },
-  {
-   "at": [2, 6],
+   "at": [3, 9],
    "kind": "prism"
   }
  ],
  "inventory": [
   {
    "kind": "mirror",
-   "n": 5
-  },
-  {
-   "kind": "filter",
-   "color": "C",
-   "n": 1
-  },
-  {
-   "kind": "filter",
-   "color": "M",
-   "n": 1
+   "n": 4
   }
  ],
  "solution": [
   {
-   "at": [1, 7],
+   "at": [2, 2],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [4, 7],
+   "at": [2, 8],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [2, 9],
+   "at": [1, 9],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [0, 5],
+   "at": [4, 5],
    "kind": "mirror",
    "o": "\\"
-  },
-  {
-   "at": [4, 0],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [3, 1],
-   "kind": "filter",
-   "color": "C"
-  },
-  {
-   "at": [5, 1],
-   "kind": "filter",
-   "color": "M"
   }
  ]
 }

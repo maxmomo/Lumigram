@@ -9,7 +9,7 @@
  *   render instructions). No allocation in render().
  */
 import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
-import { Cell, DX, DY, isPieceCell, type Level } from '../engine/level';
+import { Cell, DX, DY, isPieceCell, orientOf, colorOf, makeParam, type Level } from '../engine/level';
 import { BULB_DY, BULB_R, PIP_ANGLE, PIP_R, PIP_SIZE } from '../ui/elements';
 import { type GameState, Phase } from '../engine/game';
 import { UNREACHED, type Beams } from '../engine/beams';
@@ -103,9 +103,12 @@ interface Socket {
   pop: number;
 }
 
-/** Angle of a piece view: mirrors are drawn flat and turned ('/' = -45°). */
+/** Angle of a piece view: mirrors are drawn flat and turned ('/' = -45°). `o` = orientation. */
 const pieceAngle = (type: number, o: number): number =>
-  type === Cell.Mirror ? (o === 0 ? -Math.PI / 4 : Math.PI / 4) : type === Cell.Mirror1 ? -Math.PI / 4 + (o * Math.PI) / 2 : 0;
+  type === Cell.Mirror || type === Cell.Dichroic ? (o === 0 ? -Math.PI / 4 : Math.PI / 4) : type === Cell.Mirror1 ? -Math.PI / 4 + (o * Math.PI) / 2 : 0;
+
+/** Pair marks (fibres, relays): 1 to 3 dots, so the two ends of a pair read as one. */
+const PAIR_DOTS = [1, 2, 3, 4];
 
 export class BoardRenderer {
   readonly stage = new Container();
@@ -149,6 +152,13 @@ export class BoardRenderer {
   private dragViews: PieceView[] = [];
   private targets: Socket[] = [];
   private crystals: Socket[] = [];
+  /** Bulbs that must stay dark (need = 0: they only blink when lit). */
+  private darks: Socket[] = [];
+  /** Relays: glow on the sensor and on the projector's lens when powered. */
+  private relaySensors: Socket[] = [];
+  private relayLenses: Socket[] = [];
+  /** Pre-placed pieces that turn: drawn live (they rotate), not in the static layer. */
+  private turnViews: PieceView[] = [];
 
   /** Set by the controller while a piece is dragged. */
   drag: DragView | null = null;
@@ -254,6 +264,13 @@ export class BoardRenderer {
       for (let k = 0; k < level.items[it].count; k++) this.pieces.push(this.makePieceView(it, this.pieceLayer));
       this.dragViews.push(this.makePieceView(it, this.dragLayer));
     });
+    this.turnViews = Array.from(level.turnCell, (c) => {
+      const v = this.makePieceView(-1, this.pieceLayer);
+      v.cell = c;
+      v.o = orientOf(level.type[c], level.param[c]);
+      v.rot = v.rotTo = pieceAngle(level.type[c], v.o);
+      return v;
+    });
     const socket = (cell: number, need: number): Socket => {
       const glow = this.dotSprite();
       glow.alpha = 0;
@@ -272,6 +289,9 @@ export class BoardRenderer {
     };
     this.targets = Array.from(level.targetCell, (c, i) => socket(c, level.targetColor[i]));
     this.crystals = Array.from(level.crystalCell, (c, i) => socket(c, level.crystalColor[i]));
+    this.darks = Array.from(level.darkCell, (c) => socket(c, 0));
+    this.relaySensors = Array.from(level.relayCell, (c) => socket(c, 0));
+    this.relayLenses = Array.from(level.relayOut, (c) => socket(c, 0));
     this.resetFx();
     this.rebuild();
   }
@@ -303,7 +323,7 @@ export class BoardRenderer {
       r.t = r.dur = 1;
       r.s.alpha = 0;
     }
-    for (const s of [...this.targets, ...this.crystals]) {
+    for (const s of [...this.targets, ...this.crystals, ...this.darks, ...this.relaySensors, ...this.relayLenses]) {
       s.fault.alpha = 0;
       s.pop = 0;
     }
@@ -324,9 +344,13 @@ export class BoardRenderer {
     this.buildStatic();
     for (const v of this.pieces) this.drawPiece(v);
     for (const v of this.dragViews) this.drawPiece(v);
+    for (const v of this.turnViews) this.drawPiece(v);
     // Same geometry as the static bulbs and hoops (see buildStatic).
     for (const s of this.targets) this.buildSocket(s, BULB_R - 1, BULB_DY);
     for (const s of this.crystals) this.buildSocket(s, 10, 0);
+    for (const s of this.darks) this.buildSocket(s, 0, BULB_DY);
+    for (const s of this.relaySensors) this.buildSocket(s, 0, 0);
+    for (const s of this.relayLenses) this.buildSocket(s, 0, 0);
     this.hintRing.width = this.hintRing.height = this.cell * 1.5;
     const c = this.cell;
     this.cellMark.clear();
@@ -468,16 +492,88 @@ export class BoardRenderer {
       this.pips(g, x, y, L.crystalColor[i], false);
     }
 
-    // Fixed pieces: on a plate with rivets.
+    // Bulbs that must stay dark: a bulb of dark glass with a crescent moon.
+    for (let i = 0; i < L.darkCell.length; i++) {
+      const cell = L.darkCell[i];
+      const x = this.cx(cell);
+      const y = this.cy(cell);
+      const by = y + BULB_DY * k;
+      g.rect(x - 5.5 * k, y + 9 * k, 11 * k, 7 * k).fill({ color: theme.bulbBase, alpha: 1 });
+      g.moveTo(x - 5.5 * k, y + 11.5 * k).lineTo(x + 5.5 * k, y + 11.5 * k);
+      g.moveTo(x - 5.5 * k, y + 14 * k).lineTo(x + 5.5 * k, y + 14 * k);
+      g.stroke({ width: 1.3 * k, color: theme.bulbBaseLine, alpha: 1 });
+      g.roundRect(x - 2.6 * k, y + 16 * k, 5.2 * k, 2.8 * k, 1 * k).fill({ color: theme.bulbCap, alpha: 1 });
+      g.circle(x, by, BULB_R * k).fill({ color: theme.night, alpha: 1 }).stroke({ width: 2.2 * k, color: theme.chalk, alpha: 0.55 });
+      // Crescent: a disc minus an offset disc, drawn as two arcs.
+      const r = 5.6 * k;
+      g.moveTo(x + r * Math.cos(-2.1), by + r * Math.sin(-2.1))
+        .arc(x, by, r, -2.1, 2.1, true)
+        .arc(x + 3.2 * k, by - 1.4 * k, r * 0.92, 2.4, -2.4, false);
+      g.fill({ color: theme.moon, alpha: 0.95 });
+    }
+
+    // Fibres: a socket at each end, with 1-4 dots for the pair it belongs to.
+    (L.json.portals ?? []).forEach((ends, pair) => {
+      for (const [px, py] of ends) {
+        const x = this.cx(py * L.cols + px);
+        const y = this.cy(py * L.cols + px);
+        g.circle(x, y, 14 * k).fill({ color: theme.ink, alpha: 1 }).stroke({ width: 3 * k, color: theme.fibre, alpha: 1 });
+        g.circle(x, y, 8.5 * k).fill({ color: theme.fibre, alpha: 0.18 }).stroke({ width: 1.4 * k, color: theme.fibre, alpha: 0.8 });
+        g.circle(x, y, 3 * k).fill({ color: theme.fibre, alpha: 1 });
+        this.pairDots(g, x, y, pair, theme.fibre);
+      }
+    });
+
+    // Relays: the sensor (a photocell) and the projector it powers, marked as a pair.
+    for (let i = 0; i < L.relayCell.length; i++) {
+      const sx = this.cx(L.relayCell[i]);
+      const sy = this.cy(L.relayCell[i]);
+      g.roundRect(sx - 12 * k, sy - 12 * k, 24 * k, 24 * k, 4 * k).fill({ color: theme.ink, alpha: 1 }).stroke({ width: 2.2 * k, color: theme.relay, alpha: 1 });
+      for (const u of [-4, 4]) {
+        g.moveTo(sx + u * k, sy - 9 * k).lineTo(sx + u * k, sy + 9 * k);
+        g.moveTo(sx - 9 * k, sy + u * k).lineTo(sx + 9 * k, sy + u * k);
+      }
+      g.stroke({ width: 1.1 * k, color: theme.relay, alpha: 0.6 });
+      this.pairDots(g, sx, sy, i, theme.relay);
+      // The projector: same shape as an emitter, in the relay colour, lens dark until powered.
+      const cell = L.relayOut[i];
+      const x = this.cx(cell);
+      const y = this.cy(cell);
+      const a = DIR_ANGLE[L.relayDir[i]];
+      const ca = Math.cos(a);
+      const sa = Math.sin(a);
+      const P = (u: number, v: number): [number, number] => [x + (ca * u - sa * v) * k, y + (sa * u + ca * v) * k];
+      g.poly([P(1, -7), P(20, -12.5), P(20, 12.5), P(1, 7)].flat()).fill({ color: theme.relay, alpha: 0.08 });
+      g.poly([P(-17, -8), P(1, -8), P(1, 8), P(-17, 8)].flat())
+        .fill({ color: theme.ink, alpha: 1 })
+        .stroke({ width: 2.2 * k, color: theme.relay, alpha: 1, join: 'round' });
+      // A lightning mark on the body: it runs on the sensor's light.
+      g.poly([P(-6, -6), P(-11, 0.5), P(-8, 0.5), P(-10, 6), P(-4, -1.5), P(-7, -1.5)].flat()).fill({ color: theme.relay, alpha: 0.9 });
+      g.moveTo(...P(1, -7)).lineTo(...P(1, 7)).stroke({ width: 4 * k, color: theme.relay, alpha: 0.6, cap: 'round' });
+      const [dx, dy] = P(-8, 0);
+      this.pairDots(g, dx, dy, i, theme.relay);
+    }
+
+    // Fixed pieces: on a plate with rivets. Those that turn have a curved arrow and are drawn live.
     for (let i = 0; i < L.cells; i++) {
       const t = L.type[i];
       if (!isPieceCell(t)) continue;
       const x = this.cx(i);
       const y = this.cy(i);
       g.roundRect(x - c / 2 + 4, y - c / 2 + 4, c - 8, c - 8, c * 0.12).fill({ color: theme.plate, alpha: theme.plateAlpha });
+      if (L.turnable[i]) {
+        // A turning arrow around the plate.
+        const r = c * 0.4;
+        g.moveTo(x + r * Math.cos(-0.35), y + r * Math.sin(-0.35)).arc(x, y, r, -0.35, 1.0);
+        g.stroke({ width: 2 * k, color: theme.accent, alpha: 0.9, cap: 'round' });
+        const ax = x + r * Math.cos(1.0);
+        const ay = y + r * Math.sin(1.0);
+        g.poly([ax - 4 * k, ay - 1 * k, ax + 2.5 * k, ay - 3.5 * k, ax + 0.5 * k, ay + 3.5 * k]).fill({ color: theme.accent, alpha: 0.9 });
+        continue;
+      }
       for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) g.circle(x + dx * c * 0.36, y + dy * c * 0.36, 1.6);
       g.fill({ color: theme.plate, alpha: theme.rivetAlpha });
-      this.pieceShape(g, x, y, t, L.param[i], pieceAngle(t, L.param[i]));
+      this.pieceShape(g, x, y, t, L.param[i], pieceAngle(t, orientOf(t, L.param[i])));
     }
 
     layer.addChild(g);
@@ -487,6 +583,14 @@ export class BoardRenderer {
     this.staticLayer = layer;
     layer.alpha = this.boardVisible ? 1 : 0;
     layer.cacheAsTexture({ resolution: Math.min(window.devicePixelRatio || 1, 2), antialias: true });
+  }
+
+  /** 1-4 small dots under an element: which pair (fibre ends, relay sensor and projector). */
+  private pairDots(g: Graphics, x: number, y: number, pair: number, color: number): void {
+    const k = this.cell / 40;
+    const n = PAIR_DOTS[pair % PAIR_DOTS.length];
+    for (let j = 0; j < n; j++) g.circle(x + (j - (n - 1) / 2) * 4.2 * k, y + 16.5 * k, 1.5 * k);
+    g.fill({ color, alpha: 1 });
   }
 
   /**
@@ -524,6 +628,24 @@ export class BoardRenderer {
         g.stroke({ width: 1.2 * k, color: 0x8a8aa8, alpha: 1, cap: 'round' });
         seg(0, -1, 1).stroke({ width: w * 0.8, color: 0xe8fbff, alpha: 1, cap: 'round' });
       }
+    } else if (type === Cell.Dichroic) {
+      // A coloured glass blade: only its colour bounces, the rest goes through.
+      const col = theme.beam[colorOf(type, param)];
+      const len = c * 0.42;
+      const ux = Math.cos(angle);
+      const uy = Math.sin(angle);
+      const w = Math.max(4, c * 0.085);
+      const seg = (t0: number, t1: number) => g.moveTo(x + ux * len * t0, y + uy * len * t0).lineTo(x + ux * len * t1, y + uy * len * t1);
+      seg(-1, 1).stroke({ width: w + 4 * k, color: theme.mirrorFrame, alpha: 1, cap: 'round' });
+      seg(-1, 1).stroke({ width: w + 1 * k, color: col, alpha: 1, cap: 'round' });
+      seg(-0.8, 0.8).stroke({ width: Math.max(1.2, w * 0.3), color: 0xffffff, alpha: 0.75, cap: 'round' });
+      // Dashes across: light goes through.
+      for (const t of [-0.5, 0, 0.5]) {
+        const mx = x + ux * len * t;
+        const my = y + uy * len * t;
+        g.moveTo(mx - uy * w * 1.1, my + ux * w * 1.1).lineTo(mx + uy * w * 1.1, my - ux * w * 1.1);
+      }
+      g.stroke({ width: 1.3 * k, color: theme.mirrorFrame, alpha: 1, cap: 'round' });
     } else if (type === Cell.Prism) {
       const px = (u: number) => x + (u - 20) * k;
       const py = (v: number) => y + (v - 20) * k;
@@ -550,10 +672,16 @@ export class BoardRenderer {
 
   private drawPiece(v: PieceView): void {
     const L = this.level!;
-    const it = L.items[v.item];
     for (const ch of v.body.removeChildren()) ch.destroy({ context: true });
     const g = new Graphics();
-    this.pieceShape(g, 0, 0, it.cell, it.cell === Cell.Filter ? it.color : 0, 0);
+    if (v.item >= 0) {
+      const it = L.items[v.item];
+      this.pieceShape(g, 0, 0, it.cell, makeParam(it.cell, 0, it.color), 0);
+    } else {
+      // A pre-placed piece that turns (drawn at angle 0, turned by its view).
+      const t = L.type[v.cell];
+      this.pieceShape(g, 0, 0, t, makeParam(t, 0, colorOf(t, L.param[v.cell])), 0);
+    }
     v.body.addChild(g);
     v.lock.width = v.lock.height = this.cell * 0.34;
     v.lock.position.set(this.cell * 0.34, -this.cell * 0.34);
@@ -569,7 +697,7 @@ export class BoardRenderer {
     s.fault.position.set(x, y);
     s.fault.width = s.fault.height = this.cell * 1.5;
     s.core.clear();
-    s.core.circle(x, y, coreR * k).fill({ color: theme.beam[s.need], alpha: 0.9 });
+    if (coreR > 0) s.core.circle(x, y, coreR * k).fill({ color: theme.beam[s.need], alpha: 0.9 });
     for (let p = 0; p < 3; p++) {
       const g = s.pips[p];
       g.clear();
@@ -636,6 +764,24 @@ export class BoardRenderer {
       this.ripple(x, y, theme.beam[mask], this.cell * 2.2, 0.55);
       this.ripple(x, y, theme.beam[mask], this.cell * 1.4, 0.4, 0.08);
     }
+  }
+
+  /** Light reached a bulb that must stay dark. */
+  darkHit(i: number, mask: number): void {
+    const s = this.darks[i];
+    s.pop = 1;
+    this.burst(this.cx(s.cell), this.cy(s.cell), theme.beam[mask], 10, this.cell * 2.4, this.cell * 0.25, 0.45);
+  }
+
+  /** A relay fires: a ring on its sensor, then on its projector. */
+  relayOn(i: number, mask: number): void {
+    const L = this.level!;
+    const col = theme.beam[mask];
+    this.relaySensors[i].pop = 1;
+    this.relayLenses[i].pop = 1;
+    this.ripple(this.cx(L.relayCell[i]), this.cy(L.relayCell[i]), col, this.cell * 1.8, 0.4);
+    this.ripple(this.cx(L.relayOut[i]), this.cy(L.relayOut[i]), col, this.cell * 2.2, 0.5, 0.06);
+    this.particles.emit(this.cx(L.relayOut[i]), this.cy(L.relayOut[i]), col, 8, this.cell * 1.8, this.cell * 0.22, 0.4);
   }
 
   crystalHit(i: number, mask: number): void {
@@ -848,16 +994,30 @@ export class BoardRenderer {
       this.paintSocket(sk, arrived ? this.maskAt(s, B, L.crystalCell[i]) : 0, dt, s.phase === Phase.Plan ? previewAlpha : 1);
     }
 
+    // Bulbs that must stay dark show the light that reaches them; relays glow while powered.
+    for (let i = 0; i < this.darks.length; i++) {
+      const arrived = s.phase === Phase.Firing ? s.darkSeen[i] === 1 : showLit && B.darkMask[i] !== 0;
+      this.paintSocket(this.darks[i], arrived ? B.darkMask[i] : 0, dt, s.phase === Phase.Plan ? previewAlpha : 1);
+    }
+    for (let i = 0; i < this.relaySensors.length; i++) {
+      const on = s.phase === Phase.Firing ? s.relaySeen[i] === 1 : showLit && B.relayMask[i] !== 0;
+      const a = s.phase === Phase.Plan ? previewAlpha : 1;
+      this.paintSocket(this.relaySensors[i], on ? B.relayMask[i] : 0, dt, a);
+      this.paintSocket(this.relayLenses[i], on ? B.relayMask[i] : 0, dt, a);
+    }
+
     // ---- failure: the faulty targets/crystals blink
     if (this.failT >= 0) {
       this.failT += dt;
       const on = (theme.additive ? 1 : 0.45) * (this.failT < 0.9 ? (Math.floor(this.failT / 0.15) % 2 === 0 ? 1 : 0.2) : Math.max(0, 1 - (this.failT - 0.9) / 0.3));
       for (let i = 0; i < this.targets.length; i++) this.targets[i].fault.alpha = B.targetMask[i] !== L.targetColor[i] ? on : 0;
       for (let i = 0; i < this.crystals.length; i++) this.crystals[i].fault.alpha = B.crystalMask[i] !== L.crystalColor[i] ? on : 0;
+      for (let i = 0; i < this.darks.length; i++) this.darks[i].fault.alpha = B.darkMask[i] ? on : 0;
       if (this.failT > 1.2) {
         this.failT = -1;
         for (const sk of this.targets) sk.fault.alpha = 0;
         for (const sk of this.crystals) sk.fault.alpha = 0;
+        for (const sk of this.darks) sk.fault.alpha = 0;
       }
     }
 
@@ -954,7 +1114,7 @@ export class BoardRenderer {
         if (s.item[c] !== it) continue;
         const v = views[next++];
         const type = L.items[it].cell;
-        const o = type === Cell.Mirror || type === Cell.Mirror1 ? s.param[c] : 0;
+        const o = orientOf(type, s.param[c]);
         if (v.cell !== c) {
           if (c === this.popCell) {
             v.pop = 1;
@@ -995,6 +1155,29 @@ export class BoardRenderer {
         views[k].cell = -1;
       }
       vi = end;
+    }
+    // Pre-placed pieces that turn.
+    for (const v of this.turnViews) {
+      const c = v.cell;
+      const type = L.type[c];
+      const o = orientOf(type, s.param[c]);
+      if (v.o !== o) {
+        const back = type === Cell.Mirror1 && ((o - v.o) & 3) === 3;
+        v.o = o;
+        v.rotFrom = v.rot;
+        v.rotTo = v.rotTo + (back ? -Math.PI / 2 : Math.PI / 2);
+        v.rotT = 0;
+      }
+      if (v.rotT < 1) {
+        v.rotT = Math.min(1, v.rotT + dt / 0.16);
+        v.rot = v.rotFrom + (v.rotTo - v.rotFrom) * easeOutBack(v.rotT);
+      }
+      v.body.rotation = v.rot;
+      let ox = 0;
+      if (this.shakeCell === c && this.shakeT > 0) ox = Math.sin(this.shakeT * 40) * 4 * this.shakeT;
+      v.root.position.set(this.cx(c) + ox, this.cy(c));
+      v.root.alpha = 1;
+      v.lock.alpha = s.locked[c] ? 0.8 : 0;
     }
     if (this.shakeT > 0) this.shakeT = Math.max(0, this.shakeT - dt / 0.3);
 

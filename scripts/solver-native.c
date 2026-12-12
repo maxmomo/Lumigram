@@ -10,6 +10,9 @@
  *   nTargets   (cell color)*
  *   nCrystals  (cell color)*
  *   nItems     (cellType color count)*
+ *   nDarks     (cell)*
+ *   nRelays    (sensorCell outCell dir)*
+ *   nTurn      (cell)*        pre-placed pieces that turn
  * stdout:
  *   nodes exhausted nSolutions
  *   per solution: k (cell type param)*k   (beam order)
@@ -18,7 +21,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { EMPTY = 0, WALL = 1, SOURCE = 2, TARGET = 3, CRYSTAL = 4, MIRROR = 5, PRISM = 6, FILTER = 7, MIRROR1 = 8 };
+enum { EMPTY = 0, WALL = 1, SOURCE = 2, TARGET = 3, CRYSTAL = 4, MIRROR = 5, PRISM = 6, FILTER = 7, MIRROR1 = 8,
+       DICHROIC = 9, PORTAL = 10, SENSOR = 11, RELAY = 12, DARK = 13 };
 #define UNREACHED 0xffff
 #define MAXC 128
 #define MAXT 32
@@ -37,6 +41,15 @@ static int nT, tCell[MAXT], tColor[MAXT];
 static int nC, cCell[MAXT], cColor[MAXT];
 static int targetOf[MAXC], crystalOf[MAXC];
 static int nI, iCell[MAXI], iColor[MAXI], left[MAXI];
+static int nD, dCell[MAXT], darkOf[MAXC];
+static int nR, rOut[MAXT];
+static int nTurn, turnCell[MAXT];
+static unsigned char dMask[MAXT];
+
+static int orientCount(int t) { return t == MIRROR || t == DICHROIC ? 2 : t == MIRROR1 ? 4 : 1; }
+static int makeParam(int t, int o, int color) {
+  return t == DICHROIC ? (o & 1) | (color << 1) : t == FILTER ? color : orientCount(t) > 1 ? o : 0;
+}
 static int depthMax;
 static long long maxNodes, nodes;
 static int maxSolutions, aborted;
@@ -65,6 +78,7 @@ static void propagate(void) {
   for (int i = 0; i < 3 * n4; i++) tim[i] = UNREACHED;
   memset(tMask, 0, sizeof tMask);
   memset(cMask, 0, sizeof cMask);
+  memset(dMask, 0, sizeof dMask);
   for (int p = 0; p < 3; p++) {
     int bit = 1 << p, tOff = p * n4, head = 0, tail = 0;
     for (int s = 0; s < nS; s++) {
@@ -82,8 +96,20 @@ static void propagate(void) {
       if (x < 0 || y < 0 || x >= cols || y >= rows) continue;
       int nc = y * cols + x, d1 = -1, d2 = -1;
       switch (type[nc]) {
-        case WALL: case SOURCE: break;
+        case WALL: case SOURCE: case RELAY: break;
         case TARGET: tMask[targetOf[nc]] |= bit; break;
+        case DARK: dMask[darkOf[nc]] |= bit; break;
+        case DICHROIC: d1 = ((param[nc] >> 1) & bit) ? REFLECT[param[nc] & 1][d] : d; break;
+        case PORTAL: {
+          int eo = param[nc] * 4 + d;
+          if (!(out[eo] & bit)) { out[eo] |= bit; tim[tOff + eo] = t; queue[tail++] = eo; }
+          break;
+        }
+        case SENSOR: {
+          int eo = rOut[param[nc]];
+          if (!(out[eo] & bit)) { out[eo] |= bit; tim[tOff + eo] = t; queue[tail++] = eo; }
+          break;
+        }
         case CRYSTAL: cMask[crystalOf[nc]] |= bit; d1 = d; break;
         case MIRROR: d1 = REFLECT[param[nc]][d]; break;
         case MIRROR1: d1 = MIRROR1T[param[nc]][d]; break;
@@ -106,6 +132,7 @@ static void propagate(void) {
 static int win(void) {
   for (int i = 0; i < nT; i++) if (tMask[i] != tColor[i]) return 0;
   for (int i = 0; i < nC; i++) if (cMask[i] != cColor[i]) return 0;
+  for (int i = 0; i < nD; i++) if (dMask[i]) return 0;
   return 1;
 }
 
@@ -176,6 +203,10 @@ static int turnsOk(int p, int t, int k) {
       case TARGET: { int i = targetOf[nc]; if (dc < tReach[i]) tReach[i] = dc; continue; }
       case WALL: case SOURCE: continue;
       case CRYSTAL: { int i = crystalOf[nc]; if (dc < cReach[i]) cReach[i] = dc; d1 = d; break; }
+      case DICHROIC: d1 = ((param[nc] >> 1) & bit) ? REFLECT[param[nc] & 1][d] : d; break;
+      case PORTAL: { int eo = param[nc] * 4 + d; if (dc < dist[eo]) { dist[eo] = dc; dq[--head] = eo; } continue; }
+      case SENSOR: { int eo = rOut[param[nc]]; if (dc < dist[eo]) { dist[eo] = dc; dq[--head] = eo; } continue; }
+      case RELAY: case DARK: continue;
       case MIRROR: d1 = REFLECT[param[nc]][d]; break;
       case MIRROR1: d1 = MIRROR1T[param[nc]][d]; break;
       case PRISM: d1 = (d + 1) & 3; d2 = (d + 3) & 3; break;
@@ -210,6 +241,7 @@ static int viable(int t, int k) {
     if (early & ~cColor[i]) return 0;
     need |= cColor[i] & ~early;
   }
+  for (int i = 0; i < nD; i++) if (earlyMask(dCell[i], t)) return 0;
   for (int p = 0; p < 3; p++)
     if ((need & (1 << p)) && !turnsOk(p, t, k)) return 0;
   return 1;
@@ -218,21 +250,25 @@ static int viable(int t, int k) {
 static void record(void) {
   if (nSol >= MAXSOL) return;
   int best[64], idx[64];
-  for (int i = 0; i < nPlaced; i++) {
-    int c = placed[i], b = UNREACHED;
+  int all[64];
+  for (int i = 0; i < nPlaced; i++) all[i] = placed[i];
+  for (int i = 0; i < nTurn; i++) all[nPlaced + i] = turnCell[i];
+  int nAll = nPlaced + nTurn;
+  for (int i = 0; i < nAll; i++) {
+    int c = all[i], b = UNREACHED;
     for (int p = 0; p < 3; p++) for (int d = 0; d < 4; d++) if (tim[p * n4 + c * 4 + d] < b) b = tim[p * n4 + c * 4 + d];
     best[i] = b;
     idx[i] = i;
   }
-  for (int i = 1; i < nPlaced; i++)
+  for (int i = 1; i < nAll; i++)
     for (int j = i; j > 0; j--) {
       int a = idx[j - 1], b = idx[j];
-      if (best[a] > best[b] || (best[a] == best[b] && placed[a] > placed[b])) { idx[j - 1] = b; idx[j] = a; }
+      if (best[a] > best[b] || (best[a] == best[b] && all[a] > all[b])) { idx[j - 1] = b; idx[j] = a; }
       else break;
     }
-  solLen[nSol] = nPlaced;
-  for (int i = 0; i < nPlaced; i++) {
-    int c = placed[idx[i]];
+  solLen[nSol] = nAll;
+  for (int i = 0; i < nAll; i++) {
+    int c = all[idx[i]];
     solCell[nSol][i] = c;
     solType[nSol][i] = type[c];
     solParam[nSol][i] = param[c];
@@ -274,10 +310,10 @@ static void dfs(int depth, int lastTime, int lastCell) {
     if (t < lastTime || (t == lastTime && c <= lastCell) || t > maxT) continue;
     for (int it = 0; it < nI && !aborted; it++) {
       if (left[it] <= 0) continue;
-      int orients = iCell[it] == MIRROR ? 2 : iCell[it] == MIRROR1 ? 4 : 1;
+      int orients = orientCount(iCell[it]);
       for (int o = 0; o < orients && !aborted; o++) {
         type[c] = iCell[it];
-        param[c] = orients > 1 ? o : iColor[it];
+        param[c] = makeParam(iCell[it], o, iColor[it]);
         left[it]--;
         placed[nPlaced++] = c;
         dfs(depth + 1, t, c);
@@ -288,6 +324,16 @@ static void dfs(int depth, int lastTime, int lastCell) {
       }
     }
   }
+}
+
+/* Pre-placed pieces that turn: every combination of orientations, each searched in full. */
+static void turns(int i) {
+  if (aborted) return;
+  if (i == nTurn) { dfs(0, 0, -1); return; }
+  int c = turnCell[i], t = type[c], orig = param[c];
+  int color = t == DICHROIC ? orig >> 1 : 0;
+  for (int o = 0; o < orientCount(t); o++) { param[c] = makeParam(t, o, color); turns(i + 1); }
+  param[c] = orig;
 }
 
 static int rd(void) {
@@ -311,7 +357,11 @@ int main(void) {
   nC = rd(); for (int i = 0; i < nC; i++) { cCell[i] = rd(); cColor[i] = rd(); crystalOf[cCell[i]] = i; }
   nI = rd(); depthMax = 0;
   for (int i = 0; i < nI; i++) { iCell[i] = rd(); iColor[i] = rd(); left[i] = rd(); depthMax += left[i]; }
-  dfs(0, 0, -1);
+  for (int i = 0; i < cells; i++) darkOf[i] = -1;
+  nD = rd(); for (int i = 0; i < nD; i++) { dCell[i] = rd(); darkOf[dCell[i]] = i; }
+  nR = rd(); for (int i = 0; i < nR; i++) { rd(); int oc = rd(); int od = rd(); rOut[i] = oc * 4 + od; }
+  nTurn = rd(); for (int i = 0; i < nTurn; i++) turnCell[i] = rd();
+  turns(0);
   printf("%lld %d %d\n", nodes, !aborted, nSol);
   for (int s = 0; s < nSol; s++) {
     printf("%d", solLen[s]);

@@ -3,121 +3,98 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [0, 1],
-  [1, 4],
+  [2, 3],
   [4, 9],
-  [3, 6],
-  [3, 7]
+  [4, 6],
+  [5, 1]
  ],
  "sources": [
   {
-   "at": [1, 9],
-   "dir": "N",
-   "color": "R"
-  },
-  {
-   "at": [2, 0],
+   "at": [3, 0],
    "dir": "S",
-   "color": "G"
-  },
-  {
-   "at": [6, 3],
-   "dir": "W",
-   "color": "B"
-  },
-  {
-   "at": [6, 4],
-   "dir": "W",
    "color": "R"
+  },
+  {
+   "at": [5, 9],
+   "dir": "N",
+   "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [2, 8],
-   "color": "Y"
+   "at": [4, 4],
+   "color": "M"
   },
   {
-   "at": [5, 9],
+   "at": [0, 4],
    "color": "R"
   },
   {
-   "at": [6, 2],
+   "at": [1, 0],
    "color": "R"
-  },
-  {
-   "at": [6, 0],
-   "color": "B"
   }
  ],
  "crystals": [
   {
-   "at": [5, 6],
+   "at": [1, 7],
    "color": "R"
   },
   {
-   "at": [2, 4],
-   "color": "C"
+   "at": [2, 8],
+   "color": "R"
+  },
+  {
+   "at": [5, 3],
+   "color": "B"
+  }
+ ],
+ "relays": [
+  {
+   "at": [1, 5],
+   "out": [4, 1],
+   "dir": "W"
   }
  ],
  "fixed": [
   {
-   "at": [4, 3],
-   "kind": "prism"
-  },
-  {
-   "at": [1, 5],
-   "kind": "prism"
-  },
-  {
-   "at": [2, 7],
-   "kind": "prism"
-  },
-  {
-   "at": [0, 5],
+   "at": [1, 1],
    "kind": "prism"
   }
  ],
  "inventory": [
   {
    "kind": "mirror",
-   "n": 7
+   "n": 4
+  },
+  {
+   "kind": "prism",
+   "n": 1
   }
  ],
  "solution": [
   {
-   "at": [4, 4],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [4, 0],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [4, 8],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [0, 7],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [0, 2],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [5, 5],
+   "at": [5, 2],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [0, 8],
+   "at": [4, 2],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [3, 8],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [1, 8],
    "kind": "mirror",
    "o": "\\"
+  },
+  {
+   "at": [1, 4],
+   "kind": "prism"
   }
  ]
 }

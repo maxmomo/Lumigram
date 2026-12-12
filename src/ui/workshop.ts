@@ -105,4 +105,12 @@ export const CHAPTERS = [
   { from: 115, to: 120, key: 'chap_20' },
   { from: 121, to: 126, key: 'chap_21' },
   { from: 127, to: 132, key: 'chap_22' },
+  { from: 133, to: 138, key: 'chap_23' },
+  { from: 139, to: 144, key: 'chap_24' },
+  { from: 145, to: 150, key: 'chap_25' },
+  { from: 151, to: 156, key: 'chap_26' },
+  { from: 157, to: 162, key: 'chap_27' },
+  { from: 163, to: 168, key: 'chap_28' },
+  { from: 169, to: 174, key: 'chap_29' },
+  { from: 175, to: 180, key: 'chap_30' },
 ] as const;

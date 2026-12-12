@@ -9,11 +9,14 @@
  * - a piece goes on a lit empty cell reached no earlier than the previous piece, which visits
  *   each piece set at most once, with no memo;
  * - a branch is dropped as soon as final light gives a target or a crystal a primary it must
- *   not have, or a primary still missing somewhere can no longer get there with the pieces left
- *   (see viable()).
+ *   not have (or reaches a bulb that must stay dark), or a primary still missing somewhere can
+ *   no longer get there with the pieces left (see viable()).
+ * Fibres and relays carry light instantly (no extra time), so arrival times stay shortest-path
+ * times and the argument holds. Pre-placed pieces that turn are fixed per search: every
+ * combination of their orientations is searched (see turns()).
  * The search stays complete: every minimal solution is found.
  */
-import { Cell, DX as DXS, DY as DYS, REFLECT, MIRROR1, orientName, orientCount, MASK_NAME, cellX, cellY, type Level, type PieceJSON, type ColorName } from './level';
+import { Cell, DX as DXS, DY as DYS, REFLECT, MIRROR1, orientCount, makeParam, colorOf, describePiece, type Level, type PieceJSON } from './level';
 import { createBeams, propagate, evaluate, litEmptyCells, Outcome, UNREACHED } from './beams';
 
 export interface SolveOptions {
@@ -52,13 +55,19 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
 
   const record = () => {
     // Beam order: when light first leaves each piece.
-    const order = placed.map((c) => {
+    const order = [...placed, ...L.turnCell].map((c) => {
       let best = UNREACHED;
       for (let p = 0; p < 3; p++) for (let d = 0; d < 4; d++) best = Math.min(best, B.time[p * L.cells * 4 + c * 4 + d]);
       return { c, best };
     });
     order.sort((a, b) => a.best - b.best || a.c - b.c);
-    solutions.push(order.map(({ c }) => describe(L, c, type[c], param[c])));
+    solutions.push(
+      order.map(({ c }) => {
+        const p = describePiece(L, c, type[c], param[c]);
+        if (L.turnable[c]) p.turn = true;
+        return p;
+      }),
+    );
   };
 
   const n4 = L.cells * 4;
@@ -115,6 +124,8 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
       if (early & ~L.crystalColor[i]) return false;
       need |= L.crystalColor[i] & ~early;
     }
+    // A bulb that must stay dark and is already reached by final light is lost.
+    for (let i = 0; i < L.darkCell.length; i++) if (earlyMask(L.darkCell[i], t)) return false;
     for (let p = 0; p < 3; p++) {
       if (!(need & (1 << p))) continue;
       if (!turnsOk(p, t, k)) return false;
@@ -189,6 +200,28 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
         case Cell.Filter:
           if (param[nc] & bit) d1 = d;
           break;
+        case Cell.Dichroic:
+          d1 = (param[nc] >> 1) & bit ? REFLECT[param[nc] & 1][d] : d;
+          break;
+        case Cell.Portal:
+          // Out of the other end, same direction (an out entry of the other cell).
+          if (dc < dist[param[nc] * 4 + d]) {
+            dist[param[nc] * 4 + d] = dc;
+            dq[--head] = param[nc] * 4 + d;
+          }
+          continue;
+        case Cell.Sensor: {
+          const i = param[nc];
+          const eo = L.relayOut[i] * 4 + L.relayDir[i];
+          if (dc < dist[eo]) {
+            dist[eo] = dc;
+            dq[--head] = eo;
+          }
+          continue;
+        }
+        case Cell.Relay:
+        case Cell.Dark:
+          continue;
         default:
           d1 = d;
           turn = true;
@@ -275,7 +308,7 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
         const orients = orientCount(item.cell);
         for (let o = 0; o < orients && !aborted; o++) {
           type[c] = item.cell;
-          param[c] = orients > 1 ? o : item.color;
+          param[c] = makeParam(item.cell, o, item.color);
           left[it]--;
           placed.push(c);
           dfs(depth + 1, t, c);
@@ -288,7 +321,19 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
     }
   };
 
-  dfs(0, 0, -1);
+  // Pre-placed pieces that turn: every combination of their orientations, each searched in full.
+  const turns = (i: number): void => {
+    if (aborted) return;
+    if (i === L.turnCell.length) return dfs(0, 0, -1);
+    const c = L.turnCell[i];
+    const t = L.type[c];
+    for (let o = 0; o < orientCount(t); o++) {
+      param[c] = makeParam(t, o, colorOf(t, L.param[c]));
+      turns(i + 1);
+    }
+    param[c] = L.param[c];
+  };
+  turns(0);
   // Only keep minimal solutions per branch: drop any solution that strictly contains another.
   const sets = solutions.map((sol) => new Set(sol.map(pieceKey)));
   const minimal = solutions.filter((_, i) => !sets.some((o, j) => j !== i && o.size < sets[i].size && [...o].every((k) => sets[i].has(k))));
@@ -301,11 +346,3 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
 }
 
 export const pieceKey = (p: PieceJSON): string => `${p.at[0]},${p.at[1]}:${p.kind}:${p.o ?? ''}:${p.r ?? ''}:${p.color ?? ''}`;
-
-function describe(L: Level, c: number, t: number, prm: number): PieceJSON {
-  const at: [number, number] = [cellX(L, c), cellY(L, c)];
-  if (t === Cell.Mirror) return { at, kind: 'mirror', o: orientName(prm) };
-  if (t === Cell.Mirror1) return { at, kind: 'mirror1', r: prm };
-  if (t === Cell.Filter) return { at, kind: 'filter', color: MASK_NAME[prm] as ColorName };
-  return { at, kind: 'prism' };
-}

@@ -1,6 +1,6 @@
 # Lumigram
 
-Jeu de puzzle mobile (portrait, iOS et Android). Des faisceaux rouges, verts et bleus traversent une grille. Le joueur y pose un nombre limité de miroirs (double ou simple face), prismes et filtres pour que chaque récepteur reçoive exactement sa couleur (rouge + bleu = magenta…). On planifie, puis on lance : la lumière ne se montre qu'au tir.
+Jeu de puzzle mobile (portrait, iOS et Android). Des faisceaux rouges, verts et bleus traversent une grille. Le joueur y pose un nombre limité de miroirs (double ou simple face, dichroïques), prismes et filtres pour que chaque récepteur reçoive exactement sa couleur (rouge + bleu = magenta…), sans allumer les ampoules de nuit, avec l'aide de fibres optiques, de relais et de pièces pré-posées à tourner. On planifie, puis on lance : la lumière ne se montre qu'au tir.
 
 Stack : Vite, TypeScript strict, PixiJS v8 et Capacitor 9. Les choix techniques sont expliqués dans [DECISIONS.md](DECISIONS.md).
 
@@ -66,9 +66,9 @@ Astuce : pour profiter du rechargement à chaud pendant le développement, lance
 
 ## Niveaux
 
-Les 132 niveaux sont des fichiers JSON dans `src/levels/`, en 22 chapitres de six (`CHAPTERS` dans `src/ui/workshop.ts`, noms dans `src/i18n`) :
+Les 180 niveaux sont des fichiers JSON dans `src/levels/`, en 30 chapitres de six (`CHAPTERS` dans `src/ui/workshop.ts`, noms dans `src/i18n`) :
 - les tutoriels 1 à 6 sont écrits à la main dans `scripts/level-specs.ts` ;
-- les niveaux 7 à 132 sont **générés** à partir des specs du même fichier (taille, émetteurs, pièces, récepteurs…). Chaque spec a une clé `key` qui fixe son tirage : la renuméroter ne change pas le niveau.
+- les niveaux 7 à 180 sont **générés** à partir des specs du même fichier (taille, émetteurs, pièces, récepteurs…). Chaque spec a une clé `key` qui fixe son tirage : la renuméroter ne change pas le niveau.
 
 ```bash
 npm run levels              # régénère tout (gcc recommandé : le solveur natif est 10 fois plus rapide)
@@ -157,7 +157,7 @@ src/render/     rendu PixiJS (plateau, tracé, particules)
 src/ui/         écrans HTML/CSS, contrôleur de partie, tutoriel
 src/services/   sauvegarde, haptique, audio, publicité (LevelPlay), Game Center / Play Jeux
 src/i18n/       fr.json / en.json + t()
-src/levels/     132 niveaux JSON
+src/levels/     180 niveaux JSON
 store/          fiches magasin FR/EN, contenu Game Center / Play Jeux
 tests/          Vitest
 ```

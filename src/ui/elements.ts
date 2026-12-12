@@ -11,11 +11,16 @@
  * - Mirror: a silver blade in a frame, the same on both faces. Single-sided mirror: bright face, dark back.
  * - Prism: a glass block with a "T" (one beam in, two out to the sides).
  * - Filter: a pane of coloured glass in a frame.
+ * - Dichroic mirror: a coloured glass blade (only its colour bounces, the rest goes through).
+ * - Bulb to keep dark: dark glass with a crescent moon.
+ * - Optical fibre: a copper socket at each end, dots for the pair.
+ * - Relay: a photocell, and the projector it powers (same dots).
+ * - Pre-placed piece that turns: a plate with a curved arrow.
  */
 import { COLOR_MASK, MASK_NAME, type LevelJSON, type PieceKind } from '../engine/level';
 import { t, type Key } from '../i18n';
 
-export type ElementKind = 'source' | 'target' | 'mix' | 'wall' | 'crystal' | PieceKind;
+export type ElementKind = 'source' | 'target' | 'mix' | 'wall' | 'crystal' | 'dark' | 'portal' | 'relay' | 'turn' | PieceKind;
 
 const BEAM_CSS = ['', 'var(--beam-r)', 'var(--beam-g)', 'var(--beam-y)', 'var(--beam-b)', 'var(--beam-m)', 'var(--beam-c)', 'var(--beam-w)'];
 /** Element bodies: dark on the night page, light on the day page (as on the board). */
@@ -114,6 +119,46 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
         `<path d="M14 21 21 14" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>` +
         (popcount(color) > 1 ? pipsSvg(color, 20, 20, true) : ''),
       );
+    case 'dichroic':
+      return wrap(
+        `<g transform="rotate(${dir * 90} 20 20)">` +
+        `<path d="M10 30 30 10" stroke="var(--el-mirror-frame)" stroke-width="8" stroke-linecap="round"/>` +
+        `<path d="M10 30 30 10" stroke="${col}" stroke-width="5" stroke-linecap="round"/>` +
+        `<path d="M12 28 28 12" stroke="#fff" stroke-opacity=".75" stroke-width="1.2" stroke-linecap="round"/>` +
+        `<path d="M13.7 22.6l3.7 3.7M18.2 18.2l3.6 3.6M22.6 13.7l3.7 3.7" stroke="var(--el-mirror-frame)" stroke-width="1.3" stroke-linecap="round"/></g>`,
+      );
+    case 'dark':
+      return wrap(
+        `<rect x="14.5" y="29" width="11" height="7" fill="#77777f"/>` +
+        `<path d="M14.5 31.5h11M14.5 34h11" stroke="#2e2e34" stroke-width="1.3"/>` +
+        `<rect x="17.4" y="36" width="5.2" height="2.8" rx="1" fill="#55555d"/>` +
+        `<circle cx="20" cy="17.5" r="${BULB_R}" fill="var(--night-glass)" stroke="var(--text)" stroke-opacity=".55" stroke-width="2.2"/>` +
+        `<path d="M22.8 12.7A5.6 5.6 0 1 0 22.8 22.3 5.2 5.2 0 0 1 22.8 12.7Z" fill="var(--moon)"/>`,
+      );
+    case 'portal':
+      return wrap(
+        `<circle cx="20" cy="20" r="14" fill="${DARK}" stroke="var(--fibre)" stroke-width="3"/>` +
+        `<circle cx="20" cy="20" r="8.5" fill="var(--fibre)" fill-opacity=".18" stroke="var(--fibre)" stroke-width="1.4"/>` +
+        `<circle cx="20" cy="20" r="3" fill="var(--fibre)"/>` +
+        `<circle cx="20" cy="36.5" r="1.5" fill="var(--fibre)"/>`,
+      );
+    case 'relay':
+      return wrap(
+        `<rect x="2" y="8" width="17" height="17" rx="3" fill="${DARK}" stroke="var(--relay)" stroke-width="2"/>` +
+        `<path d="M7.7 10.5v12M13.3 10.5v12M4.5 13.8h12M4.5 19.3h12" stroke="var(--relay)" stroke-opacity=".6" stroke-width="1"/>` +
+        `<path d="M19 16.5h4" stroke="var(--relay)" stroke-width="1.4" stroke-dasharray="1.5 1.5"/>` +
+        `<path d="M24 22h11v12H24Z" fill="${DARK}" stroke="var(--relay)" stroke-width="2" stroke-linejoin="round"/>` +
+        `<path d="M24 23v10" stroke="var(--relay)" stroke-width="3.4" stroke-linecap="round" stroke-opacity=".6"/>` +
+        `<circle cx="10.5" cy="31" r="1.4" fill="var(--relay)"/><circle cx="29.5" cy="38" r="1.4" fill="var(--relay)"/>`,
+      );
+    case 'turn':
+      return wrap(
+        `<rect x="4" y="4" width="32" height="32" rx="4.5" fill="var(--text)" fill-opacity=".06"/>` +
+        `<path d="M10 30 30 10" stroke="var(--el-mirror-frame)" stroke-width="7" stroke-linecap="round"/>` +
+        `<path d="M10 30 30 10" stroke="#cde6f0" stroke-width="3.6" stroke-linecap="round"/>` +
+        `<path d="M35 17.5A15.5 15.5 0 0 1 28 33" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>` +
+        `<path d="M24.8 31.6 29.6 34.6 30.4 29.2Z" fill="var(--accent)"/>`,
+      );
     case 'mix':
       return wrap(
         `<g style="mix-blend-mode:screen"><circle cx="15" cy="20" r="9" fill="var(--beam-r)" fill-opacity=".85"/>` +
@@ -140,10 +185,12 @@ export function colorLabel(mask: number): string {
 const TITLE: Record<ElementKind, Key> = {
   source: 'el_source', target: 'el_target', mix: 'el_mix', wall: 'el_wall', crystal: 'el_crystal',
   mirror: 'miroir', mirror1: 'el_mirror1', prism: 'prisme', filter: 'filtre',
+  dichroic: 'el_dichroic', dark: 'el_dark', portal: 'el_portal', relay: 'el_relay', turn: 'el_turn',
 };
 const TEXT: Record<ElementKind, Key> = {
   source: 'd_source', target: 'd_target', mix: 'd_mix', wall: 'd_wall', crystal: 'd_crystal',
   mirror: 'd_mirror', mirror1: 'd_mirror1', prism: 'd_prism', filter: 'd_filter',
+  dichroic: 'd_dichroic', dark: 'd_dark', portal: 'd_portal', relay: 'd_relay', turn: 'd_turn',
 };
 
 export function elementTitle(kind: ElementKind): string {
@@ -169,9 +216,13 @@ export function levelElements(json: LevelJSON): { kind: ElementKind; color: numb
   if (json.walls?.length) add('wall');
   if (json.crystals?.length) add('crystal', COLOR_MASK[json.crystals[0].color]);
   const pieces = [...(json.fixed ?? []), ...json.inventory.map((i) => ({ kind: i.kind, color: i.color }))];
-  for (const k of ['mirror', 'mirror1', 'prism', 'filter'] as const) {
+  for (const k of ['mirror', 'mirror1', 'prism', 'filter', 'dichroic'] as const) {
     const p = pieces.find((x) => x.kind === k);
     if (p) add(k, p.color ? COLOR_MASK[p.color] : 0);
   }
+  if (json.darks?.length) add('dark');
+  if (json.portals?.length) add('portal');
+  if (json.relays?.length) add('relay');
+  if (json.fixed?.some((p) => p.turn)) add('turn');
   return out;
 }

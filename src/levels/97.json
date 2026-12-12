@@ -3,116 +3,111 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [0, 5],
-  [1, 0],
-  [2, 7],
-  [6, 5],
-  [3, 5]
+  [5, 2],
+  [3, 6],
+  [1, 6],
+  [0, 0]
  ],
  "sources": [
   {
-   "at": [3, 0],
-   "dir": "S",
+   "at": [0, 4],
+   "dir": "E",
    "color": "R"
   },
   {
-   "at": [6, 4],
-   "dir": "W",
+   "at": [2, 9],
+   "dir": "N",
    "color": "G"
   },
   {
-   "at": [2, 0],
+   "at": [4, 0],
    "dir": "S",
    "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [6, 0],
+   "at": [5, 8],
    "color": "Y"
   },
   {
-   "at": [6, 3],
-   "color": "R"
-  },
-  {
-   "at": [0, 6],
-   "color": "G"
-  },
-  {
-   "at": [6, 6],
+   "at": [0, 5],
    "color": "B"
   },
   {
-   "at": [6, 9],
+   "at": [6, 0],
    "color": "G"
   }
  ],
  "crystals": [
   {
-   "at": [5, 2],
-   "color": "R"
+   "at": [6, 3],
+   "color": "C"
   },
   {
-   "at": [4, 9],
-   "color": "G"
+   "at": [1, 7],
+   "color": "B"
   }
  ],
  "fixed": [
   {
-   "at": [6, 2],
-   "kind": "prism"
+   "at": [4, 8],
+   "kind": "mirror",
+   "o": "/",
+   "turn": true
   },
   {
-   "at": [1, 4],
-   "kind": "prism"
+   "at": [0, 7],
+   "kind": "mirror",
+   "o": "/",
+   "turn": true
   },
   {
-   "at": [4, 3],
+   "at": [6, 1],
    "kind": "prism"
+  }
+ ],
+ "turned": [
+  {
+   "at": [4, 8],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [0, 7],
+   "kind": "mirror",
+   "o": "\\"
   }
  ],
  "inventory": [
   {
+   "kind": "prism",
+   "n": 1
+  },
+  {
    "kind": "mirror",
-   "n": 7
+   "n": 3
   }
  ],
  "solution": [
   {
-   "at": [3, 2],
+   "at": [5, 4],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [1, 3],
+   "at": [4, 7],
+   "kind": "prism"
+  },
+  {
+   "at": [2, 1],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [2, 6],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [1, 9],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [4, 0],
+   "at": [6, 7],
    "kind": "mirror",
    "o": "/"
-  },
-  {
-   "at": [4, 8],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [0, 8],
-   "kind": "mirror",
-   "o": "\\"
   }
  ]
 }

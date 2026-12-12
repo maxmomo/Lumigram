@@ -54,6 +54,12 @@ export interface Theme {
   plate: number;
   plateAlpha: number;
   rivetAlpha: number;
+  /** Bulb that must stay dark: its glass, its moon. */
+  night: number;
+  moon: number;
+  /** Optical fibre ends, relays (sensor and projector): colours that are not light colours. */
+  fibre: number;
+  relay: number;
   text: string;
   textDim: string;
   paper: string;
@@ -94,6 +100,10 @@ export const NIGHT: Theme = {
   plate: 0xffffff,
   plateAlpha: 0.05,
   rivetAlpha: 0.35,
+  night: 0x030304,
+  moon: 0xd9def5,
+  fibre: 0xd08a4c,
+  relay: 0x9aa8b8,
   text: '#f2f1ec',
   textDim: '#8c8c94',
   paper: '#f2f1ec',
@@ -131,6 +141,10 @@ export const DAY: Theme = {
   plate: 0x1d1c22,
   plateAlpha: 0.05,
   rivetAlpha: 0.28,
+  night: 0x2b2a33,
+  moon: 0xf3efe6,
+  fibre: 0xa8622a,
+  relay: 0x5c6b7c,
   text: '#1d1c22',
   textDim: '#6c6976',
   paper: '#1d1c22',
@@ -165,6 +179,10 @@ export function applyTheme(t: Theme = theme): void {
   s.setProperty('--accent', hex(t.accent));
   ['', 'r', 'g', 'y', 'b', 'm', 'c', 'w'].forEach((n, i) => i && s.setProperty(`--beam-${n}`, hex(t.beam[i])));
   s.setProperty('--danger', hex(t.danger));
+  s.setProperty('--fibre', hex(t.fibre));
+  s.setProperty('--relay', hex(t.relay));
+  s.setProperty('--moon', hex(t.moon));
+  s.setProperty('--night-glass', hex(t.night));
   s.setProperty('--text', t.text);
   s.setProperty('--text-dim', t.textDim);
   s.setProperty('--paper', t.paper);

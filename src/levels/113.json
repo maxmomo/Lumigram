@@ -3,134 +3,90 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [5, 1],
-  [5, 9],
-  [4, 7],
-  [6, 2],
-  [5, 7]
+  [2, 3],
+  [1, 8],
+  [3, 1],
+  [1, 0],
+  [3, 3]
  ],
  "sources": [
   {
-   "at": [6, 4],
-   "dir": "W",
-   "color": "C"
+   "at": [5, 9],
+   "dir": "N",
+   "color": "R"
   },
   {
-   "at": [1, 0],
-   "dir": "S",
-   "color": "M"
-  },
-  {
-   "at": [6, 3],
-   "dir": "W",
-   "color": "Y"
+   "at": [0, 4],
+   "dir": "E",
+   "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [3, 2],
-   "color": "W"
+   "at": [3, 8],
+   "color": "M"
   },
   {
-   "at": [5, 2],
-   "color": "C"
-  },
-  {
-   "at": [0, 9],
+   "at": [1, 7],
    "color": "B"
   },
   {
-   "at": [4, 9],
+   "at": [0, 6],
    "color": "R"
   }
  ],
  "crystals": [
   {
-   "at": [1, 8],
+   "at": [3, 6],
    "color": "M"
-  },
-  {
-   "at": [2, 5],
-   "color": "M"
-  },
-  {
-   "at": [0, 4],
-   "color": "M"
-  },
-  {
-   "at": [4, 6],
-   "color": "C"
-  },
-  {
-   "at": [0, 6],
-   "color": "B"
   }
+ ],
+ "portals": [
+  [
+   [6, 6],
+   [2, 8]
+  ]
  ],
  "fixed": [
   {
-   "at": [2, 3],
-   "kind": "prism"
-  },
-  {
-   "at": [3, 4],
-   "kind": "prism"
-  },
-  {
-   "at": [2, 9],
+   "at": [6, 4],
    "kind": "prism"
   }
  ],
  "inventory": [
   {
    "kind": "mirror",
-   "n": 5
+   "n": 4
   },
   {
-   "kind": "filter",
-   "color": "B",
-   "n": 1
-  },
-  {
-   "kind": "filter",
-   "color": "R",
+   "kind": "prism",
    "n": 1
   }
  ],
  "solution": [
   {
-   "at": [4, 3],
-   "kind": "filter",
-   "color": "R"
-  },
-  {
-   "at": [2, 2],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [3, 6],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
    "at": [5, 6],
+   "kind": "prism"
+  },
+  {
+   "at": [6, 5],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [1, 9],
+   "at": [6, 2],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [0, 3],
+   "at": [3, 5],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [0, 5],
-   "kind": "filter",
-   "color": "B"
+   "at": [1, 2],
+   "kind": "mirror",
+   "o": "/"
   }
  ]
 }
