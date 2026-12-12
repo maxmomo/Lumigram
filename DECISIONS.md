@@ -83,27 +83,32 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   4. Le prisme.
   5. Le filtre.
   6. Les portes : le chemin court n'est pas le bon.
-- **Niveaux générés (7–30)** par `scripts/level-gen.ts`, à partir des specs de `scripts/level-specs.ts` (taille, émetteurs, pièces, récepteurs, portes, murs, pièces pré-posées) :
+- **Niveaux générés (7–132)** par `scripts/level-gen.ts`, à partir des specs de `scripts/level-specs.ts` (taille, émetteurs, pièces, récepteurs, portes, murs, pièces pré-posées) :
   1. Les sources sont placées au bord, orientées vers l'intérieur, avec quelques murs.
   2. Les pièces de la solution sont posées une à une sur des cases éclairées. Une anticipation d'un coup vérifie que la pièce suivante aura encore une place, et un bonus favorise la création d'un **point de mélange**.
   3. Les récepteurs sont placés là où la lumière arrive : d'abord le point de mélange, puis les fins de faisceaux. Ils ne doivent ni voler la lumière d'un autre récepteur, ni laisser une pièce dans le noir. Avec des prismes, un faisceau peut sortir de la grille sans récepteur. Un faisceau arrêté par le dos d'un miroir simple face sert alors une porte.
   3 bis. Une partie de la solution peut être **pré-posée** (`fixed`), prismes d'abord : elle sort de l'inventaire et devient un indice à lire.
+  3 ter. **Mise en page** (`layout()`) : un plateau est refusé s'il a deux lignes, ou deux colonnes, que rien n'occupe et qu'aucune lumière ne traverse. Sinon il est noté : part du plateau éclairée, moins des pénalités pour les récepteurs et portes collés, les pièces collées et un récepteur juste devant un projecteur.
   4. Le **solveur** cherche toutes les solutions. Chaque solution parasite est éliminée par une **porte**, posée sur une case que la vraie solution éclaire autrement, ou par un **mur**, posé sur une case que seule la solution parasite utilise.
-  5. Le niveau est retenu seulement si la solution est **unique** et **utilise tout l'inventaire**. Parmi ~100 à 250 graines, on garde le niveau dont l'arbre de recherche est le plus grand, qui sert de mesure de difficulté.
+  5. Le niveau est retenu seulement si la solution est **unique** et **utilise tout l'inventaire**. Parmi 50 à 150 graines, on garde le meilleur score : taille de l'arbre de recherche (mesure de difficulté) + mise en page − ajouts de raffinage.
 - **Contrainte de conception :** le nombre de récepteurs vaut au plus émetteurs + prismes − mélanges, puisqu'un récepteur de mélange absorbe deux faisceaux.
-- **Progression :**
-  - 7–12 : miroirs, mélanges, premiers prismes, miroirs simple face dès le 9.
-  - Miroirs simple face aux niveaux 9, 10, 11, 13, 14, 16, 20 et 22. Ils sont absents des 25–30, où leur contrainte de croisement rendait la génération impossible avec 2 à 3 prismes et un mélange imposé.
-  - 13–18 : 2 à 3 prismes, pièces pré-posées.
-  - 19–24 : filtres, lumière blanche ou composée, avec prismes.
-  - 25–30 : tout combiné, 6 à 9 objets sur 6×8.
-- **Solveur** (`src/engine/solver.ts`) :
-  - Une pièce non éclairée ne sert à rien, donc une solution minimale se construit pièce par pièce sur des cases éclairées au moment de la pose.
-  - La recherche ne teste donc que ces cases (complète) et saute les ensembles déjà vus.
-  - Les niveaux les plus gros explorent environ 10⁶ nœuds.
-- **Tests** (`tests/levels.test.ts`) :
+
+## v4 : 132 niveaux en 22 chapitres (12/12/2026)
+
+- **Chapitres de six niveaux**, comme la carte en guirlandes (`CHAPTERS`, `src/ui/workshop.ts`) : un chapitre = une idée, et son nom dit laquelle. Les niveaux 7–30 ont été régénérés pour que leur contenu suive enfin les noms : le chapitre « Miroirs » n'avait pas que des miroirs (prismes aux niveaux 8, 10 et 12).
+- **Grille maximale 7×10** (demande du joueur). 5×6 à 6×8 jusqu'au 30, 6×9 aux chapitres 6–7, 7×9 aux chapitres 8–11, 7×10 à partir du 67.
+- **Chapitres :** 1 Les bases (tutoriels), 2 Miroirs (double et simple face, pas de prisme), 3 Prismes, 4 Filtres, 5 Tout ensemble, 6 Plus haut (6×9), 7 Simple face, 8 Trois projecteurs, 9 Lumière blanche, 10 Couleurs composées (projecteurs jaune, magenta, cyan), 11 Anneaux (3 portes et plus), 12 Grand format (7×10), 13 Cascades (4 prismes), 14 Faces cachées (beaucoup de simple face), 15 Quatre projecteurs, 16 Indices (4 pièces pré-posées), 17 Sept pièces, 18 Filtres croisés, 19 Spectre, 20 Labyrinthe (8 murs), 21 Maîtrise, 22 Lumière totale.
+- **Progression :** chaque chapitre a 4 à 6 gabarits (specs). Pour chacun, une dizaine de niveaux candidats sont générés ; on en garde six (deux au plus par gabarit, meilleurs en difficulté et mise en page), **classés par taille d'arbre de recherche** à l'intérieur du chapitre. Pièces à poser : 2–4 au chapitre 2, 5 aux chapitres 4–8, 6 ensuite, 7 (parfois 8) à partir du chapitre 17. Pièces pré-posées : jusqu'à 4.
+- **Reproductible :** chaque spec porte une clé `key`, qui fixe son flux aléatoire indépendamment de son numéro. On peut donc réordonner les niveaux sans les changer, et `npm run levels` les régénère à l'identique.
+- **Solveur canonique** (`src/engine/solver.ts`) :
+  - Les pièces d'une solution sont ordonnées par l'instant où la lumière les atteint. Posées dans cet ordre, la lumière arrivée avant la pièce suivante est déjà définitive. La recherche ne pose donc une pièce que sur une case atteinte au plus tôt en même temps que la précédente : chaque ensemble n'est vu qu'une fois, sans mémoire.
+  - Elle coupe une branche dès qu'une lumière définitive donne à un récepteur ou une porte une primaire en trop, ou qu'une primaire manquante ne peut plus l'atteindre avec les pièces restantes (borne en nombre de virages, BFS 0-1).
+  - Résultat sur les 30 anciens niveaux : 20 à 300 fois moins de nœuds, et 10 à 70 fois plus rapide. Le test `finds the same solutions as a plain search` le compare à une recherche naïve sur 400 petits plateaux aléatoires.
+  - `scripts/solver-native.c` en est un portage C, 10 fois plus rapide, compilé à la volée avec gcc. Il sert au générateur et aux tests d'unicité ; s'il n'y a pas de compilateur C, le solveur TypeScript prend le relais. Les tests des niveaux 7–48 font tourner les deux et vérifient qu'ils donnent le même résultat.
+- **Tests** (`tests/levels.test.ts`, `tests/unique-*.test.ts`) :
   - Pour chaque niveau, la solution stockée est rejouée via l'API du jeu, glissée pièce à pièce, puis lancée.
-  - Pour les niveaux 7–30, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
+  - Pour les niveaux 7–132, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
+  - Chaque chapitre est vérifié contre son nom (pas de prisme dans « Miroirs », quatre projecteurs dans « Quatre projecteurs »…), ainsi que la taille des grilles et le nombre d'objets.
 
 ## Rendu : PixiJS v8 plutôt que Canvas 2D
 

@@ -1,7 +1,7 @@
 /**
- * The 30 levels.
+ * The 132 levels, in 22 chapters of six.
  * 1-6: hand-made tutorials (one new idea each, animated hand, no life lost).
- * 7-12: mirrors, mixing, first prisms. 13-18: prisms. 19-24: filters + prisms. 25-30: everything.
+ * 7-132: generated from the specs below; chapter names in src/i18n (chap_N).
  */
 import type { LevelJSON } from '../src/engine/level';
 import type { Spec } from './level-gen';
@@ -64,37 +64,160 @@ export const TUTORIALS: Tutorial[] = [
 ];
 
 /**
+ * Generated levels 7-132, six per chapter (see CHAPTERS in src/ui/workshop.ts).
  * Targets = beam ends = sources + prisms - merges (a mixed target takes two beams).
  * `fixed` pre-places part of the solution on the board (prisms first): more objects on the
  * board without blowing up the search, and a fixed prism is a clue to read.
+ * `key` fixes the random stream of a level: renumbering a spec keeps its level. Each chapter
+ * was picked from about ten candidates (several specs per chapter), then ordered by difficulty
+ * (size of the solver's search tree).
  */
 export const SPECS: Spec[] = [
-  // ---- 7-12: mirrors, mixing, first prisms
-  { id: 7, cols: 5, rows: 6, sources: ['R', 'B'], mirrors: 2, targets: 1, mix: true, walls: 1 },
-  { id: 8, cols: 5, rows: 7, sources: ['G'], prisms: 1, mirrors: 2, targets: 2, crystals: 1, walls: 1 },
-  { id: 9, cols: 6, rows: 7, sources: ['R', 'G', 'B'], mirrors: 2, mirrors1: 1, targets: 2, minTargets: 1, crystals: 1, walls: 1, seeds: 400 },
-  { id: 10, cols: 6, rows: 7, sources: ['B', 'R'], prisms: 1, mirrors1: 2, targets: 2, mix: true, walls: 1 },
-  { id: 11, cols: 6, rows: 8, sources: ['R', 'G', 'B'], mirrors: 3, mirrors1: 1, targets: 2, minTargets: 1, crystals: 1, walls: 2, seeds: 400 },
-  { id: 12, cols: 6, rows: 8, sources: ['R', 'B'], prisms: 2, mirrors: 2, targets: 3, mix: true, walls: 2 },
-  // ---- 13-18: prisms everywhere
-  { id: 13, cols: 5, rows: 7, sources: ['G'], prisms: 2, mirrors1: 2, targets: 3, walls: 1 },
-  { id: 14, cols: 6, rows: 7, sources: ['R', 'B'], prisms: 2, mirrors: 1, mirrors1: 1, targets: 3, mix: true, crystals: 1, walls: 1 },
-  { id: 15, cols: 6, rows: 7, sources: ['R', 'G'], prisms: 2, mirrors: 3, targets: 3, mix: true, walls: 2, fixed: 1 },
-  { id: 16, cols: 6, rows: 8, sources: ['B', 'G'], prisms: 3, mirrors1: 2, targets: 4, mix: true, walls: 2, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 17, cols: 6, rows: 8, sources: ['R', 'G', 'B'], prisms: 2, mirrors: 3, targets: 4, mix: true, crystals: 1, walls: 2, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 18, cols: 6, rows: 8, sources: ['R', 'B'], prisms: 3, mirrors: 3, targets: 4, mix: true, crystals: 1, walls: 2, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  // ---- 19-24: filters (white and mixed light), with prisms
-  { id: 19, cols: 5, rows: 7, sources: ['W'], filters: ['R'], prisms: 1, mirrors: 2, targets: 2, walls: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 20, cols: 6, rows: 7, sources: ['W'], filters: ['G', 'B'], prisms: 1, mirrors1: 2, targets: 2, walls: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 21, cols: 6, rows: 7, sources: ['Y', 'B'], filters: ['R'], prisms: 1, mirrors: 3, targets: 2, mix: true, walls: 2, maxNodes: 2_500_000, seeds: 250 },
-  { id: 22, cols: 6, rows: 8, sources: ['W'], filters: ['C', 'R'], prisms: 2, mirrors1: 2, targets: 3, walls: 2, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 23, cols: 6, rows: 8, sources: ['M', 'G'], filters: ['B'], prisms: 2, mirrors: 3, targets: 3, mix: true, walls: 2, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 24, cols: 6, rows: 8, sources: ['W', 'R'], filters: ['G', 'B'], prisms: 2, mirrors: 2, targets: 3, mix: true, crystals: 1, walls: 2, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  // ---- 25-30: everything
-  { id: 25, cols: 6, rows: 8, sources: ['R', 'G', 'B'], prisms: 2, mirrors: 4, targets: 4, mix: true, crystals: 1, walls: 3, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 26, cols: 6, rows: 8, sources: ['W', 'B'], filters: ['Y'], prisms: 2, mirrors: 3, targets: 3, mix: true, crystals: 1, walls: 3, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 27, cols: 6, rows: 8, sources: ['C', 'R'], filters: ['G'], prisms: 2, mirrors: 3, targets: 3, mix: true, walls: 3, fixed: 1, maxNodes: 2_500_000, seeds: 250 },
-  { id: 28, cols: 6, rows: 8, sources: ['W', 'B'], filters: ['R', 'G'], prisms: 2, mirrors: 3, targets: 3, mix: true, crystals: 1, walls: 3, fixed: 2, maxNodes: 2_500_000, seeds: 250 },
-  { id: 29, cols: 6, rows: 8, sources: ['R', 'G', 'B'], prisms: 3, mirrors: 4, targets: 5, mix: true, walls: 3, fixed: 2, maxNodes: 2_500_000, seeds: 250 },
-  { id: 30, cols: 6, rows: 8, sources: ['C', 'R'], filters: ['M'], prisms: 2, mirrors: 4, targets: 3, mix: true, crystals: 1, walls: 3, fixed: 2, maxNodes: 2_500_000, seeds: 250 },
+  // ---- 7-12: Mirrors
+  { id: 7, key: 2008, cols: 5, rows: 7, sources: ['G'], targets: 1, mirrors: 3, crystals: 1, walls: 1, seeds: 150, maxNodes: 3_000_000 },
+  { id: 8, key: 2003, cols: 6, rows: 7, sources: ['R', 'B'], targets: 1, mirrors: 3, mix: true, crystals: 1, walls: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 9, key: 2010, cols: 6, rows: 7, sources: ['R', 'G', 'B'], targets: 2, mirrors: 2, mirrors1: 1, mix: true, crystals: 1, walls: 1, minTargets: 1, seeds: 150, maxNodes: 3_000_000 },
+  { id: 10, key: 2005, cols: 6, rows: 7, sources: ['R', 'G'], targets: 1, mirrors1: 3, mix: true, crystals: 1, walls: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 11, key: 2004, cols: 6, rows: 7, sources: ['R', 'G', 'B'], targets: 2, mirrors: 2, mirrors1: 1, mix: true, crystals: 1, walls: 1, minTargets: 1, seeds: 150, maxNodes: 3_000_000 },
+  { id: 12, key: 2006, cols: 6, rows: 8, sources: ['R', 'G', 'B'], targets: 2, mirrors: 3, mirrors1: 1, mix: true, crystals: 1, walls: 2, minTargets: 1, seeds: 150, maxNodes: 3_000_000 },
+  // ---- 13-18: Prisms
+  { id: 13, key: 3010, cols: 5, rows: 7, sources: ['G'], targets: 3, prisms: 2, mirrors1: 2, walls: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 14, key: 3004, cols: 5, rows: 7, sources: ['G'], targets: 3, prisms: 2, mirrors1: 2, walls: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 15, key: 3003, cols: 6, rows: 8, sources: ['R', 'B'], targets: 3, prisms: 2, mirrors: 2, mix: true, walls: 2, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 16, key: 3009, cols: 6, rows: 8, sources: ['R', 'B'], targets: 3, prisms: 2, mirrors: 2, mix: true, walls: 2, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 17, key: 3012, cols: 6, rows: 8, sources: ['R', 'B'], targets: 4, prisms: 3, mirrors: 3, mix: true, crystals: 1, walls: 2, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 18, key: 3006, cols: 6, rows: 8, sources: ['R', 'B'], targets: 4, prisms: 3, mirrors: 3, mix: true, crystals: 1, walls: 2, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  // ---- 19-24: Filters
+  { id: 19, key: 4005, cols: 6, rows: 8, sources: ['M', 'G'], targets: 3, prisms: 2, mirrors: 3, filters: ['B'], mix: true, walls: 2, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 20, key: 4004, cols: 6, rows: 8, sources: ['W'], targets: 3, prisms: 2, mirrors1: 2, filters: ['C', 'R'], walls: 2, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 21, key: 4009, cols: 6, rows: 7, sources: ['Y', 'B'], targets: 2, prisms: 1, mirrors: 3, filters: ['R'], mix: true, crystals: 1, walls: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 22, key: 4003, cols: 6, rows: 7, sources: ['Y', 'B'], targets: 2, prisms: 1, mirrors: 3, filters: ['R'], mix: true, crystals: 1, walls: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 23, key: 4011, cols: 6, rows: 8, sources: ['M', 'G'], targets: 3, prisms: 2, mirrors: 3, filters: ['B'], mix: true, walls: 2, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 24, key: 4010, cols: 6, rows: 8, sources: ['W'], targets: 3, prisms: 2, mirrors1: 2, filters: ['C', 'R'], walls: 2, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  // ---- 25-30: All together
+  { id: 25, key: 5001, cols: 6, rows: 8, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 26, key: 5005, cols: 6, rows: 8, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 4, mix: true, walls: 3, fixed: 2, minTargets: 3, seeds: 150, maxNodes: 3_000_000 },
+  { id: 27, key: 5007, cols: 6, rows: 8, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 28, key: 5003, cols: 6, rows: 8, sources: ['C', 'R'], targets: 3, prisms: 2, mirrors: 3, filters: ['G'], mix: true, walls: 3, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 29, key: 5009, cols: 6, rows: 8, sources: ['C', 'R'], targets: 3, prisms: 2, mirrors: 3, filters: ['G'], mix: true, walls: 3, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  { id: 30, key: 5002, cols: 6, rows: 8, sources: ['W', 'B'], targets: 3, prisms: 2, mirrors: 3, filters: ['Y'], mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 150, maxNodes: 3_000_000 },
+  // ---- 31-36: Taller
+  { id: 31, key: 6008, cols: 6, rows: 9, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 32, key: 6003, cols: 6, rows: 9, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 33, key: 6006, cols: 6, rows: 9, sources: ['R', 'B'], targets: 3, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 34, key: 6005, cols: 6, rows: 9, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 2, minTargets: 3, seeds: 80, maxNodes: 3_000_000 },
+  { id: 35, key: 6004, cols: 6, rows: 9, sources: ['R', 'G'], targets: 4, prisms: 3, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 36, key: 6010, cols: 6, rows: 9, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 4, mix: true, crystals: 1, walls: 3, fixed: 2, minTargets: 3, seeds: 80, maxNodes: 3_000_000 },
+  // ---- 37-42: One-way mirrors
+  { id: 37, key: 7005, cols: 6, rows: 9, sources: ['G', 'B'], targets: 3, prisms: 2, mirrors1: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 38, key: 7015, cols: 6, rows: 9, sources: ['G', 'B'], targets: 3, prisms: 2, mirrors1: 4, mix: true, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 39, key: 7016, cols: 6, rows: 9, sources: ['R', 'B'], targets: 2, prisms: 1, mirrors1: 4, mix: true, crystals: 1, walls: 3, seeds: 80, maxNodes: 3_000_000 },
+  { id: 40, key: 7006, cols: 6, rows: 9, sources: ['R', 'B'], targets: 2, prisms: 1, mirrors1: 4, mix: true, crystals: 1, walls: 3, seeds: 80, maxNodes: 3_000_000 },
+  { id: 41, key: 7002, cols: 6, rows: 9, sources: ['G'], targets: 3, prisms: 2, mirrors1: 4, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 42, key: 7012, cols: 6, rows: 9, sources: ['G'], targets: 3, prisms: 2, mirrors1: 4, crystals: 1, walls: 3, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  // ---- 43-48: Three projectors
+  { id: 43, key: 8006, cols: 7, rows: 9, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 4, mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 3, seeds: 80, maxNodes: 3_000_000 },
+  { id: 44, key: 8007, cols: 7, rows: 9, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mirrors1: 1, mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 45, key: 8010, cols: 7, rows: 9, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 4, mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 3, seeds: 80, maxNodes: 3_000_000 },
+  { id: 46, key: 8003, cols: 7, rows: 9, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mirrors1: 1, mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 47, key: 8004, cols: 7, rows: 9, sources: ['R', 'G', 'R'], targets: 4, prisms: 3, mirrors: 5, mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 48, key: 8008, cols: 7, rows: 9, sources: ['R', 'G', 'R'], targets: 4, prisms: 3, mirrors: 5, mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  // ---- 49-54: White light
+  { id: 49, key: 9005, cols: 7, rows: 9, sources: ['W'], targets: 4, prisms: 3, mirrors: 3, filters: ['Y', 'B'], crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 50, key: 9001, cols: 7, rows: 9, sources: ['W'], targets: 3, prisms: 2, mirrors: 4, filters: ['R', 'G'], crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 51, key: 9009, cols: 7, rows: 9, sources: ['W', 'R'], targets: 3, prisms: 2, mirrors: 4, filters: ['G', 'B'], mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 52, key: 9011, cols: 7, rows: 9, sources: ['W'], targets: 3, prisms: 2, mirrors: 4, filters: ['R', 'G'], crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 53, key: 9004, cols: 7, rows: 9, sources: ['W', 'R'], targets: 3, prisms: 2, mirrors: 4, filters: ['G', 'B'], mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 54, key: 9007, cols: 7, rows: 9, sources: ['W', 'B'], targets: 3, prisms: 2, mirrors: 4, filters: ['Y'], mix: true, crystals: 1, walls: 4, fixed: 1, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  // ---- 55-60: Mixed colours
+  { id: 55, key: 10006, cols: 7, rows: 9, sources: ['Y', 'C'], targets: 3, prisms: 2, mirrors: 4, filters: ['R'], mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 56, key: 10002, cols: 7, rows: 9, sources: ['M', 'B'], targets: 3, prisms: 2, mirrors: 4, filters: ['R'], mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 57, key: 10009, cols: 7, rows: 9, sources: ['C', 'M'], targets: 3, prisms: 2, mirrors: 4, filters: ['G', 'R'], mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 58, key: 10004, cols: 7, rows: 9, sources: ['C', 'M'], targets: 3, prisms: 2, mirrors: 4, filters: ['G', 'R'], mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 59, key: 10005, cols: 7, rows: 9, sources: ['Y', 'C', 'M'], targets: 4, prisms: 2, mirrors: 5, filters: ['G'], mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 60, key: 10010, cols: 7, rows: 9, sources: ['Y', 'C', 'M'], targets: 4, prisms: 2, mirrors: 5, filters: ['G'], mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  // ---- 61-66: Rings
+  { id: 61, key: 11008, cols: 7, rows: 9, sources: ['W', 'R'], targets: 3, prisms: 2, mirrors: 4, filters: ['C'], mix: true, crystals: 3, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 62, key: 11005, cols: 7, rows: 9, sources: ['R', 'G', 'B'], targets: 3, prisms: 2, mirrors: 5, mix: true, crystals: 3, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 63, key: 11002, cols: 7, rows: 9, sources: ['R', 'B'], targets: 3, prisms: 3, mirrors: 4, mix: true, crystals: 3, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 64, key: 11010, cols: 7, rows: 9, sources: ['R', 'B'], targets: 3, prisms: 3, mirrors: 4, mix: true, crystals: 3, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 65, key: 11003, cols: 7, rows: 9, sources: ['C', 'G'], targets: 3, prisms: 3, mirrors: 4, filters: ['B'], mix: true, crystals: 3, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  { id: 66, key: 11007, cols: 7, rows: 9, sources: ['C', 'G'], targets: 3, prisms: 3, mirrors: 4, filters: ['B'], mix: true, crystals: 3, walls: 4, fixed: 2, minTargets: 2, seeds: 80, maxNodes: 3_000_000 },
+  // ---- 67-72: Full size
+  { id: 67, key: 12002, cols: 7, rows: 10, sources: ['R', 'B'], targets: 4, prisms: 3, mirrors: 5, mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 68, key: 12003, cols: 7, rows: 10, sources: ['W', 'B'], targets: 3, prisms: 2, mirrors: 5, filters: ['R'], mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 69, key: 12004, cols: 7, rows: 10, sources: ['M', 'G'], targets: 4, prisms: 3, mirrors: 4, filters: ['B'], mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 70, key: 12010, cols: 7, rows: 10, sources: ['R', 'B'], targets: 4, prisms: 3, mirrors: 5, mix: true, crystals: 2, walls: 4, fixed: 2, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 71, key: 12005, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 72, key: 12001, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, mix: true, crystals: 1, walls: 4, fixed: 2, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 73-78: Cascades
+  { id: 73, key: 13003, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 5, mix: true, crystals: 1, walls: 5, fixed: 3, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 74, key: 13005, cols: 7, rows: 10, sources: ['G'], targets: 4, prisms: 4, mirrors: 4, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 75, key: 13008, cols: 7, rows: 10, sources: ['B'], targets: 5, prisms: 4, mirrors: 4, crystals: 1, walls: 4, fixed: 2, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 76, key: 13001, cols: 7, rows: 10, sources: ['G'], targets: 4, prisms: 4, mirrors: 4, crystals: 1, walls: 4, fixed: 2, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 77, key: 13002, cols: 7, rows: 10, sources: ['R', 'B'], targets: 5, prisms: 4, mirrors: 4, mix: true, crystals: 1, walls: 5, fixed: 2, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 78, key: 13006, cols: 7, rows: 10, sources: ['R', 'B'], targets: 5, prisms: 4, mirrors: 4, mix: true, crystals: 1, walls: 5, fixed: 2, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 79-84: Hidden sides
+  { id: 79, key: 14302, cols: 7, rows: 10, sources: ['W'], targets: 4, prisms: 3, mirrors1: 4, filters: ['G', 'B'], crystals: 1, walls: 5, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 80, key: 14203, cols: 7, rows: 10, sources: ['G'], targets: 4, prisms: 4, mirrors1: 5, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 81, key: 14202, cols: 7, rows: 10, sources: ['W'], targets: 4, prisms: 3, mirrors1: 4, filters: ['G', 'B'], crystals: 1, walls: 5, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 82, key: 14301, cols: 7, rows: 10, sources: ['G'], targets: 4, prisms: 4, mirrors1: 5, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 83, key: 14303, cols: 7, rows: 10, sources: ['G'], targets: 4, prisms: 4, mirrors1: 5, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 84, key: 14201, cols: 7, rows: 10, sources: ['G'], targets: 4, prisms: 4, mirrors1: 5, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 85-90: Four projectors
+  { id: 85, key: 15002, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'B'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 1, walls: 4, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 86, key: 15004, cols: 7, rows: 10, sources: ['Y', 'M', 'C', 'B'], targets: 4, prisms: 2, mirrors: 6, filters: ['G'], mix: true, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 87, key: 15008, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 4, prisms: 2, mirrors: 6, filters: ['R'], mix: true, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 88, key: 15009, cols: 7, rows: 10, sources: ['Y', 'M', 'C', 'B'], targets: 4, prisms: 2, mirrors: 6, filters: ['G'], mix: true, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 89, key: 15003, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 4, prisms: 2, mirrors: 6, filters: ['R'], mix: true, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 90, key: 15010, cols: 7, rows: 10, sources: ['R', 'R', 'B', 'B'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 91-96: Clues
+  { id: 91, key: 16003, cols: 7, rows: 10, sources: ['C', 'M', 'Y'], targets: 5, prisms: 3, mirrors: 6, filters: ['R'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 92, key: 16005, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 93, key: 16008, cols: 7, rows: 10, sources: ['R', 'G'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 94, key: 16007, cols: 7, rows: 10, sources: ['C', 'M', 'Y'], targets: 5, prisms: 3, mirrors: 6, filters: ['R'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 95, key: 16004, cols: 7, rows: 10, sources: ['R', 'G'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 96, key: 16006, cols: 7, rows: 10, sources: ['W', 'B'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'G'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 97-102: Seven pieces
+  { id: 97, key: 17001, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 98, key: 17009, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 99, key: 17008, cols: 7, rows: 10, sources: ['R', 'G'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 100, key: 17010, cols: 7, rows: 10, sources: ['R', 'B'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 101, key: 17004, cols: 7, rows: 10, sources: ['R', 'G'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 102, key: 17002, cols: 7, rows: 10, sources: ['R', 'B'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 103-108: Crossed filters
+  { id: 103, key: 18012, cols: 7, rows: 10, sources: ['M', 'G'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'B'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 104, key: 18016, cols: 7, rows: 10, sources: ['M', 'G'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'B'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 105, key: 18005, cols: 7, rows: 10, sources: ['W', 'B'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'G'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 106, key: 18013, cols: 7, rows: 10, sources: ['W', 'B'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'G'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  { id: 107, key: 18003, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 5, prisms: 3, mirrors: 6, filters: ['M'], mix: true, crystals: 1, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 108, key: 18011, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 5, prisms: 3, mirrors: 6, filters: ['M'], mix: true, crystals: 1, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 109-114: Spectrum
+  { id: 109, key: 19009, cols: 7, rows: 10, sources: ['C', 'M', 'Y'], targets: 5, prisms: 3, mirrors: 5, filters: ['R', 'B'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 110, key: 19004, cols: 7, rows: 10, sources: ['Y', 'C', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'G'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 111, key: 19006, cols: 7, rows: 10, sources: ['W', 'R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, filters: ['C', 'M'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 112, key: 19007, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 5, prisms: 3, mirrors: 6, filters: ['Y'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 113, key: 19001, cols: 7, rows: 10, sources: ['C', 'M', 'Y'], targets: 5, prisms: 3, mirrors: 5, filters: ['R', 'B'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 114, key: 19003, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 5, prisms: 3, mirrors: 6, filters: ['Y'], mix: true, crystals: 2, walls: 5, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 115-120: Labyrinth
+  { id: 115, key: 20004, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 2, walls: 8, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 116, key: 20008, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 2, walls: 8, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 117, key: 20009, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 7, mix: true, crystals: 2, walls: 8, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 118, key: 20002, cols: 7, rows: 10, sources: ['R', 'B'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 8, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 119, key: 20010, cols: 7, rows: 10, sources: ['R', 'B'], targets: 5, prisms: 4, mirrors: 6, mix: true, crystals: 2, walls: 8, fixed: 3, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 120, key: 20003, cols: 7, rows: 10, sources: ['W', 'B'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'G'], mix: true, crystals: 2, walls: 8, fixed: 3, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 121-126: Mastery
+  { id: 121, key: 21006, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'B'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 122, key: 21005, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 123, key: 21105, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 124, key: 21101, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 125, key: 21104, cols: 7, rows: 10, sources: ['W', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'M'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  { id: 126, key: 21008, cols: 7, rows: 10, sources: ['W', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'M'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 50, maxNodes: 3_000_000 },
+  // ---- 127-132: Total light
+  { id: 127, key: 22009, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'G'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 3, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 128, key: 22004, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'G'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 3, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 129, key: 22006, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 130, key: 22001, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 131, key: 22002, cols: 7, rows: 10, sources: ['C', 'M', 'Y'], targets: 6, prisms: 4, mirrors: 6, filters: ['G'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
+  { id: 132, key: 22005, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 6, prisms: 4, mirrors: 6, filters: ['C'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 4, seeds: 50, maxNodes: 3_000_000 },
 ];

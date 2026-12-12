@@ -66,17 +66,17 @@ Astuce : pour profiter du rechargement à chaud pendant le développement, lance
 
 ## Niveaux
 
-Les 30 niveaux sont des fichiers JSON dans `src/levels/` :
+Les 132 niveaux sont des fichiers JSON dans `src/levels/`, en 22 chapitres de six (`CHAPTERS` dans `src/ui/workshop.ts`, noms dans `src/i18n`) :
 - les tutoriels 1 à 6 sont écrits à la main dans `scripts/level-specs.ts` ;
-- les niveaux 7 à 30 sont **générés** à partir des specs du même fichier (taille, émetteurs, pièces, récepteurs…).
+- les niveaux 7 à 132 sont **générés** à partir des specs du même fichier (taille, émetteurs, pièces, récepteurs…). Chaque spec a une clé `key` qui fixe son tirage : la renuméroter ne change pas le niveau.
 
 ```bash
-npm run levels              # régénère tout (les gros niveaux prennent plusieurs minutes)
+npm run levels              # régénère tout (gcc recommandé : le solveur natif est 10 fois plus rapide)
 npx tsx scripts/build-levels.ts 12 13   # seulement certains niveaux
 npm test                    # rejoue chaque solution, vérifie unicité et pièces toutes nécessaires
 ```
 
-Le générateur (`scripts/level-gen.ts`) et le solveur exhaustif (`src/engine/solver.ts`) garantissent pour chaque niveau :
+Le générateur (`scripts/level-gen.ts`) et le solveur exhaustif (`src/engine/solver.ts`, porté en C dans `scripts/solver-native.c`) garantissent pour chaque niveau :
 - une **solution unique** ;
 - un inventaire **entièrement nécessaire**.
 
@@ -157,7 +157,7 @@ src/render/     rendu PixiJS (plateau, tracé, particules)
 src/ui/         écrans HTML/CSS, contrôleur de partie, tutoriel
 src/services/   sauvegarde, haptique, audio, publicité (LevelPlay), Game Center / Play Jeux
 src/i18n/       fr.json / en.json + t()
-src/levels/     30 niveaux JSON
+src/levels/     132 niveaux JSON
 store/          fiches magasin FR/EN, contenu Game Center / Play Jeux
 tests/          Vitest
 ```

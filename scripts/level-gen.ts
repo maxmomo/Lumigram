@@ -15,10 +15,13 @@ import {
   type LevelJSON, type PieceJSON, type ColorName, type XY, type DirName, type Level,
 } from '../src/engine/level';
 import { createBeams, propagate, UNREACHED, type Beams } from '../src/engine/beams';
-import { solve, pieceKey } from '../src/engine/solver';
+import { pieceKey } from '../src/engine/solver';
+import { solve } from './solver-native';
 
 export interface Spec {
   id: number;
+  /** Random stream of the level (default: id). Lets a level keep its layout when levels are reordered. */
+  key?: number;
   cols: number;
   rows: number;
   sources: ColorName[];
@@ -114,10 +117,56 @@ export interface Generated {
   json: LevelJSON;
   nodes: number;
   refine: number;
+  /** Layout quality (see layout()). */
+  quality: number;
+}
+
+/**
+ * Layout quality of a level, with its solution in place. Rejects boards with dead space (two
+ * rows, or two columns, that no light crosses and nothing occupies) and scores how much of the
+ * board the light covers, minus cramped spots: targets / crystals side by side, solution pieces
+ * side by side, a target right in front of a source.
+ */
+export function layout(json: LevelJSON): number | null {
+  const L = withPieces(json, json.solution);
+  const B = beamsOf(L);
+  const inc = incoming(L, B);
+  const active = (c: number) => inc.mask[c] !== 0 || L.type[c] !== Cell.Empty;
+  let deadRows = 0;
+  let run = 0;
+  let maxRun = 0;
+  for (let y = 0; y < L.rows; y++) {
+    let any = false;
+    for (let x = 0; x < L.cols; x++) if (active(y * L.cols + x)) any = true;
+    if (!any) deadRows++;
+    run = any ? 0 : run + 1;
+    maxRun = Math.max(maxRun, run);
+  }
+  let deadCols = 0;
+  for (let x = 0; x < L.cols; x++) {
+    let any = false;
+    for (let y = 0; y < L.rows; y++) if (active(y * L.cols + x)) any = true;
+    if (!any) deadCols++;
+  }
+  if (maxRun >= 2 || deadRows >= 2 || deadCols >= 2) return null;
+  let lit = 0;
+  for (let c = 0; c < L.cells; c++) if (inc.mask[c]) lit++;
+  let penalty = (deadRows + deadCols) * 0.5;
+  const goals = [...json.targets.map((t) => t.at), ...(json.crystals ?? []).map((t) => t.at)];
+  const pieces = [...json.solution, ...(json.fixed ?? [])].map((p) => p.at);
+  const near = (a: XY, b: XY) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) === 1;
+  for (let i = 0; i < goals.length; i++) for (let j = i + 1; j < goals.length; j++) if (near(goals[i], goals[j])) penalty += 0.4;
+  for (let i = 0; i < pieces.length; i++) for (let j = i + 1; j < pieces.length; j++) if (near(pieces[i], pieces[j])) penalty += 0.3;
+  for (const s of json.sources) {
+    const d = DIR_NAMES.indexOf(s.dir);
+    const front: XY = [s.at[0] + DX[d], s.at[1] + DY[d]];
+    if (goals.some((g) => g[0] === front[0] && g[1] === front[1])) penalty += 1;
+  }
+  return (lit / L.cells) * 3 - penalty;
 }
 
 export function generate(spec: Spec, seed: number): Generated | null {
-  const R = rng(seed * 7919 + spec.id * 104729);
+  const R = rng(seed * 7919 + (spec.key ?? spec.id) * 104729);
   const pick = <T>(a: readonly T[]): T => a[Math.floor(R() * a.length)];
   const { cols, rows } = spec;
   const json: LevelJSON = { id: spec.id, cols, rows, walls: [], sources: [], targets: [], crystals: [], inventory: [], solution: [] };
@@ -371,20 +420,25 @@ export function generate(spec: Spec, seed: number): Generated | null {
   json.inventory = [...inv.values()];
   json.solution = solution;
 
+  // Walls and crystals added below only fill the board more: reject dead space before solving.
+  if (layout(json) === null) return fail('dead space');
+
   // ---- uniqueness: rule out alternatives with crystals / walls
   const mainKeys = new Set(solution.map(pieceKey));
   const mainSet = (sol: PieceJSON[]) => sol.length === solution.length && sol.every((p) => mainKeys.has(pieceKey(p)));
   let refine = 0;
   for (;;) {
     const L = compileLevel(json);
-    const res = solve(L, { maxNodes: spec.maxNodes ?? 1_500_000, maxSolutions: 8 });
+    const res = solve(L, { maxNodes: spec.maxNodes ?? 20_000_000, maxSolutions: 8 });
     if (!res.exhausted && res.solutions.length < 8) return fail('solver budget');
     const alts = res.solutions.filter((s) => !mainSet(s));
     if (!alts.length) {
       if (!res.solutions.some(mainSet)) return fail('intended solution lost');
       // Order the solution along the beams (for the hint and the tutorial hand).
       json.solution = res.solutions.find(mainSet)!;
-      return { json, nodes: res.nodes, refine };
+      const quality = layout(json);
+      if (quality === null) return fail('dead space');
+      return { json, nodes: res.nodes, refine, quality };
     }
     if (++refine > (spec.maxRefine ?? 5)) return fail('too many refinements');
     // Pick the alternative to kill; find a cell lit differently.
@@ -426,7 +480,7 @@ export function best(spec: Spec, log = false): Generated | null {
     const g = generate(spec, seed);
     if (!g) continue;
     const added = (g.json.crystals?.length ?? 0) - (spec.crystals ?? 0) + (g.json.walls?.length ?? 0) - (spec.walls ?? 0);
-    const score = Math.log(g.nodes) - added * 0.6;
+    const score = Math.log(g.nodes) - added * 0.6 + g.quality;
     if (score > bestScore) {
       bestScore = score;
       bestG = g;

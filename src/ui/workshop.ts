@@ -81,11 +81,28 @@ export function wireSvg(n: number): string {
   return `<svg viewBox="0 0 600 40" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="rgba(242,241,236,.22)" stroke-width="1.5" vector-effect="non-scaling-stroke"/></svg>`;
 }
 
-/** Chapters of the map: six levels each, named after what they teach. */
+/** Chapters of the map: six levels each (one string of bulbs), named after what they teach. */
 export const CHAPTERS = [
   { from: 1, to: 6, key: 'chap_1' },
   { from: 7, to: 12, key: 'chap_2' },
   { from: 13, to: 18, key: 'chap_3' },
   { from: 19, to: 24, key: 'chap_4' },
   { from: 25, to: 30, key: 'chap_5' },
+  { from: 31, to: 36, key: 'chap_6' },
+  { from: 37, to: 42, key: 'chap_7' },
+  { from: 43, to: 48, key: 'chap_8' },
+  { from: 49, to: 54, key: 'chap_9' },
+  { from: 55, to: 60, key: 'chap_10' },
+  { from: 61, to: 66, key: 'chap_11' },
+  { from: 67, to: 72, key: 'chap_12' },
+  { from: 73, to: 78, key: 'chap_13' },
+  { from: 79, to: 84, key: 'chap_14' },
+  { from: 85, to: 90, key: 'chap_15' },
+  { from: 91, to: 96, key: 'chap_16' },
+  { from: 97, to: 102, key: 'chap_17' },
+  { from: 103, to: 108, key: 'chap_18' },
+  { from: 109, to: 114, key: 'chap_19' },
+  { from: 115, to: 120, key: 'chap_20' },
+  { from: 121, to: 126, key: 'chap_21' },
+  { from: 127, to: 132, key: 'chap_22' },
 ] as const;

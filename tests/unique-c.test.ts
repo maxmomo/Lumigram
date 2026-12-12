@@ -1,4 +1,4 @@
 import { describe } from 'vitest';
 import { uniqueness } from './unique';
 
-describe('levels 25-30: unique solutions', () => uniqueness(25, 30));
+describe('levels 91-132: unique solutions', () => uniqueness(91, 132));
