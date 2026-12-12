@@ -851,7 +851,7 @@ export class BoardRenderer {
     // ---- failure: the faulty targets/crystals blink
     if (this.failT >= 0) {
       this.failT += dt;
-      const on = this.failT < 0.9 ? (Math.floor(this.failT / 0.15) % 2 === 0 ? 1 : 0.2) : Math.max(0, 1 - (this.failT - 0.9) / 0.3);
+      const on = (theme.additive ? 1 : 0.45) * (this.failT < 0.9 ? (Math.floor(this.failT / 0.15) % 2 === 0 ? 1 : 0.2) : Math.max(0, 1 - (this.failT - 0.9) / 0.3));
       for (let i = 0; i < this.targets.length; i++) this.targets[i].fault.alpha = B.targetMask[i] !== L.targetColor[i] ? on : 0;
       for (let i = 0; i < this.crystals.length; i++) this.crystals[i].fault.alpha = B.crystalMask[i] !== L.crystalColor[i] ? on : 0;
       if (this.failT > 1.2) {

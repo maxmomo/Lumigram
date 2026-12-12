@@ -25,6 +25,15 @@
   --bulb-fil: rgba(242, 241, 236, .4);
   --el-ink: #16161a;
   --wire: rgba(242, 241, 236, .22);
+  /* Element icons (tray, info): same colours as the board in each theme. */
+  --el-wall: #3a3236;
+  --el-mirror-frame: #50606c;
+  --el-glass: #bfe6ff;
+  --el-glass-a: .2;
+  --el-glass-edge: #e6f7ff;
+  --el-glass-mark: #fff;
+  --el-filter: #2e2e36;
+  --el-filter-line: #6a6a76;
   --font-title: 'Manrope', system-ui, sans-serif;
   --font-body: 'Manrope', system-ui, sans-serif;
   --r: 12px;
@@ -49,6 +58,14 @@
   --bulb-fil: rgba(29, 28, 34, .38);
   --el-ink: #fbf9f4;
   --wire: rgba(29, 28, 34, .25);
+  --el-wall: #cfc3b6;
+  --el-mirror-frame: #71838f;
+  --el-glass: #8ccbea;
+  --el-glass-a: .35;
+  --el-glass-edge: #4f7a91;
+  --el-glass-mark: #2f4b5b;
+  --el-filter: #e6e0d6;
+  --el-filter-line: #a69f94;
 }
 html { transition: background-color .3s ease; }
 

@@ -82,13 +82,13 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
       );
     case 'wall':
       return wrap(
-        `<rect x="1.5" y="1.5" width="37" height="37" rx="2.4" fill="#3a3236"/>` +
+        `<rect x="1.5" y="1.5" width="37" height="37" rx="2.4" fill="var(--el-wall)"/>` +
         `<path d="M1.5 13.83h37M1.5 26.17h37M20 1.5v12.33M10.75 13.83v12.34M29.25 13.83v12.34M20 26.17v12.33" stroke="var(--bg)" stroke-width="1.8"/>` +
         `<path d="M3.5 3.7h33M3.5 16h33M3.5 28.4h33" stroke="#fff" stroke-opacity=".07" stroke-width="1.2"/>`,
       );
     case 'mirror':
       return wrap(
-        `<path d="M10 30 30 10" stroke="#50606c" stroke-width="8" stroke-linecap="round"/>` +
+        `<path d="M10 30 30 10" stroke="var(--el-mirror-frame)" stroke-width="8" stroke-linecap="round"/>` +
         `<path d="M10 30 30 10" stroke="#cde6f0" stroke-width="4" stroke-linecap="round"/>` +
         `<path d="M12 28 28 12" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>`,
       );
@@ -103,13 +103,13 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
       );
     case 'prism':
       return wrap(
-        `<path d="M20 6.5 33 29.5H7Z" fill="#bfe6ff" fill-opacity=".2" stroke="#e6f7ff" stroke-width="2.2" stroke-linejoin="round"/>` +
+        `<path d="M20 6.5 33 29.5H7Z" fill="var(--el-glass)" fill-opacity="var(--el-glass-a)" stroke="var(--el-glass-edge)" stroke-width="2.2" stroke-linejoin="round"/>` +
         `<path d="M18.2 11 11.2 23.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>` +
-        `<path d="M20 27v-7.5M13.5 19.5h13M15.8 17.2l-2.3 2.3 2.3 2.3M24.2 17.2l2.3 2.3-2.3 2.3" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<path d="M20 27v-7.5M13.5 19.5h13M15.8 17.2l-2.3 2.3 2.3 2.3M24.2 17.2l2.3 2.3-2.3 2.3" fill="none" stroke="var(--el-glass-mark)" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
       );
     case 'filter':
       return wrap(
-        `<rect x="7.5" y="7.5" width="25" height="25" rx="4" fill="#2e2e36" stroke="#6a6a76" stroke-width="1.2"/>` +
+        `<rect x="7.5" y="7.5" width="25" height="25" rx="4" fill="var(--el-filter)" stroke="var(--el-filter-line)" stroke-width="1.2"/>` +
         `<rect x="11" y="11" width="18" height="18" rx="2" fill="${col}" fill-opacity=".55" stroke="${col}" stroke-width="1.4"/>` +
         `<path d="M14 21 21 14" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>` +
         (popcount(color) > 1 ? pipsSvg(color, 20, 20, true) : ''),
