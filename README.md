@@ -137,17 +137,18 @@ Mise en place :
 
 ## Build dans le cloud (Codemagic)
 
-Le fichier `codemagic.yaml` décrit deux workflows : `android-release` (AAB vers Google Play, piste interne, en brouillon) et `ios-release` (IPA vers TestFlight). Les deux se lancent quand on pousse un tag `v*` (par exemple `git tag v1.0.0 && git push --tags`), ou à la main depuis Codemagic. Chacun installe Node 24, lance les tests, fait `npm run build` puis `cap sync`. Le numéro de build (`versionCode` Android, `CURRENT_PROJECT_VERSION` iOS) est celui de Codemagic (`BUILD_NUMBER`). Aucun secret n'est dans le dépôt.
+Le fichier `codemagic.yaml` décrit deux workflows : `android-release` (AAB à déposer dans la Play Console) et `ios-release` (IPA vers TestFlight). Les deux se lancent quand on pousse un tag `v*` (par exemple `git tag v1.0.0 && git push --tags`), ou à la main depuis Codemagic. Chacun installe Node 24, lance les tests, fait `npm run build` puis `cap sync`. Le numéro de build (`versionCode` Android, `CURRENT_PROJECT_VERSION` iOS) est celui de Codemagic (`BUILD_NUMBER`). Aucun secret n'est dans le dépôt.
 
 **Premier essai :** ajouter le dépôt (étape 1), puis lancer `native-check` à la main. Ce workflow compile Android (APK de debug, installable sur un téléphone) et iOS (simulateur) sans compte, clé ni signature.
 
 Mise en place, une seule fois :
 
-1. Pousser le dépôt sur GitHub, GitLab ou Bitbucket, puis dans Codemagic : *Add application* → choisir le dépôt → *Codemagic YAML*.
-2. Android, clé d'upload : en créer une (`keytool -genkey -v -keystore lumigram-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`), la garder hors du dépôt, puis l'importer dans *Team settings → Code signing identities → Android keystores* sous le nom **`lumigram_upload_key`**.
-3. Google Play : créer l'app dans la Play Console et y téléverser **le premier AAB à la main** (l'API ne peut pas créer l'app). Activer la signature par Google Play. Créer un compte de service Google Cloud avec accès à l'app (*Utilisateurs et autorisations*), télécharger sa clé JSON et la coller dans un groupe de variables **`google_play`**, variable **`GCLOUD_SERVICE_ACCOUNT_CREDENTIALS`** (cochée *Secret*).
-4. iOS : dans App Store Connect, créer l'app avec l'identifiant `app.lumigram.game`, puis une clé API (*Utilisateurs et accès → Intégrations*, rôle *App Manager*). L'ajouter dans *Team settings → Team integrations → Developer Portal* sous le nom **`Lumigram ASC`**. Dans *Code signing identities*, générer ou importer un certificat de distribution, puis récupérer le profil App Store de `app.lumigram.game` (*Fetch profiles*).
-5. Lancer `android-release` puis `ios-release` à la main pour un premier essai, et lire les logs.
+1. Dans Codemagic : *Add application* → choisir le dépôt → *Codemagic YAML*.
+2. iOS, identifiant : sur developer.apple.com, créer l'App ID `app.lumigram.game` avec la capacité **Game Center**, puis un profil de distribution **App Store** pour cet identifiant.
+3. iOS, fiche : dans App Store Connect, créer l'app avec cet identifiant.
+4. iOS, Codemagic : la clé API App Store Connect est celle de pronoVelo (intégration **`CodeMagic`**). Dans *Code signing identities → iOS provisioning profiles*, *Fetch profiles* puis choisir le profil Lumigram. Le certificat de distribution est celui de pronoVelo.
+5. Android, clé d'upload : en créer une propre à Lumigram (`keytool -genkeypair -v -keystore lumigram-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`), la garder hors du dépôt avec son mot de passe, puis l'importer dans *Code signing identities → Android keystores* sous le nom **`lumigram_upload_key`**.
+6. Google Play : créer l'app dans la Play Console, télécharger l'AAB produit par Codemagic et le déposer en test interne.
 
 Avant la vraie sortie, renseigner les identifiants LevelPlay, Game Center et Play Jeux : voir les deux sections ci-dessus.
 

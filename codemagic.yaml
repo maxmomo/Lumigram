@@ -1,18 +1,18 @@
 # Codemagic CI: builds the Android AAB and the iOS IPA.
 # Setup guide: see "Codemagic" in README.md. Start with the native-check workflow: it needs nothing below.
 #
-# Names that must exist in the Codemagic UI (Team settings / app settings):
-#   - Android keystore reference      : lumigram_upload_key   (Code signing identities > Android keystores)
-#   - App Store Connect API key       : Lumigram ASC          (Team integrations > Developer Portal)
-#   - Environment variable group      : google_play           (holds GCLOUD_SERVICE_ACCOUNT_CREDENTIALS)
-#   - iOS signing: distribution certificate + App Store provisioning profile for app.lumigram.game
-#     (Code signing identities > iOS certificates / profiles, or let Codemagic fetch them).
+# Names that must exist in the Codemagic UI:
+#   - App Store Connect API key  : CodeMagic            (Team integrations > Developer Portal; same as pronoVelo)
+#   - iOS signing                : distribution certificate + App Store profile for app.lumigram.game,
+#                                  with Game Center (Code signing identities)
+#   - Android keystore reference : lumigram_upload_key  (Code signing identities > Android keystores)
 
 definitions:
   env: &env
     node: 24
     java: 21
-    xcode: latest
+    # Pinned: in pronoVelo, "latest" (Xcode 27.2) made the app crash at launch (2026-12-02).
+    xcode: 26.6
   scripts:
     - &web
       name: Install, test, build web bundle
@@ -59,8 +59,6 @@ workflows:
       <<: *env
       android_signing:
         - lumigram_upload_key
-      groups:
-        - google_play
     triggering:
       events: [tag]
       tag_patterns:
@@ -77,11 +75,7 @@ workflows:
     artifacts:
       - android/app/build/outputs/bundle/release/*.aab
       - android/app/build/outputs/mapping/release/mapping.txt
-    publishing:
-      google_play:
-        credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
-        track: internal
-        submit_as_draft: true
+    # No automatic upload: download the AAB and drop it in the Play Console.
 
   # ---------------------------------------------------------------------- iOS
   ios-release:
@@ -89,7 +83,7 @@ workflows:
     instance_type: mac_mini_m2
     max_build_duration: 60
     integrations:
-      app_store_connect: Lumigram ASC
+      app_store_connect: CodeMagic
     environment:
       <<: *env
       ios_signing:
@@ -106,16 +100,23 @@ workflows:
       - name: Build number
         script: |
           sed -i '' "s/CURRENT_PROJECT_VERSION = [0-9]*;/CURRENT_PROJECT_VERSION = $BUILD_NUMBER;/" ios/App/App.xcodeproj/project.pbxproj
-      - name: Signing profiles
-        script: xcode-project use-profiles
+      - name: Signing
+        script: python3 scripts/ios-signing.py
       - name: Build IPA
         script: |
-          xcode-project build-ipa \
-            --project ios/App/App.xcodeproj \
-            --scheme App
+          # xcrun: the real xcodebuild, not Codemagic's wrapper (it forces the profile on the Swift packages).
+          XCODEBUILD=$(xcrun -f xcodebuild)
+          "$XCODEBUILD" archive \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -destination 'generic/platform=iOS' \
+            -archivePath /tmp/App.xcarchive
+          "$XCODEBUILD" -exportArchive \
+            -archivePath /tmp/App.xcarchive \
+            -exportOptionsPlist /tmp/ExportOptions.plist \
+            -exportPath build/ios/ipa
     artifacts:
       - build/ios/ipa/*.ipa
-      - /tmp/xcodebuild_logs/*.log
     publishing:
       app_store_connect:
         auth: integration
