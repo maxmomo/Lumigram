@@ -17,7 +17,7 @@ import { getLang, setLang, t, translateDom, type Key } from '../i18n';
 import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
-import { BEAM_CSS, bulbSvg, CHAPTERS, homeSceneSvg, levelColor, wireSvg } from './workshop';
+import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg, lensSvg, levelColor } from './workshop';
 import { COLOR_MASK } from '../engine/level';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -28,12 +28,16 @@ import { CODE, LETTER_LEVELS, PAGES, SKY_STEP, SKY_W, codeOk, constellation } fr
 const LINGER = 2.4;
 
 /** Notebook pages unlocked: one per milestone chapter finished. */
-const pagesUnlocked = (stars: number[]): number =>
-  PAGES.filter((p) => CHAPTERS[p.after - 1] && LEVELS.slice(CHAPTERS[p.after - 1].from - 1, CHAPTERS[p.after - 1].to).every((l) => (stars[l.id - 1] ?? 0) > 0)).length;
+/** A notebook page is legible once its chapter is finished (not necessarily in page order). */
+const pageOpen = (after: number, stars: number[]): boolean =>
+  !!CHAPTERS[after - 1] && LEVELS.slice(CHAPTERS[after - 1].from - 1, CHAPTERS[after - 1].to).every((l) => (stars[l.id - 1] ?? 0) > 0);
+const pagesUnlocked = (stars: number[]): number => PAGES.filter((p) => pageOpen(p.after, stars)).length;
+/** Bit i: page i legible; the bit after the pages: the lock is there. */
+const journalBits = (stars: number[]): number =>
+  PAGES.reduce((m, p, i) => (pageOpen(p.after, stars) ? m | (1 << i) : m), 0) | (allLit(stars) ? 1 << PAGES.length : 0);
 /** Every main level lit at least once: the lock of the notebook appears. */
 const allLit = (stars: number[]): boolean => LEVELS.every((l) => (stars[l.id - 1] ?? 0) > 0);
 /** Entries of the notebook: its pages so far, then the lock. */
-const journalEntries = (d: { stars: number[] }): number => pagesUnlocked(d.stars) + (allLit(d.stars) ? 1 : 0);
 /** Share of the game completed, in %: every level, the secret ones included (97 % without them). */
 const completion = (stars: number[]): number => {
   const all = [...LEVELS, ...BONUS];
@@ -193,7 +197,7 @@ export class App {
     // Written right after the win frame (not inside it): keeps the win animation smooth.
     setTimeout(() => {
       void this.save.flush();
-      void this.games.sync(d.stars, LEVELS.length);
+      void this.games.sync(d.stars, LEVELS.length, { prismOpen: d.prismOpen });
     }, 30);
   }
 
@@ -204,7 +208,7 @@ export class App {
   async startServices(): Promise<void> {
     await this.games.start();
     if (this.screen === 'home') this.renderHome();
-    void this.games.sync(this.save.data.stars, LEVELS.length);
+    void this.games.sync(this.save.data.stars, LEVELS.length, { prismOpen: this.save.data.prismOpen });
     await this.ads.init();
   }
 
@@ -313,9 +317,9 @@ export class App {
     this.renderHomeChapter(id);
     // The notebook appears with its first page; a dot while something is unread (a page, the lock).
     const d = this.save.data;
-    const entries = journalEntries(d);
-    $('home-journal').hidden = entries === 0;
-    $('home-journal').classList.toggle('new', entries > d.pagesRead);
+    const bits = journalBits(d.stars);
+    $('home-journal').hidden = bits === 0;
+    $('home-journal').classList.toggle('new', (bits & ~d.pagesRead) !== 0);
     $('home-achievements').hidden = $('home-leaderboard').hidden = !this.games.available;
   }
 
@@ -330,7 +334,7 @@ export class App {
     const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
     el.innerHTML =
       `<div class="wc-bulbs">${levels
-        .map((l) => `<span class="wc-b${(d.stars[l.id - 1] ?? 0) > 0 ? ' lit' : ''}${l.id === id ? ' next' : ''}">${bulbSvg(BEAM_CSS[levelColor(l)])}</span>`)
+        .map((l) => `<span class="wc-b${(d.stars[l.id - 1] ?? 0) > 0 ? ' lit' : ''}${l.id === id ? ' next' : ''}">${lensSvg(BEAM_CSS[levelColor(l)])}</span>`)
         .join('')}</div>` +
       `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
   }
@@ -400,7 +404,6 @@ export class App {
   /** The inventor's notebook: the pages cleared so far, then the lock once every level is done. */
   private renderJournal(): void {
     const d = this.save.data;
-    const pages = pagesUnlocked(d.stars);
     const sketchColor: Record<string, number> = { filter: 1, dichroic: 4, source: 7 };
     const num = (n: number) => String(n).padStart(2, '0');
     // A lab notebook: graph paper, a red margin, entries numbered like experiments, ink sketches.
@@ -408,13 +411,15 @@ export class App {
       `<header class="nb-head"><span class="nb-label">${t('carnet_label')}</span>` +
       `<h3 class="nb-title">${t('carnet_titre')}</h3><p class="nb-intro">${t('carnet_intro')}</p>` +
       `<span class="nb-stamp mono" aria-label="${t('completion', { n: completion(d.stars) })}">${t('completion', { n: completion(d.stars) })}</span></header>`;
+    let clue = 0;
     PAGES.forEach((p, i) => {
-      const meta = `<span class="entry-meta">${t('carnet_exp')} ${num(i + 1)}</span>`;
-      if (i < pages) {
+      // Clues are numbered like experiments (one per letter, in the order of the word).
+      const meta = `<span class="entry-meta">${p.clue ? `${t('carnet_exp')} ${num(++clue)}` : t('carnet_note')}</span>`;
+      if (pageOpen(p.after, d.stars)) {
         html +=
-          `<article class="entry${i >= d.pagesRead ? ' fresh' : ''}">${meta}` +
+          `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? '' : ' note'}">${meta}` +
           `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure>` +
-          `<h3>${t(`page_${i + 1}_t` as Key)}</h3><p>${t(`page_${i + 1}` as Key)}</p></article>`;
+          `<h3>${t(`page_${i}_t` as Key)}</h3><p>${t(`page_${i}` as Key)}</p></article>`;
       } else {
         // Not deciphered yet: smudged lines of ink.
         html +=
@@ -428,7 +433,7 @@ export class App {
     if (allLit(d.stars)) {
       const word = d.prismOpen ? CODE : this.lockWord;
       html +=
-        `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="entry-meta">${t('carnet_exp')} ${num(PAGES.length + 1)}</span><h3>${t('serrure_titre')}</h3>` +
+        `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="entry-meta">${t('carnet_exp')} ${num(clue + 1)}</span><h3>${t('serrure_titre')}</h3>` +
         `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
         `<div class="wheels">${[...word]
           .map(
@@ -446,13 +451,13 @@ export class App {
       html +=
         `<article class="entry epilogue"><span class="entry-meta">✦</span>` +
         `<figure class="fig">${elementSvg('rainbow', 0, 0)}<figcaption>fig. ✦</figcaption></figure>` +
-        `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p><span class="nb-sign">— A.</span></article>`;
+        `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p><span class="nb-sign">A.</span></article>`;
     $('journal').innerHTML = `<div class="notebook">${html}</div>`;
     $('journal').querySelector('#j-prism')?.addEventListener('click', () => this.openSecret());
     $('journal')
       .querySelectorAll<HTMLButtonElement>('.wheel button')
       .forEach((b) => b.addEventListener('click', () => this.turnWheel(Number(b.dataset.i), Number(b.dataset.d))));
-    d.pagesRead = journalEntries(d);
+    d.pagesRead = journalBits(d.stars);
     this.save.save();
   }
 
@@ -477,6 +482,7 @@ export class App {
     // Open: the wheels light up one after the other, then the secret chapter is there.
     d.prismOpen = true;
     void this.save.flush();
+    void this.games.sync(d.stars, LEVELS.length, { prismOpen: true });
     haptics.success();
     const lock = $('journal').querySelector('.lock');
     lock?.classList.add('opening');
@@ -492,7 +498,7 @@ export class App {
     requestAnimationFrame(() => $('map-grid').querySelector('.chapter.prism-ch')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   }
 
-  /** The map: one string of bulbs per chapter, lit in each level's colour once solved. */
+  /** The map: one optical bench per chapter, its lenses lit in each level's colour once solved. */
   private renderMap(): void {
     const list = $('map-grid');
     list.replaceChildren();
@@ -510,7 +516,7 @@ export class App {
         `<header class="chapter-head"><span class="chapter-kicker">${t('chapitre')} ${ci + 1}</span>` +
         `<h2 class="chapter-name">${t(ch.key)}</h2>` +
         `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${levels.length * 3}</span></header>` +
-        `<div class="garland"><div class="wire">${wireSvg(levels.length)}</div><div class="bulbs"></div></div>`;
+        `<div class="garland"><div class="wire">${benchSvg()}</div><div class="bulbs"></div></div>`;
       const row = sec.querySelector('.bulbs')!;
       for (const lvl of levels) {
         const locked = lvl.id > d.unlocked;
@@ -518,7 +524,7 @@ export class App {
         const b = document.createElement('button');
         b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${lvl.id === d.current ? ' current' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
         b.innerHTML =
-          `<span class="lvl-bulb">${bulbSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
+          `<span class="lvl-bulb">${lensSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
           `<span class="lvl-num mono">${pad2(lvl.id)}</span>` +
           `<span class="lvl-stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
         b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
@@ -537,7 +543,7 @@ export class App {
         `<header class="chapter-head"><span class="chapter-kicker">✦</span>` +
         `<h2 class="chapter-name">${t('chap_secret')}</h2>` +
         `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${BONUS.length * 3}</span></header>` +
-        `<div class="garland"><div class="wire">${wireSvg(BONUS.length)}</div><div class="bulbs"></div></div>`;
+        `<div class="garland"><div class="wire">${benchSvg()}</div><div class="bulbs"></div></div>`;
       const row = sec.querySelector('.bulbs')!;
       BONUS.forEach((lvl, i) => {
         const stars = d.stars[lvl.id - 1] ?? 0;
@@ -546,7 +552,7 @@ export class App {
         const b = document.createElement('button');
         b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}`;
         b.innerHTML =
-          `<span class="lvl-bulb">${bulbSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
+          `<span class="lvl-bulb">${lensSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
           `<span class="lvl-num mono">${i + 1}</span>` +
           `<span class="lvl-stars">${[0, 1, 2].map((k) => `<span class="${k < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
         if (locked) b.disabled = true;
@@ -709,7 +715,7 @@ export class App {
         .map((l) => {
           const on = (d.stars[l.id - 1] ?? 0) > 0;
           const cls = l.id === json.id ? 'wc-b this' : on ? 'wc-b lit' : 'wc-b';
-          return `<span class="${cls}">${bulbSvg(BEAM_CSS[levelColor(l)])}</span>`;
+          return `<span class="${cls}">${lensSvg(BEAM_CSS[levelColor(l)])}</span>`;
         })
         .join('')}</div>` +
       `<p class="wc-text">${justDone ? `<b>${t('chapitre_fini')}</b> · ${t('vies_rechargees')}` : `${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span>`}</p>`;

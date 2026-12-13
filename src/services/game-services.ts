@@ -9,7 +9,7 @@
  * - On the web, and on Android while Play Games is not configured, the service is unavailable: no buttons.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core';
-import { earnedAchievements, LEADERBOARD_STARS, totalStars } from './achievements';
+import { earnedAchievements, LEADERBOARD_STARS, totalStars, type Secrets } from './achievements';
 
 export interface GameServicesPlugin {
   isAvailable(): Promise<{ available: boolean; signedIn: boolean }>;
@@ -65,12 +65,12 @@ export class GameServices {
    * Reports the leaderboard score and the earned achievements from the best stars per level.
    * Calls are queued so two syncs never interleave.
    */
-  sync(stars: readonly number[], levelCount: number): Promise<void> {
-    this.syncing = this.syncing.then(() => this.doSync([...stars], levelCount));
+  sync(stars: readonly number[], levelCount: number, secrets: Secrets = {}): Promise<void> {
+    this.syncing = this.syncing.then(() => this.doSync([...stars], levelCount, { ...secrets }));
     return this.syncing;
   }
 
-  private async doSync(stars: number[], levelCount: number): Promise<void> {
+  private async doSync(stars: number[], levelCount: number, secrets: Secrets): Promise<void> {
     if (!this.available) return;
     if (!this.signedIn) {
       // Signed in later (iOS Settings, Play Games app)? Ask quietly, without any screen.
@@ -81,7 +81,7 @@ export class GameServices {
       }
       if (!this.signedIn) return;
     }
-    const score = totalStars(stars);
+    const score = totalStars(stars, levelCount);
     if (score > this.bestScore) {
       try {
         await this.plugin.submitScore({ leaderboard: LEADERBOARD_STARS, score });
@@ -90,7 +90,7 @@ export class GameServices {
         this.onError(e);
       }
     }
-    for (const key of earnedAchievements(stars, levelCount)) {
+    for (const key of earnedAchievements(stars, levelCount, secrets)) {
       if (this.reported.has(key)) continue;
       try {
         await this.plugin.unlockAchievement({ achievement: key });

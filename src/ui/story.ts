@@ -10,27 +10,25 @@
 /** The word of the lock (the same in both languages). */
 export const CODE = 'ECLIPSE';
 
-/** The levels whose solved light draws each letter of the code, in order. */
-export const LETTER_LEVELS = [28, 57, 76, 87, 135, 141, 166];
+/**
+ * The level whose solved light draws each letter of the code, in the order of the word. Not in
+ * the order of the game: playing through gives S, I, E, L, C, E, P; the notebook gives the order.
+ */
+export const LETTER_LEVELS = [76, 135, 87, 57, 166, 28, 141];
 
 /** Normalise an answer typed or dialled on the lock. */
 export const codeOk = (word: string): boolean => word.toUpperCase().replace(/[^A-Z]/g, '') === CODE;
 
 /**
- * Notebook pages: unlocked when a chapter is finished (`after` = chapter number). Their text
- * is in the i18n files (page_N_t / page_N).
+ * Notebook pages, in reading order: a foreword, one clue per letter of the code (page k = letter
+ * k, unlocked with the chapter that hides it, so they come out of order), a final note.
+ * `after` = the chapter to finish. Their text is in the i18n files (page_N_t / page_N).
  */
-export const PAGES: { after: number; sketch: 'mirror' | 'prism' | 'filter' | 'mix' | 'dark' | 'dichroic' | 'portal' | 'relay' | 'source' | 'rainbow' | 'turn' }[] = [
-  { after: 1, sketch: 'source' },
-  // One clue per letter, unlocked with the chapter that hides it.
-  { after: 5, sketch: 'mirror' },
-  { after: 10, sketch: 'mix' },
-  { after: 13, sketch: 'dark' },
-  { after: 15, sketch: 'prism' },
-  { after: 23, sketch: 'filter' },
-  { after: 24, sketch: 'dichroic' },
-  { after: 28, sketch: 'turn' },
-  { after: 30, sketch: 'rainbow' },
+export type Sketch = 'mirror' | 'prism' | 'filter' | 'mix' | 'dark' | 'dichroic' | 'portal' | 'relay' | 'source' | 'rainbow' | 'turn';
+export const PAGES: { after: number; sketch: Sketch; clue: boolean }[] = [
+  { after: 1, sketch: 'source', clue: false },
+  ...LETTER_LEVELS.map((id, i) => ({ after: Math.ceil(id / 6), sketch: (['prism', 'filter', 'mix', 'mirror', 'turn', 'dichroic', 'rainbow'] as Sketch[])[i], clue: true })),
+  { after: 30, sketch: 'dark', clue: false },
 ];
 
 /** Tiny deterministic random in [0, 1) (layout of the sky). */

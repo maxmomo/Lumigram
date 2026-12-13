@@ -28,9 +28,10 @@ function crop(rows: string[]): string[] {
 }
 
 describe('the riddle: ECLIPSE', () => {
-  it('seven levels, in order, spread over the game', () => {
+  it('seven levels spread over the game, not in the order of the word', () => {
     expect(LETTER_LEVELS.length).toBe(CODE.length);
-    expect([...LETTER_LEVELS].sort((a, b) => a - b)).toEqual(LETTER_LEVELS);
+    expect(new Set(LETTER_LEVELS).size).toBe(CODE.length);
+    expect([...LETTER_LEVELS].sort((a, b) => a - b)).not.toEqual(LETTER_LEVELS);
     for (const id of LETTER_LEVELS) expect(id > 6 && id <= LEVELS.length, `level ${id}`).toBe(true);
   });
 
@@ -52,8 +53,8 @@ describe('the riddle: ECLIPSE', () => {
   it('every notebook page has its text, in both languages', () => {
     PAGES.forEach((_, i) => {
       for (const d of [fr, en] as Record<string, string>[]) {
-        expect(d[`page_${i + 1}_t`]).toBeTruthy();
-        expect(d[`page_${i + 1}`]).toBeTruthy();
+        expect(d[`page_${i}_t`]).toBeTruthy();
+        expect(d[`page_${i}`]).toBeTruthy();
       }
     });
     // A clue page comes with the chapter of each letter.
@@ -69,5 +70,18 @@ describe('the Prism, the secret chapter', () => {
       expect(levelById(l.id)).toBe(l);
       expect(l.inventory.some((p) => p.kind === 'rainbow') || (l.fixed ?? []).some((p) => p.kind === 'rainbow'), `level ${l.id}`).toBe(true);
     });
+  });
+});
+
+describe('the clues', () => {
+  it('each clue names its chapter (in bold) and slips in the place of the level in it (1 to 6)', () => {
+    for (const d of [fr, en] as Record<string, string>[])
+      LETTER_LEVELS.forEach((id, i) => {
+        const text = d[`page_${i + 1}`];
+        const chapter = d[`chap_${Math.ceil(id / 6)}`];
+        expect(text, `page ${i + 1}`).toContain(`<b>${chapter}</b>`);
+        const digits = text.match(/\d/g) ?? [];
+        expect(digits, `page ${i + 1}`).toEqual([String(id - 6 * (Math.ceil(id / 6) - 1))]);
+      });
   });
 });

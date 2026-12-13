@@ -16,7 +16,12 @@
     <string name="gs_achievement_tutorial" translatable="false"></string>
     <string name="gs_achievement_level_10" translatable="false"></string>
     <string name="gs_achievement_level_20" translatable="false"></string>
+    <string name="gs_achievement_level_60" translatable="false"></string>
+    <string name="gs_achievement_level_120" translatable="false"></string>
     <string name="gs_achievement_level_30" translatable="false"></string>
     <string name="gs_achievement_perfect_10" translatable="false"></string>
+    <string name="gs_achievement_perfect_50" translatable="false"></string>
     <string name="gs_achievement_all_stars" translatable="false"></string>
+    <string name="gs_achievement_eclipse" translatable="false"></string>
+    <string name="gs_achievement_prism" translatable="false"></string>
 </resources>

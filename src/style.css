@@ -25,6 +25,7 @@
   --bulb-fil: rgba(242, 241, 236, .4);
   --el-ink: #16161a;
   --wire: rgba(242, 241, 236, .22);
+  --rail: #2a2a30;
   /* Element icons (tray, info): same colours as the board in each theme. */
   --el-wall: #3a3236;
   --el-mirror-frame: #50606c;
@@ -58,6 +59,7 @@
   --bulb-fil: rgba(29, 28, 34, .38);
   --el-ink: #fbf9f4;
   --wire: rgba(29, 28, 34, .25);
+  --rail: #cfc8bb;
   --el-wall: #cfc3b6;
   --el-mirror-frame: #71838f;
   --el-glass: #8ccbea;
@@ -190,15 +192,24 @@ svg { width: 100%; height: 100%; display: block; }
 
 /* A string of bulbs: the wire is drawn behind, each bulb hangs from it. */
 .garland { position: relative; margin-top: 6px; }
-.wire { position: absolute; left: -16px; right: -16px; top: 0; height: 40px; pointer-events: none; }
+/* An optical bench: a graduated rail, the optical axis through the lenses (a beam once the
+   chapter is done). */
+.wire { position: absolute; left: 2px; right: 2px; top: 59px; height: 9px; pointer-events: none; }
+.wire svg { width: 100%; height: 100%; display: block; }
+.garland::before { content: ''; position: absolute; left: 6px; right: 6px; top: 30px; border-top: 1px dashed var(--wire); }
+.chapter.complete .garland::before { border: 0; height: 2px; top: 29.5px; left: 0; right: 0; border-radius: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, .85) 6%, rgba(255, 255, 255, .85) 94%, transparent);
+  box-shadow: 0 0 8px 1px rgba(255, 255, 255, .35); }
+:root.day .chapter.complete .garland::before { background: linear-gradient(90deg, transparent, var(--accent) 6%, var(--accent) 94%, transparent); box-shadow: 0 0 6px color-mix(in srgb, var(--accent) 60%, transparent); }
 .bulbs { position: relative; display: grid; grid-template-columns: repeat(6, 1fr); }
 .lvl {
   display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 0 8px; border-radius: var(--r);
   transition: transform .15s ease, opacity .2s ease;
 }
 .lvl:active { transform: scale(.94); }
-.lvl-bulb { width: 42px; height: 50px; transform-origin: 50% 0; }
-.lvl:not(.locked):active .lvl-bulb { animation: swing .5s ease; }
+.lvl-bulb { width: 42px; height: 50px; transform-origin: 50% 100%; }
+.lvl:not(.locked):active .lvl-bulb { animation: nudge .35s ease; }
+@keyframes nudge { 40% { transform: translateY(-3px); } }
 @keyframes swing { 25% { transform: rotate(7deg); } 60% { transform: rotate(-5deg); } }
 .lvl-num { font-size: 14px; font-weight: 800; margin-top: 2px; }
 .lvl-stars { display: flex; gap: 1px; height: 9px; }
@@ -207,10 +218,10 @@ svg { width: 100%; height: 100%; display: block; }
 .lvl-stars span.on svg { fill: var(--accent); }
 .lvl.locked { opacity: .32; }
 .lvl.locked .lvl-stars { visibility: hidden; }
-/* The level to play: an unlit bulb waiting, its number in the accent colour, a slow sway. */
+/* The level to play: an unlit lens waiting, its number in the accent colour, a glint that breathes. */
 .lvl.current .lvl-num { color: var(--accent); }
-.lvl.current .lvl-bulb { animation: sway 2.6s ease-in-out infinite; }
-.lvl.current .lvl-bulb .b-fil { stroke: var(--accent); opacity: 1; }
+.lvl.current .lvl-bulb .b-fil { stroke: var(--accent); opacity: 1; animation: glint 2.2s ease-in-out infinite; }
+@keyframes glint { 50% { opacity: .25; } }
 @keyframes sway { 50% { transform: rotate(4deg); } }
 
 /* ---------- game ---------- */
@@ -471,11 +482,11 @@ svg { width: 100%; height: 100%; display: block; }
 /* The chapter as a little string of six bulbs; this level's bulb lights last. */
 .win-chapter { margin-top: 16px; display: flex; flex-direction: column; align-items: center; gap: 6px; flex: none; }
 .wc-bulbs { display: flex; gap: 10px; }
-.wc-b { display: block; width: 22px; height: 27px; transform-origin: 50% 0; }
+.wc-b { display: block; width: 22px; height: 27px; transform-origin: 50% 100%; }
 .wc-b svg { overflow: visible; }
 .wc-b.lit .b-on, .wc-b.lit .b-glow, .win-chapter.on .wc-b.this .b-on, .win-chapter.on .wc-b.this .b-glow { opacity: 1; }
 .wc-b.lit .b-fil, .win-chapter.on .wc-b.this .b-fil { opacity: 0; }
-.win-chapter.on .wc-b.this { animation: swing .7s ease; }
+.win-chapter.on .wc-b.this { animation: nudge .5s ease; }
 .win-chapter.done.on .wc-b { animation: twinkle 1.2s ease-in-out calc(var(--i, 0) * 80ms) 2; }
 .wc-b:nth-child(2) { --i: 1; } .wc-b:nth-child(3) { --i: 2; } .wc-b:nth-child(4) { --i: 3; } .wc-b:nth-child(5) { --i: 4; } .wc-b:nth-child(6) { --i: 5; }
 @keyframes twinkle { 30% { transform: translateY(-4px) rotate(6deg); } 60% { transform: rotate(-4deg); } }
@@ -509,15 +520,14 @@ svg { width: 100%; height: 100%; display: block; }
 @keyframes disco-hue { to { filter: hue-rotate(360deg); } }
 .map-list.party .lvl .b-on, .map-list.party .lvl .b-glow { opacity: 1; }
 .map-list.party .lvl .b-fil { opacity: 0; }
-.map-list.party .lvl-bulb { animation: disco-hue 1.6s linear infinite, swing .8s ease 2; }
+.map-list.party .lvl-bulb { animation: disco-hue 1.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) {
   .star.on, .win-bulb.on, .chapter.perfect .lvl-bulb { animation: none !important; }
 }
 
 /* Home: the chapter in progress; the next bulb to light sways. */
 .home-chapter { margin-top: 22px; animation: lit-soft .6s ease 1.5s both; }
-.wc-b.next { animation: sway 2.6s ease-in-out infinite; }
-.wc-b.next .b-fil { stroke: var(--accent); }
+.wc-b.next .b-fil { stroke: var(--accent); animation: glint 2.2s ease-in-out infinite; }
 
 /* ---------- the thread: sky, notebook, message in the light ---------- */
 .home-row { display: flex; gap: 10px; }
@@ -587,7 +597,8 @@ svg { width: 100%; height: 100%; display: block; }
 .fig figcaption { font-size: 11px; font-style: italic; text-align: center; color: var(--ink-dim); }
 .entry.smudged { opacity: .8; }
 .scrawl { display: block; height: 7px; margin: 10px 0 0; border-radius: 4px; background: var(--ink); opacity: .16; filter: blur(1.6px); }
-.entry.epilogue h3 { text-decoration-color: var(--ink); }
+.entry p b { font-style: normal; font-weight: 700; background: linear-gradient(transparent 58%, rgba(245, 196, 81, .55) 58%, rgba(245, 196, 81, .55) 92%, transparent 92%); }
+.entry.note h3, .entry.epilogue h3 { text-decoration-color: var(--ink); }
 .nb-sign { display: block; text-align: right; margin-top: 6px; font-style: italic; font-size: 17px; }
 .notebook .btn-primary { background: var(--ink); color: var(--paper); }
 /* The lock of the notebook: seven wheels of letters. */
@@ -617,7 +628,7 @@ svg { width: 100%; height: 100%; display: block; }
 .lock .btn { margin-top: 16px; }
 /* Levels whose light draws a letter keep a faint glint once played. */
 .lvl.glint .lvl-bulb { position: relative; }
-.lvl.glint .lvl-bulb::after { content: ''; position: absolute; right: 4px; top: 3px; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 5px 1px color-mix(in srgb, var(--accent) 70%, transparent); opacity: .85; }
+.lvl.glint .lvl-bulb::after { content: ''; position: absolute; right: 12px; top: 6px; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 5px 1px color-mix(in srgb, var(--accent) 70%, transparent); opacity: .85; }
 .j-hint { margin: 12px 0 0; font-size: 13px; color: var(--text-dim); font-style: italic; }
 
 /* Win: a line when a notebook page cleared, or at the end of the Prism. */
