@@ -17,7 +17,8 @@ import { getLang, setLang, t, translateDom, type Key } from '../i18n';
 import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
-import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg, lensSvg, levelColor } from './workshop';
+import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg, levelColor } from './workshop';
+import { opticOf, opticSvg, segment } from './bench';
 import { COLOR_MASK } from '../engine/level';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -35,6 +36,28 @@ const pagesUnlocked = (stars: number[]): number => PAGES.filter((p) => pageOpen(
 /** Bit i: page i legible; the bit after the pages: the lock is there. */
 const journalBits = (stars: number[]): number =>
   PAGES.reduce((m, p, i) => (pageOpen(p.after, stars) ? m | (1 << i) : m), 0) | (allLit(stars) ? 1 << PAGES.length : 0);
+/** Height of the optical axis in a bench row (px from the top of the row): see .lvl in style.css. */
+const AXIS = 31;
+
+/**
+ * A small bench (home, result screen): the chapter's six elements and the light between them.
+ * `on(l)`: iris open. `extra(l)`: classes for the element. `run`: the level whose light runs on.
+ */
+function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string, run = 0): string {
+  const n = levels.length;
+  let segs = '';
+  for (let k = 1; k < n; k++) {
+    const a = levels[k - 1];
+    const color = BEAM_CSS[levelColor(a)];
+    segs += segment(k - 1, n, color, a.id === run ? 'next' : on(a) ? '' : 'dark', false);
+  }
+  return (
+    `<div class="wc-bulbs">${segs}${levels
+      .map((l) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}">${opticSvg(opticOf(l.id), BEAM_CSS[levelColor(l)])}</span>`)
+      .join('')}</div>`
+  );
+}
+
 /** Every main level lit at least once: the lock of the notebook appears. */
 const allLit = (stars: number[]): boolean => LEVELS.every((l) => (stars[l.id - 1] ?? 0) > 0);
 /** Entries of the notebook: its pages so far, then the lock. */
@@ -79,6 +102,8 @@ export class App {
   private secretTimer: ReturnType<typeof setTimeout> | null = null;
   /** The letters on the wheels of the lock (kept while the app runs). */
   private lockWord = 'AAAAAAA';
+  /** The level just won: on the map, its iris opens and the light runs on (once). */
+  private mapJust = 0;
   private nightShown = false;
 
   constructor(
@@ -182,6 +207,7 @@ export class App {
     const justDone = !wasDone && chapterDone();
     if (justDone) d.lives = fullLives(Date.now());
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
+    this.mapJust = coins > 0 ? json.id : 0;
     if (json.id === 42) this.foundEgg('answer');
     // The riddle: on some levels the solved light draws a letter. It lingers a moment, every
     // time, and nothing more: no text, nothing recorded. Whoever looks will see it.
@@ -333,9 +359,7 @@ export class App {
     const d = this.save.data;
     const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
     el.innerHTML =
-      `<div class="wc-bulbs">${levels
-        .map((l) => `<span class="wc-b${(d.stars[l.id - 1] ?? 0) > 0 ? ' lit' : ''}${l.id === id ? ' next' : ''}">${lensSvg(BEAM_CSS[levelColor(l)])}</span>`)
-        .join('')}</div>` +
+      miniBench(levels, (l) => (d.stars[l.id - 1] ?? 0) > 0, (l) => (l.id === id ? ' next' : '')) +
       `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
   }
 
@@ -417,7 +441,7 @@ export class App {
       const meta = `<span class="entry-meta">${p.clue ? `${t('carnet_exp')} ${num(++clue)}` : t('carnet_note')}</span>`;
       if (pageOpen(p.after, d.stars)) {
         html +=
-          `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? '' : ' note'}">${meta}` +
+          `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? ' clue' : ' note'}">${meta}` +
           `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure>` +
           `<h3>${t(`page_${i}_t` as Key)}</h3><p>${t(`page_${i}` as Key)}</p></article>`;
       } else {
@@ -498,70 +522,93 @@ export class App {
     requestAnimationFrame(() => $('map-grid').querySelector('.chapter.prism-ch')?.scrollIntoView({ block: 'center', behavior: 'smooth' }));
   }
 
-  /** The map: one optical bench per chapter, its lenses lit in each level's colour once solved. */
+  /**
+   * The map: one optical bench per chapter, and all the benches make one path of light. It comes
+   * from a projector at the top, crosses each bench (left to right, then right to left), goes
+   * through every element whose iris is open and takes its colour, and stops at the first closed
+   * iris: the level to play. Just after a win, that level's iris opens and the light runs on.
+   */
   private renderMap(): void {
     const list = $('map-grid');
     list.replaceChildren();
     const d = this.save.data;
+    const done = (id: number) => (d.stars[id - 1] ?? 0) > 0;
+    const colorOf = (l: LevelJSON | undefined) => (l ? BEAM_CSS[levelColor(l)] : 'var(--beam-w)');
     const total = d.stars.reduce((sum, s) => sum + (s || 0), 0);
     $('map-total').textContent = `${total} / ${LEVELS.length * 3}`;
-    CHAPTERS.forEach((ch, ci) => {
-      const levels = LEVELS.slice(ch.from - 1, ch.to);
+    const just = this.mapJust;
+    this.mapJust = 0;
+    // The benches, in the order the light visits them; the Prism follows once the lock is open.
+    const benches: { levels: LevelJSON[]; secret: boolean; ci: number }[] = CHAPTERS.map((ch, ci) => ({ levels: LEVELS.slice(ch.from - 1, ch.to), secret: false, ci }));
+    if (d.prismOpen && BONUS.length) benches.push({ levels: BONUS, secret: true, ci: CHAPTERS.length });
+    let prev: LevelJSON | undefined;
+    benches.forEach(({ levels, secret, ci }, bi) => {
       if (!levels.length) return;
+      const rtl = bi % 2 === 1;
+      const n = levels.length;
       const got = levels.reduce((sum, l) => sum + (d.stars[l.id - 1] ?? 0), 0);
+      const complete = levels.every((l) => done(l.id));
       const sec = document.createElement('section');
-      const complete = levels.every((l) => (d.stars[l.id - 1] ?? 0) > 0);
-      sec.className = `chapter${ch.from > d.unlocked ? ' dark' : ''}${complete ? ' complete' : ''}${got === levels.length * 3 ? ' perfect' : ''}`;
-      sec.innerHTML =
-        `<header class="chapter-head"><span class="chapter-kicker">${t('chapitre')} ${ci + 1}</span>` +
-        `<h2 class="chapter-name">${t(ch.key)}</h2>` +
-        `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${levels.length * 3}</span></header>` +
-        `<div class="garland"><div class="wire">${benchSvg()}</div><div class="bulbs"></div></div>`;
-      const row = sec.querySelector('.bulbs')!;
-      for (const lvl of levels) {
-        const locked = lvl.id > d.unlocked;
-        const stars = d.stars[lvl.id - 1] ?? 0;
-        const b = document.createElement('button');
-        b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${lvl.id === d.current ? ' current' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
-        b.innerHTML =
-          `<span class="lvl-bulb">${lensSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
-          `<span class="lvl-num mono">${pad2(lvl.id)}</span>` +
-          `<span class="lvl-stars">${[0, 1, 2].map((i) => `<span class="${i < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
-        b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
-        if (locked) b.disabled = true;
-        else b.addEventListener('click', () => this.play(lvl.id));
-        row.appendChild(b);
+      const unlocked = secret ? true : CHAPTERS[ci].from <= d.unlocked;
+      sec.className = `chapter${secret ? ' prism-ch' : ''}${unlocked ? '' : ' dark'}${complete ? ' complete' : ''}${got === n * 3 ? ' perfect' : ''}${rtl ? ' rtl' : ''}`;
+      // Light arriving at this bench, and the delays of the run after a win.
+      const inLit = !prev || done(prev.id);
+      const inColor = colorOf(prev);
+      const fromPrev = !!prev && prev.id === just;
+      const side = rtl ? 'right' : 'left';
+      let path = '';
+      // Into the bench: down the side from the bench above (a mirror turns it), or from the projector.
+      if (prev) path += `<span class="vseg in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--c:${inColor};--delay:1.5s"></span><span class="corner in ${side}"></span>`;
+      else path += `<span class="proj"></span>`;
+      let segs = `<span class="seg edge in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--c:${inColor};--delay:1.85s"></span>`;
+      for (let k = 1; k < n; k++) {
+        const a = levels[k - 1];
+        segs += segment(k - 1, n, colorOf(a), done(a.id) ? (a.id === just ? 'grow' : '') : 'dark', rtl);
       }
-      list.appendChild(sec);
-    });
-    // The Prism, once the lock of the notebook is open.
-    if (d.prismOpen && BONUS.length) {
-      const got = BONUS.reduce((sum, l) => sum + (d.stars[l.id - 1] ?? 0), 0);
-      const sec = document.createElement('section');
-      sec.className = 'chapter prism-ch';
+      const last = levels[n - 1];
+      const outLit = done(last.id);
+      const outGrow = last.id === just;
+      const out = rtl ? 'left' : 'right';
+      const more = bi < benches.length - 1;
+      if (more) {
+        segs += `<span class="seg edge out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--c:${colorOf(last)};--delay:1s"></span>`;
+        path += `<span class="corner out ${out}"></span><span class="vseg out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--c:${colorOf(last)};--delay:1.3s"></span>`;
+      }
       sec.innerHTML =
-        `<header class="chapter-head"><span class="chapter-kicker">✦</span>` +
-        `<h2 class="chapter-name">${t('chap_secret')}</h2>` +
-        `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${BONUS.length * 3}</span></header>` +
-        `<div class="garland"><div class="wire">${benchSvg()}</div><div class="bulbs"></div></div>`;
+        `<header class="chapter-head"><span class="chapter-kicker">${secret ? '✦' : `${t('chapitre')} ${ci + 1}`}</span>` +
+        `<h2 class="chapter-name">${secret ? t('chap_secret') : t(CHAPTERS[ci].key)}</h2>` +
+        `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${n * 3}</span></header>` +
+        `<div class="garland"><div class="wire">${benchSvg()}</div>${segs}<div class="bulbs"></div></div>` +
+        path;
       const row = sec.querySelector('.bulbs')!;
-      BONUS.forEach((lvl, i) => {
+      levels.forEach((lvl, i) => {
         const stars = d.stars[lvl.id - 1] ?? 0;
-        // One after the other, from the first.
-        const locked = i > 0 && !(d.stars[BONUS[i - 1].id - 1] > 0);
+        // Secret levels open one after the other, from the first.
+        const locked = secret ? i > 0 && !done(levels[i - 1].id) : lvl.id > d.unlocked;
+        const reached = secret ? !locked && !stars : lvl.id === d.current;
         const b = document.createElement('button');
-        b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}`;
+        b.className =
+          `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${reached ? ' current' : ''}` +
+          `${lvl.id === just ? ' just' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
         b.innerHTML =
-          `<span class="lvl-bulb">${lensSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
-          `<span class="lvl-num mono">${i + 1}</span>` +
+          `<span class="lvl-bulb">${opticSvg(opticOf(lvl.id), colorOf(lvl))}</span>` +
+          `<span class="lvl-num mono">${secret ? i + 1 : pad2(lvl.id)}</span>` +
           `<span class="lvl-stars">${[0, 1, 2].map((k) => `<span class="${k < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
+        b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
         if (locked) b.disabled = true;
         else b.addEventListener('click', () => this.play(lvl.id));
         row.appendChild(b);
       });
       list.appendChild(sec);
+      prev = last;
+    });
+    // Where each bench's axis sits in its chapter: the light comes down the side to it.
+    for (const sec of list.querySelectorAll<HTMLElement>('.chapter')) {
+      const g = sec.querySelector<HTMLElement>('.garland');
+      if (g) sec.style.setProperty('--ax', `${g.offsetTop + AXIS}px`);
     }
     list.querySelector('.current')?.closest('.chapter')?.scrollIntoView({ block: 'center' });
+    if (just) setTimeout(() => sfx.chime(2), 450);
   }
 
   // ------------------------------------------------------------------ overlays
@@ -710,14 +757,9 @@ export class App {
     const levels = LEVELS.slice(ch.from - 1, ch.to);
     const d = this.save.data;
     const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
+    // This level's iris opens as the strip comes in, then its light runs on to the next element.
     el.innerHTML =
-      `<div class="wc-bulbs">${levels
-        .map((l) => {
-          const on = (d.stars[l.id - 1] ?? 0) > 0;
-          const cls = l.id === json.id ? 'wc-b this' : on ? 'wc-b lit' : 'wc-b';
-          return `<span class="${cls}">${lensSvg(BEAM_CSS[levelColor(l)])}</span>`;
-        })
-        .join('')}</div>` +
+      miniBench(levels, (l) => l.id !== json.id && (d.stars[l.id - 1] ?? 0) > 0, (l) => (l.id === json.id ? ' this' : ''), json.id) +
       `<p class="wc-text">${justDone ? `<b>${t('chapitre_fini')}</b> · ${t('vies_rechargees')}` : `${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span>`}</p>`;
     if (justDone) el.classList.add('done');
   }

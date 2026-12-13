@@ -71,26 +71,6 @@ function inner(svg: string): string {
   return svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 }
 
-/**
- * A lens on its holder, 40 × 48 units, as on an optical bench: biconvex glass, a clamp, a post
- * and a carriage that sits on the rail. Same layers as the bulb: `.b-glow`, `.b-on` (the glass
- * lit in the level's colour) and `.b-fil` (a reflection, visible while unlit).
- */
-const LENS = 'M20 3.5C25 3.5 27.2 10 27.2 18S25 32.5 20 32.5 12.8 26 12.8 18 15 3.5 20 3.5Z';
-export function lensSvg(color: string): string {
-  return (
-    `<svg viewBox="0 0 40 48" aria-hidden="true" style="--c:${color}">` +
-    `<g class="b-glow"><ellipse cx="20" cy="18" rx="15" ry="19" fill="var(--c)" opacity=".1"/><ellipse cx="20" cy="18" rx="9.5" ry="16" fill="var(--c)" opacity=".18"/></g>` +
-    `<rect x="17" y="1.2" width="6" height="3" rx="1" fill="#6c6c74"/><rect x="16.5" y="31.6" width="7" height="3.6" rx="1" fill="#6c6c74"/>` +
-    `<rect x="18.8" y="35" width="2.4" height="8.6" fill="#57575f"/>` +
-    `<rect x="12.5" y="43.2" width="15" height="4.8" rx="1.2" fill="#46464e"/><rect x="12.5" y="43.2" width="15" height="1.3" rx=".6" fill="#7c7c84"/>` +
-    `<path d="${LENS}" fill="var(--bulb-glass)" stroke="var(--bulb-rim)" stroke-width="1.5"/>` +
-    `<path class="b-fil" d="M16.4 11Q15.2 18 16.4 25" fill="none" stroke="var(--bulb-fil)" stroke-width="1.1" stroke-linecap="round"/>` +
-    `<g class="b-on"><path d="${LENS}" fill="var(--c)"/><path d="M16.2 10Q14.8 18 16.2 26" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.6" stroke-linecap="round"/></g>` +
-    `</svg>`
-  );
-}
-
 /** The rail of an optical bench, graduated, in a 600 × 10 box stretched to the row width. */
 export function benchSvg(): string {
   let ticks = '';
