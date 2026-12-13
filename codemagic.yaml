@@ -1,5 +1,5 @@
 # Codemagic CI: builds the Android AAB and the iOS IPA.
-# Setup guide: see "Codemagic" in README.md.
+# Setup guide: see "Codemagic" in README.md. Start with the native-check workflow: it needs nothing below.
 #
 # Names that must exist in the Codemagic UI (Team settings / app settings):
 #   - Android keystore reference      : lumigram_upload_key   (Code signing identities > Android keystores)
@@ -22,6 +22,34 @@ definitions:
         npm run build
 
 workflows:
+  # ------------------------------------------------------------------ Check
+  # Compiles the native code of both platforms without any account, key or signature.
+  # Run it first, by hand ("Start new build"). Nothing is published.
+  native-check:
+    name: Native check (no signing)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      <<: *env
+    scripts:
+      - *web
+      - name: Capacitor sync
+        script: npx cap sync
+      - name: Android debug APK
+        script: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - name: iOS simulator build (unsigned)
+        script: |
+          xcodebuild build \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+    artifacts:
+      - android/app/build/outputs/apk/debug/*.apk
+
   # ------------------------------------------------------------------ Android
   android-release:
     name: Android release (AAB)

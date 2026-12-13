@@ -139,6 +139,8 @@ Mise en place :
 
 Le fichier `codemagic.yaml` décrit deux workflows : `android-release` (AAB vers Google Play, piste interne, en brouillon) et `ios-release` (IPA vers TestFlight). Les deux se lancent quand on pousse un tag `v*` (par exemple `git tag v1.0.0 && git push --tags`), ou à la main depuis Codemagic. Chacun installe Node 24, lance les tests, fait `npm run build` puis `cap sync`. Le numéro de build (`versionCode` Android, `CURRENT_PROJECT_VERSION` iOS) est celui de Codemagic (`BUILD_NUMBER`). Aucun secret n'est dans le dépôt.
 
+**Premier essai :** ajouter le dépôt (étape 1), puis lancer `native-check` à la main. Ce workflow compile Android (APK de debug, installable sur un téléphone) et iOS (simulateur) sans compte, clé ni signature.
+
 Mise en place, une seule fois :
 
 1. Pousser le dépôt sur GitHub, GitLab ou Bitbucket, puis dans Codemagic : *Add application* → choisir le dépôt → *Codemagic YAML*.
