@@ -551,42 +551,70 @@ svg { width: 100%; height: 100%; display: block; }
 
 /* The notebook: paper cards, a sketch, a few lines in italic. */
 .journal { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 20px calc(28px + var(--sab)); display: flex; flex-direction: column; gap: 12px; }
-.j-intro { margin: 0 0 4px; color: var(--text-dim); font-size: 14px; font-style: italic; }
-.page { flex: none; position: relative; padding: 14px 16px 14px 68px; min-height: 76px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
-.page.fresh { border-color: var(--accent); animation: lit-soft .6s ease both; }
-.page.epilogue { border-color: var(--accent); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface))); }
-.page.epilogue p { font-style: italic; }
-.page.locked { opacity: .45; padding-left: 16px; }
-.page-num { position: absolute; top: 10px; right: 12px; font-size: 11px; color: var(--text-dim); }
-.page-sketch { position: absolute; left: 12px; top: 14px; width: 44px; height: 44px; opacity: .9; }
-.page-sketch svg { width: 100%; height: 100%; }
-.page h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
-.page p { margin: 0; font-size: 14px; line-height: 1.45; font-style: italic; color: var(--text-dim); }
+/* ---------- the notebook: a scientist's lab book ---------- */
+.notebook {
+  --paper: #f4eedd; --grid: rgba(64, 104, 150, .13); --ink: #22304a; --ink-dim: rgba(34, 48, 74, .62); --red: rgba(196, 58, 52, .78);
+  flex: none; position: relative; padding: 22px 18px 30px 50px; border-radius: 4px 10px 10px 4px; color: var(--ink);
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px),
+    radial-gradient(120% 80% at 80% 0%, rgba(255, 255, 255, .5), transparent 60%), radial-gradient(90% 60% at 10% 100%, rgba(150, 120, 60, .12), transparent 70%);
+  background-size: 16px 16px, 16px 16px, 100% 100%, 100% 100%;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .25), 0 14px 34px rgba(0, 0, 0, .4);
+  font-family: 'Iowan Old Style', 'Palatino Linotype', Palatino, 'Noto Serif', Georgia, serif;
+}
+/* Dimmer paper at night, so the page does not glare in the dark. */
+:root:not(.day) .notebook { --paper: #d9d1bb; --grid: rgba(54, 88, 130, .15); box-shadow: 0 14px 34px rgba(0, 0, 0, .6); }
+.notebook::before { content: ''; position: absolute; left: 38px; top: 0; bottom: 0; width: 1.5px; background: var(--red); opacity: .55; }
+/* Punched holes down the left edge. */
+.notebook::after { content: ''; position: absolute; left: 11px; top: 14px; bottom: 14px; width: 12px;
+  background: radial-gradient(circle at 6px 8px, var(--bg) 4.2px, rgba(0, 0, 0, .18) 4.8px, transparent 5.6px) 0 0 / 12px 44px repeat-y; }
+.journal { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 14px calc(28px + var(--sab)); display: flex; flex-direction: column; }
+.nb-head { position: relative; padding: 0 64px 14px 0; border-bottom: 1.5px solid var(--ink); }
+.nb-label { font: 700 10.5px/1 Manrope, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
+.nb-title { margin: 6px 0 6px; font-size: 23px; font-weight: 700; line-height: 1.15; }
+.nb-intro { margin: 0; font-size: 14px; font-style: italic; color: var(--ink-dim); }
+.nb-stamp { position: absolute; right: -4px; top: -6px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
+  border: 2px solid var(--red); box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--red); color: var(--red); font: 800 13px Manrope, sans-serif; transform: rotate(-13deg); opacity: .85; }
+.entry { position: relative; padding: 14px 0 16px; border-bottom: 1px dashed rgba(34, 48, 74, .3); }
+.entry::after { content: ''; display: block; clear: both; }
+.entry-meta { display: block; font: 700 10.5px/1 Manrope, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--ink-dim); margin-bottom: 6px; }
+.entry.fresh .entry-meta::after { content: ' ✱'; color: var(--red); }
+.entry h3 { margin: 0 0 5px; font-size: 18px; font-weight: 700; text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+.entry p { margin: 0; font-size: 15.5px; line-height: 1.5; font-style: italic; }
+.fig { float: right; width: 66px; margin: 0 0 6px 12px; padding: 6px 6px 3px; background: rgba(255, 255, 255, .45); border: 1px solid rgba(34, 48, 74, .35); transform: rotate(-2.5deg); box-shadow: 0 1px 2px rgba(0, 0, 0, .12); }
+.fig.tilt { transform: rotate(2deg); }
+.fig svg { width: 100%; height: auto; aspect-ratio: 1; filter: grayscale(1) contrast(1.6) brightness(.55); mix-blend-mode: multiply; }
+.fig figcaption { font-size: 11px; font-style: italic; text-align: center; color: var(--ink-dim); }
+.entry.smudged { opacity: .8; }
+.scrawl { display: block; height: 7px; margin: 10px 0 0; border-radius: 4px; background: var(--ink); opacity: .16; filter: blur(1.6px); }
+.entry.epilogue h3 { text-decoration-color: var(--ink); }
+.nb-sign { display: block; text-align: right; margin-top: 6px; font-style: italic; font-size: 17px; }
+.notebook .btn-primary { background: var(--ink); color: var(--paper); }
 /* The lock of the notebook: seven wheels of letters. */
-.lock { flex: none; margin-top: 6px; padding: 18px 12px; border-radius: 14px; border: 1px dashed var(--line-strong); text-align: center; }
-.lock h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
-.lock .j-hint { margin: 0 0 14px; }
+.lock { position: relative; margin-top: 18px; padding: 16px 10px 18px; border: 1.5px solid var(--ink); border-radius: 6px; text-align: center; background: rgba(255, 255, 255, .28); }
+.lock .entry-meta { text-align: left; }
+.lock h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
+.lock .j-hint { margin: 0 0 14px; font-size: 14.5px; font-style: italic; color: var(--ink-dim); }
 .wheels { display: flex; justify-content: center; gap: 6px; }
-.wheel { display: flex; flex-direction: column; align-items: center; width: 38px; border-radius: 10px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); overflow: hidden; }
-.wheel button { width: 100%; height: 30px; border: 0; background: none; color: var(--text-dim); position: relative; }
+.wheel { display: flex; flex-direction: column; align-items: center; width: 36px; border-radius: 6px; background: linear-gradient(#3a352b, #1f1c17 45%, #3a352b); border: 1px solid #12100c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 3px rgba(0, 0, 0, .25); overflow: hidden; }
+.wheel button { width: 100%; height: 30px; border: 0; background: none; color: rgba(240, 228, 200, .55); position: relative; }
 .wheel button::before { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 0 0 2px; transform: translate(-50%, -25%) rotate(45deg); }
 .wheel .wh-dn::before { transform: translate(-50%, -75%) rotate(225deg); }
-.wheel button:active { color: var(--text); }
+.wheel button:active { color: #f3e7c9; }
 .wheel button:disabled { visibility: hidden; }
-.wh-ch { display: block; height: 34px; line-height: 34px; font-size: 22px; font-weight: 800; color: var(--text); }
+.wh-ch { display: block; height: 34px; line-height: 34px; font-size: 22px; font-weight: 800; color: #f3e7c9; }
 .wh-ch.roll-up { animation: roll-up .16s ease-out; }
 .wh-ch.roll-dn { animation: roll-dn .16s ease-out; }
 @keyframes roll-up { from { transform: translateY(40%); opacity: .2; } }
 @keyframes roll-dn { from { transform: translateY(-40%); opacity: .2; } }
-.lock.opening .wheel, .lock.open .wheel { border-color: var(--accent); }
+.lock.opening .wheel, .lock.open .wheel { border-color: #b8892a; }
 .lock.opening .wh-ch, .lock.open .wh-ch { color: var(--accent); text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
 .lock.opening .wheel { animation: lit-soft .5s ease both; }
 .lock.opening .wheel:nth-child(2) { animation-delay: .12s; } .lock.opening .wheel:nth-child(3) { animation-delay: .24s; }
 .lock.opening .wheel:nth-child(4) { animation-delay: .36s; } .lock.opening .wheel:nth-child(5) { animation-delay: .48s; }
 .lock.opening .wheel:nth-child(6) { animation-delay: .6s; } .lock.opening .wheel:nth-child(7) { animation-delay: .72s; }
-.lock.open { border-style: solid; border-color: var(--accent); }
+.lock.open { border-color: #b8892a; }
 .lock .btn { margin-top: 16px; }
-.j-done { float: right; margin-left: 10px; font-weight: 700; color: var(--text-dim); font-style: normal; }
 /* Levels whose light draws a letter keep a faint glint once played. */
 .lvl.glint .lvl-bulb { position: relative; }
 .lvl.glint .lvl-bulb::after { content: ''; position: absolute; right: 4px; top: 3px; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 5px 1px color-mix(in srgb, var(--accent) 70%, transparent); opacity: .85; }

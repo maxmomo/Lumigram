@@ -208,7 +208,7 @@
   "ciel_inconnu": "A constellation still dark",
   "carnet": "Notebook",
   "carnet_titre": "The inventor's notebook",
-  "carnet_intro": "Found in the workshop. Pages clear up as the chapters go by.",
+  "carnet_intro": "Found in the workshop. The pages become legible chapter by chapter.",
   "page_fermee": "This page cannot be read yet.",
   "nouvelle_page": "A page of the notebook has cleared",
   "prisme_titre": "The Prism",
@@ -221,5 +221,7 @@
   "serrure_titre": "The lock",
   "serrure_texte": "Seven wheels. What the light wrote.",
   "serrure_ouverte": "The lock gave way. The secret workshop is open.",
-  "completion": "{n} %"
+  "completion": "{n} %",
+  "carnet_label": "Laboratory notebook",
+  "carnet_exp": "Exp. no."
 }

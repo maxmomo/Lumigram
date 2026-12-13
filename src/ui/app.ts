@@ -402,15 +402,25 @@ export class App {
     const d = this.save.data;
     const pages = pagesUnlocked(d.stars);
     const sketchColor: Record<string, number> = { filter: 1, dichroic: 4, source: 7 };
-    let html = `<p class="j-intro">${t('carnet_intro')}<span class="j-done mono">${t('completion', { n: completion(d.stars) })}</span></p>`;
+    const num = (n: number) => String(n).padStart(2, '0');
+    // A lab notebook: graph paper, a red margin, entries numbered like experiments, ink sketches.
+    let html =
+      `<header class="nb-head"><span class="nb-label">${t('carnet_label')}</span>` +
+      `<h3 class="nb-title">${t('carnet_titre')}</h3><p class="nb-intro">${t('carnet_intro')}</p>` +
+      `<span class="nb-stamp mono" aria-label="${t('completion', { n: completion(d.stars) })}">${t('completion', { n: completion(d.stars) })}</span></header>`;
     PAGES.forEach((p, i) => {
+      const meta = `<span class="entry-meta">${t('carnet_exp')} ${num(i + 1)}</span>`;
       if (i < pages) {
         html +=
-          `<article class="page${i >= d.pagesRead ? ' fresh' : ''}"><span class="page-num mono">${i + 1}</span>` +
-          `<div class="page-sketch">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}</div>` +
+          `<article class="entry${i >= d.pagesRead ? ' fresh' : ''}">${meta}` +
+          `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure>` +
           `<h3>${t(`page_${i + 1}_t` as Key)}</h3><p>${t(`page_${i + 1}` as Key)}</p></article>`;
       } else {
-        html += `<article class="page locked"><span class="page-num mono">${i + 1}</span><h3>· · ·</h3><p>${t('page_fermee')}</p></article>`;
+        // Not deciphered yet: smudged lines of ink.
+        html +=
+          `<article class="entry smudged" aria-label="${t('page_fermee')}">${meta}` +
+          `<span class="scrawl" style="width:46%"></span><span class="scrawl" style="width:88%"></span>` +
+          `<span class="scrawl" style="width:${64 + ((i * 13) % 24)}%"></span></article>`;
       }
     });
     const ended = BONUS.length > 0 && (d.stars[BONUS[BONUS.length - 1].id - 1] ?? 0) > 0;
@@ -418,7 +428,7 @@ export class App {
     if (allLit(d.stars)) {
       const word = d.prismOpen ? CODE : this.lockWord;
       html +=
-        `<section class="lock${d.prismOpen ? ' open' : ''}"><h3>${t('serrure_titre')}</h3>` +
+        `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="entry-meta">${t('carnet_exp')} ${num(PAGES.length + 1)}</span><h3>${t('serrure_titre')}</h3>` +
         `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
         `<div class="wheels">${[...word]
           .map(
@@ -434,10 +444,10 @@ export class App {
     // The last page, written once the Prism is lit to the end.
     if (ended)
       html +=
-        `<article class="page epilogue"><span class="page-num mono">✦</span>` +
-        `<div class="page-sketch">${elementSvg('rainbow', 0, 0)}</div>` +
-        `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p></article>`;
-    $('journal').innerHTML = html;
+        `<article class="entry epilogue"><span class="entry-meta">✦</span>` +
+        `<figure class="fig">${elementSvg('rainbow', 0, 0)}<figcaption>fig. ✦</figcaption></figure>` +
+        `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p><span class="nb-sign">— A.</span></article>`;
+    $('journal').innerHTML = `<div class="notebook">${html}</div>`;
     $('journal').querySelector('#j-prism')?.addEventListener('click', () => this.openSecret());
     $('journal')
       .querySelectorAll<HTMLButtonElement>('.wheel button')

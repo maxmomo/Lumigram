@@ -208,7 +208,7 @@
   "ciel_inconnu": "Une constellation encore éteinte",
   "carnet": "Carnet",
   "carnet_titre": "Le carnet de l'inventeur",
-  "carnet_intro": "Retrouvé dans l'atelier. Les pages se dévoilent au fil des chapitres.",
+  "carnet_intro": "Retrouvé dans l'atelier. Les pages se déchiffrent au fil des chapitres.",
   "page_fermee": "Page encore illisible.",
   "nouvelle_page": "Une page du carnet s'est éclaircie",
   "prisme_titre": "Le Prisme",
@@ -221,5 +221,7 @@
   "serrure_titre": "La serrure",
   "serrure_texte": "Sept molettes. Ce que la lumière a écrit.",
   "serrure_ouverte": "La serrure a cédé. L'atelier secret est ouvert.",
-  "completion": "{n} %"
+  "completion": "{n} %",
+  "carnet_label": "Carnet de laboratoire",
+  "carnet_exp": "Exp. n°"
 }
