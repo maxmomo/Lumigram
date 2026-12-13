@@ -5,7 +5,7 @@
 import { LEVELS } from '../levels';
 import type { LevelJSON } from '../engine/level';
 import { Phase, type GameState } from '../engine/game';
-import { LEVEL_REWARD } from '../engine/coins';
+import { HINT_COST, LEVEL_REWARD } from '../engine/coins';
 import { settle, loseLife, addLife, msToNext, formatCountdown, fullLives, MAX_LIVES, REGEN_MS } from '../engine/lives';
 import type { BoardRenderer } from '../render/board';
 import type { SaveStore } from '../services/save';
@@ -29,7 +29,7 @@ type Egg = (typeof EGGS)[number];
 const THEME_CYCLE: ThemePref[] = ['night', 'day', 'auto'];
 
 type ScreenName = 'home' | 'map' | 'game';
-type OverlayName = 'pause' | 'settings' | 'win' | 'lives' | 'ad' | 'intro';
+type OverlayName = 'pause' | 'settings' | 'win' | 'lives' | 'ad' | 'intro' | 'stars';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const pad2 = (n: number) => String(n).padStart(2, '0');
@@ -375,6 +375,12 @@ export class App {
     this.open('pause');
   }
 
+  /** How stars and coins work. */
+  private openStars(): void {
+    $('rules-coins').textContent = t('regle_jetons', { gain: LEVEL_REWARD, cout: HINT_COST });
+    this.open('stars');
+  }
+
   private openSettings(): void {
     $('pause-title').textContent = t('reglages');
     $('pause-actions').hidden = true;
@@ -410,6 +416,14 @@ export class App {
     $('w-next').hidden = json.id >= LEVELS.length;
     $('win-title').textContent = json.id === 42 ? t('egg_42') : t('reussi');
     const w = this.lastWin;
+    // What cost the third star.
+    const why = [
+      s.attempts > 1 ? t('raison_essai', { n: s.attempts }) : '',
+      s.hintsUsed > 0 ? t('raison_indice') : '',
+      s.previewUsed ? t('raison_apercu') : '',
+    ].filter(Boolean);
+    $('win-why').hidden = stars >= 3 || !why.length;
+    $('win-why').textContent = t('raison', { r: why.join(', ') });
     $('win-coins').textContent = `+${w.coins}`;
     $('win-coins-box').hidden = w.coins === 0;
     const streakEl = $('win-streak');
@@ -561,6 +575,8 @@ export class App {
     $('home-leaderboard').addEventListener('click', () => void this.openGames('leaderboard'));
     $('map-back').addEventListener('click', () => this.show('home'));
     $('btn-pause').addEventListener('click', () => this.openPause());
+    for (const id of ['hud-coins-btn', 'win-why', 's-help']) $(id).addEventListener('click', () => this.openStars());
+    $('stars-ok').addEventListener('click', () => this.close('stars'));
     $('btn-menu').addEventListener('click', () => {
       if (!this.overlays.length) this.show('home');
     });
@@ -687,7 +703,7 @@ export class App {
       $('intro-ok').click();
       return true;
     }
-    if (top === 'pause' || top === 'settings') {
+    if (top === 'pause' || top === 'settings' || top === 'stars') {
       this.close(top);
       return true;
     }

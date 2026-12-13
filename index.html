@@ -67,7 +67,7 @@
         </header>
         <div class="hud-row">
           <div class="hearts" id="hud-hearts" data-i18n-aria="vies"></div>
-          <span class="coins mono"><span class="coin"></span><span id="hud-coins">0</span></span>
+          <button class="coins mono" id="hud-coins-btn" data-i18n-aria="aide_titre"><span class="coin"></span><span id="hud-coins">0</span></button>
         </div>
         <div class="objective"><p data-i18n="objectif"></p></div>
         <div id="board-slot">
@@ -118,6 +118,7 @@
             <button class="btn btn-ghost" id="p-restart"><span data-icon="replay"></span><span data-i18n="recommencer"></span></button>
           </div>
           <div class="settings">
+            <button class="setting" id="s-help"><span data-icon="star"></span><span data-i18n="aide_titre"></span><span class="setting-val" data-icon="arrowRight"></span></button>
             <button class="setting" id="s-sound"><span data-icon="sound"></span><span data-i18n="son"></span><span class="setting-val" id="s-sound-v"></span></button>
             <button class="setting" id="s-haptics"><span data-icon="vibrate"></span><span data-i18n="vibrations"></span><span class="setting-val" id="s-haptics-v"></span></button>
             <button class="setting" id="s-lang"><span data-icon="globe"></span><span data-i18n="langue"></span><span class="setting-val" id="s-lang-v"></span></button>
@@ -141,6 +142,7 @@
           <span class="star" data-icon="star"></span><span class="star star-big" data-icon="star"></span><span class="star" data-icon="star"></span>
         </div>
         <h2 class="win-title" id="win-title" data-i18n="reussi"></h2>
+        <button class="win-why" id="win-why" hidden></button>
         <p class="win-streak" id="win-streak" hidden></p>
         <div class="win-chapter" id="win-chapter"></div>
         <div class="stat-cards">
@@ -178,6 +180,21 @@
           <button class="btn btn-ad btn-big" id="l-ad"><span data-icon="ad"></span><span data-i18n="pub_vie"></span></button>
           <p class="lives-note" id="l-note" role="status" data-i18n="pub_indispo" hidden></p>
           <button class="btn btn-text" id="l-later"><span data-i18n="plus_tard"></span></button>
+        </div>
+      </section>
+
+      <!-- STARS & COINS -->
+      <section id="ov-stars" class="overlay" hidden>
+        <div class="sheet">
+          <h2 class="sheet-title" data-i18n="aide_titre"></h2>
+          <ul class="rules">
+            <li><b>★★★</b><span data-i18n="regle_3"></span></li>
+            <li><b>★★</b><span data-i18n="regle_2"></span></li>
+            <li><b>★</b><span data-i18n="regle_1"></span></li>
+          </ul>
+          <p class="rules-text" data-i18n="regle_rejouer"></p>
+          <p class="rules-text" id="rules-coins"></p>
+          <button class="btn btn-primary" id="stars-ok"><span data-i18n="compris"></span></button>
         </div>
       </section>
 

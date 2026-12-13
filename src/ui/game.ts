@@ -340,7 +340,8 @@ export class GameController {
       return;
     }
     if (this.hintLeft > 0) this.hintLeft--;
-    else if (!this.hooks.spend(HINT_COST) && !(await this.rewardedAd())) return;
+    else if (this.hooks.spend(HINT_COST)) this.showToast('jetons_depenses', null, true, { n: HINT_COST });
+    else if (!(await this.rewardedAd())) return;
     if (this.state !== s) return;
     const cell = applyHint(s);
     if (cell < 0) return;
@@ -480,7 +481,8 @@ export class GameController {
     // Badge: what the next hint costs (free, coins, or an ad).
     const free = this.hintLeft > 0;
     const paid = !free && coins >= HINT_COST;
-    this.el.hintN.textContent = free ? String(this.hintLeft) : paid ? String(HINT_COST) : t('pub');
+    if (paid) this.el.hintN.innerHTML = `<span class="coin"></span>${HINT_COST}`;
+    else this.el.hintN.textContent = free ? t('offert') : t('pub');
     this.el.hintN.classList.toggle('badge-coin', paid);
     this.el.hintN.classList.toggle('badge-ad', !free && !paid);
     this.el.hint.classList.toggle('disabled', !planning);
@@ -489,12 +491,12 @@ export class GameController {
     this.refreshTray();
   }
 
-  private showToast(title: Key, detail: Key | null, info: boolean): void {
+  private showToast(title: Key, detail: Key | null, info: boolean, params?: Record<string, number>): void {
     const el = this.el.toast;
     el.className = info ? 'toast info' : 'toast';
     el.replaceChildren();
     const b = document.createElement('b');
-    b.textContent = t(title);
+    b.textContent = t(title, params);
     el.appendChild(b);
     if (detail) {
       const sp = document.createElement('span');
@@ -623,9 +625,11 @@ export class GameController {
     const lift = this.lift();
     const it = this.state!.level.items[item];
     const icon = h.querySelector<HTMLElement>('.hand-piece')!;
-    if (icon.dataset.item !== String(item)) {
+    // Keyed on what the piece is, not on its tray slot: the slot holds another piece on the next level.
+    const key = `${it.kind}:${it.color}`;
+    if (icon.dataset.piece !== key) {
       icon.innerHTML = pieceSvg(it.kind, it.color);
-      icon.dataset.item = String(item);
+      icon.dataset.piece = key;
     }
     h.hidden = false;
     h.style.transform = '';

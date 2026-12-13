@@ -222,7 +222,11 @@ svg { width: 100%; height: 100%; display: block; }
 .hud-row { position: relative; }
 .coins { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 800; }
 .coin { width: 11px; height: 11px; border-radius: 50%; background: var(--accent); box-shadow: inset 0 0 0 2px rgba(0, 0, 0, .25); }
-.badge-coin { background: var(--accent); }
+.win-why { margin: 6px 24px 0; font-size: 13px; line-height: 1.4; color: var(--text-dim); text-decoration: underline; text-underline-offset: 3px; flex: none; }
+.rules { list-style: none; margin: 0; padding: 0; text-align: left; }
+.rules li { display: grid; grid-template-columns: 56px 1fr; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.rules b { color: var(--accent); letter-spacing: 1px; }
+.rules-text { font-size: 13px; line-height: 1.5; color: var(--text-dim); margin: 12px 0; text-align: left; }
 .hud-level { display: flex; align-items: baseline; gap: 6px; line-height: 1; }
 .hud-label { font-size: 13px; color: var(--text-dim); font-weight: 600; }
 .hud-num { font-size: 26px; font-weight: 800; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -293,6 +297,8 @@ svg { width: 100%; height: 100%; display: block; }
   font-variant-numeric: tabular-nums;
 }
 .badge-ad { background: var(--accent); border-radius: 6px; }
+.badge-coin { background: var(--accent); display: inline-flex; align-items: center; gap: 3px; }
+.badge-coin .coin { width: 8px; height: 8px; background: var(--ink-text); box-shadow: none; }
 .booster.disabled { opacity: .3; }
 
 .hand {
@@ -444,19 +450,7 @@ svg { width: 100%; height: 100%; display: block; }
   .scene *, .logo, #home-hearts, .lvl-bulb { animation: none !important; }
 }
 
-/* ---------- juice: light that sweeps, things that answer the finger ---------- */
-/* A ready Launch button breathes, and a glint runs across it now and then. */
-.btn-launch, .home-actions .btn-primary { overflow: hidden; }
-.btn-launch.ready { animation: breathe 1.8s ease-in-out infinite; }
-@keyframes breathe { 50% { transform: scale(1.025); } }
-.btn-launch.ready::after, .home-actions .btn-primary::after {
-  content: ''; position: absolute; inset: -20% auto -20% 0; width: 38%; pointer-events: none;
-  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .55), transparent);
-  transform: translateX(-160%) skewX(-18deg); animation: glint 3.6s ease-in-out 1.2s infinite;
-}
-.day .btn-launch.ready::after, .day .home-actions .btn-primary::after { background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .28), transparent); }
-.home-actions .btn-primary { position: relative; }
-@keyframes glint { 0% { transform: translateX(-160%) skewX(-18deg); } 35%, 100% { transform: translateX(380%) skewX(-18deg); } }
+/* ---------- juice: things that answer the finger ---------- */
 .piece:not(.empty):active svg { transform: scale(1.12) rotate(-6deg); }
 .piece svg { transition: transform .15s cubic-bezier(.3,1.6,.5,1); }
 
@@ -517,7 +511,7 @@ svg { width: 100%; height: 100%; display: block; }
 .map-list.party .lvl .b-fil { opacity: 0; }
 .map-list.party .lvl-bulb { animation: disco-hue 1.6s linear infinite, swing .8s ease 2; }
 @media (prefers-reduced-motion: reduce) {
-  .btn-launch.ready, .btn-launch.ready::after, .home-actions .btn-primary::after, .star.on, .win-bulb.on, .chapter.perfect .lvl-bulb { animation: none !important; }
+  .star.on, .win-bulb.on, .chapter.perfect .lvl-bulb { animation: none !important; }
 }
 
 /* Home: the chapter in progress; the next bulb to light sways. */

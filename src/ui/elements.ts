@@ -26,32 +26,18 @@ const BEAM_CSS = ['', 'var(--beam-r)', 'var(--beam-g)', 'var(--beam-y)', 'var(--
 /** Element bodies: dark on the night page, light on the day page (as on the board). */
 const DARK = 'var(--el-ink)';
 /** Recipe dots: slot of each primary (R top, G bottom-right, B bottom-left). */
-export const PIP_ANGLE = [-Math.PI / 2, Math.PI / 6, (5 * Math.PI) / 6];
-export const PIP_R = 4.8;
-export const PIP_SIZE = 2.5;
+/** Radius of the colour dot inside bulbs and rings. */
+export const DOT_R = 3.6;
 /** Receiver bulb: glass radius and centre offset (the screw base sits below). */
 export const BULB_R = 11.5;
 export const BULB_DY = -2.5;
 
-const f = (n: number) => n.toFixed(2);
 const wrap = (body: string) => `<svg viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`;
 
 /** Recipe dots: the primaries a colour is made of. */
-function pipsSvg(mask: number, cx: number, cy: number, solid: boolean): string {
-  let out = '';
-  for (let p = 0; p < 3; p++) {
-    const x = cx + Math.cos(PIP_ANGLE[p]) * PIP_R;
-    const y = cy + Math.sin(PIP_ANGLE[p]) * PIP_R;
-    const col = BEAM_CSS[1 << p];
-    if ((mask >> p) & 1) {
-      out += solid
-        ? `<circle cx="${f(x)}" cy="${f(y)}" r="${PIP_SIZE}" fill="${col}"/>`
-        : `<circle cx="${f(x)}" cy="${f(y)}" r="${PIP_SIZE}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="1.2"/>`;
-    } else if (!solid) {
-      out += `<circle cx="${f(x)}" cy="${f(y)}" r="1" fill="#fff" fill-opacity=".18"/>`;
-    }
-  }
-  return out;
+function dotSvg(mask: number, cx: number, cy: number): string {
+  const col = BEAM_CSS[mask];
+  return `<circle cx="${cx}" cy="${cy}" r="${DOT_R}" fill="${col}" fill-opacity=".35" stroke="${col}" stroke-width="1.2"/>`;
 }
 
 /** Icon of an element. `color` is a mask; `dir` the emitter direction (0-3) or mirror turn. */
@@ -76,14 +62,14 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
         `<circle cx="20" cy="17.5" r="${BULB_R}" fill="${DARK}"/>` +
         `<circle cx="20" cy="17.5" r="${BULB_R}" fill="${col}" fill-opacity=".12" stroke="${col}" stroke-width="2.2"/>` +
         `<path d="M11.98 15.44A8.28 8.28 0 0 1 17.94 9.48" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1.6" stroke-linecap="round"/>` +
-        pipsSvg(color, 20, 17.5, false),
+        dotSvg(color, 20, 17.5),
       );
     case 'crystal':
       return wrap(
         `<circle cx="20" cy="20" r="11.5" fill="${col}" fill-opacity=".08"/>` +
         `<circle cx="20" cy="20" r="15" fill="none" stroke="${col}" stroke-width="4"/>` +
         `<circle cx="20" cy="20" r="15" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="1"/>` +
-        pipsSvg(color, 20, 20, false),
+        dotSvg(color, 20, 20),
       );
     case 'wall':
       return wrap(
@@ -115,8 +101,7 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
       return wrap(
         `<rect x="7.5" y="7.5" width="25" height="25" rx="4" fill="var(--el-filter)" stroke="var(--el-filter-line)" stroke-width="1.2"/>` +
         `<rect x="11" y="11" width="18" height="18" rx="2" fill="${col}" fill-opacity=".55" stroke="${col}" stroke-width="1.4"/>` +
-        `<path d="M14 21 21 14" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>` +
-        (popcount(color) > 1 ? pipsSvg(color, 20, 20, true) : ''),
+        `<path d="M14 21 21 14" stroke="#fff" stroke-opacity=".5" stroke-width="1.6" stroke-linecap="round"/>`,
       );
     case 'dichroic':
       return wrap(
