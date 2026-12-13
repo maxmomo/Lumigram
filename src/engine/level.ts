@@ -10,9 +10,11 @@ export type DirName = 'N' | 'E' | 'S' | 'W';
 export type ColorName = 'R' | 'G' | 'B' | 'Y' | 'M' | 'C' | 'W';
 /**
  * mirror: double-sided. mirror1: single-sided (the back blocks light). dichroic: a mirror for its
- * colour only (reflects the primaries of its colour, lets the others through).
+ * colour only (reflects the primaries of its colour, lets the others through). prism: the
+ * splitter (a diamond of mirrors: one beam in, two out to the sides). rainbow: the true prism
+ * (spreads light: red turns left, green goes on, blue turns right).
  */
-export type PieceKind = 'mirror' | 'mirror1' | 'prism' | 'filter' | 'dichroic';
+export type PieceKind = 'mirror' | 'mirror1' | 'prism' | 'filter' | 'dichroic' | 'rainbow';
 /** Mirror orientation: '/' or '\'. */
 export type Orient = '/' | '\\';
 
@@ -74,6 +76,8 @@ export enum Cell {
   Relay = 12,
   /** Bulb that must stay dark (absorbs). */
   Dark = 13,
+  /** True prism: red turns left, green goes straight, blue turns right. */
+  Rainbow = 14,
 }
 
 export const N = 0;
@@ -112,13 +116,13 @@ export const MIRROR1: readonly (readonly number[])[] = [0, 1, 2, 3].map((r) => {
 export const orientIndex = (o: Orient | undefined): number => (o === '\\' ? 1 : 0);
 export const orientName = (i: number): Orient => (i === 1 ? '\\' : '/');
 export const kindCell = (k: PieceKind): Cell =>
-  k === 'mirror' ? Cell.Mirror : k === 'mirror1' ? Cell.Mirror1 : k === 'prism' ? Cell.Prism : k === 'dichroic' ? Cell.Dichroic : Cell.Filter;
+  k === 'mirror' ? Cell.Mirror : k === 'mirror1' ? Cell.Mirror1 : k === 'prism' ? Cell.Prism : k === 'dichroic' ? Cell.Dichroic : k === 'rainbow' ? Cell.Rainbow : Cell.Filter;
 export const cellKind = (t: number): PieceKind =>
-  t === Cell.Mirror ? 'mirror' : t === Cell.Mirror1 ? 'mirror1' : t === Cell.Prism ? 'prism' : t === Cell.Dichroic ? 'dichroic' : 'filter';
+  t === Cell.Mirror ? 'mirror' : t === Cell.Mirror1 ? 'mirror1' : t === Cell.Prism ? 'prism' : t === Cell.Dichroic ? 'dichroic' : t === Cell.Rainbow ? 'rainbow' : 'filter';
 /** Number of orientations of a piece cell type (1 = it does not turn). */
 export const orientCount = (t: number): number => (t === Cell.Mirror || t === Cell.Dichroic ? 2 : t === Cell.Mirror1 ? 4 : 1);
 export const isPieceCell = (t: number): boolean =>
-  t === Cell.Mirror || t === Cell.Mirror1 || t === Cell.Prism || t === Cell.Filter || t === Cell.Dichroic;
+  t === Cell.Mirror || t === Cell.Mirror1 || t === Cell.Prism || t === Cell.Filter || t === Cell.Dichroic || t === Cell.Rainbow;
 /** Pieces that carry a colour (filter, dichroic mirror). */
 export const hasColor = (k: PieceKind): boolean => k === 'filter' || k === 'dichroic';
 /** Orientation of a piece as stored in Level.param (0 for pieces that do not turn). */

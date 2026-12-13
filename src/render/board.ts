@@ -135,6 +135,10 @@ export class BoardRenderer {
   private readonly pieceLayer = new Container();
   private readonly fxLayer = new Container();
   private readonly dragLayer = new Container();
+  /** Over everything: the veil and the dots of a letter drawn by the light. */
+  private readonly glyphLayer = new Container();
+  private readonly glyphVeil = new Graphics();
+  private glyphPitch = 1;
   private readonly particles: Particles;
   private readonly cellMark: Graphics = new Graphics();
   private readonly hintRing: Sprite;
@@ -144,6 +148,10 @@ export class BoardRenderer {
   private moteAcc = 0;
   /** Cell of the last piece set down: its view bounces once assigned. */
   private popCell = -1;
+  /** A letter drawn by the light (the hidden message): its dots, when each appears. */
+  private glyphDots: Sprite[] = [];
+  private glyphAt: number[] = [];
+  private glyphT = -1;
   /** Easter egg: every beam slowly cycles through the rainbow. */
   disco = false;
 
@@ -208,8 +216,10 @@ export class BoardRenderer {
     this.applyBlend();
     this.stage.addChild(
       this.bg, this.staticLayer, this.cellMark, this.ghostLayer, this.glowLayer, this.lineLayer, this.coreLayer,
-      this.socketLayer, this.pieceLayer, this.fxLayer, this.particles.view, this.dragLayer,
+      this.socketLayer, this.pieceLayer, this.fxLayer, this.particles.view, this.dragLayer, this.glyphLayer,
     );
+    this.glyphVeil.alpha = 0;
+    this.glyphLayer.addChild(this.glyphVeil);
   }
 
   /** Glows add up on a dark page; on a light page they are laid over normally. */
@@ -337,6 +347,9 @@ export class BoardRenderer {
       r.t = r.dur = 1;
       r.s.alpha = 0;
     }
+    this.glyphT = -1;
+    this.glyphVeil.alpha = 0;
+    for (const d of this.glyphDots) d.alpha = 0;
     for (const s of [...this.targets, ...this.crystals, ...this.darks, ...this.relaySensors, ...this.relayLenses]) {
       s.fault.alpha = 0;
       s.pop = 0;
@@ -680,6 +693,16 @@ export class BoardRenderer {
       g.moveTo(px(16.1), py(18.4)).lineTo(px(14), py(20.5)).lineTo(px(16.1), py(22.6));
       g.moveTo(px(23.9), py(18.4)).lineTo(px(26), py(20.5)).lineTo(px(23.9), py(22.6));
       g.stroke({ width: 1.7 * k, color: theme.glassMark, alpha: 0.9, cap: 'round', join: 'round' });
+    } else if (type === Cell.Rainbow) {
+      // The true prism: a triangle of glass, and the fan of colours it spreads.
+      const px = (u: number) => x + (u - 20) * k;
+      const py = (v: number) => y + (v - 20) * k;
+      g.poly([px(20), py(7), px(32), py(29), px(8), py(29)])
+        .fill({ color: theme.glass, alpha: theme.additive ? 0.22 : 0.38 })
+        .stroke({ width: 2.2 * k, color: theme.glassEdge, alpha: 1, join: 'round' });
+      g.moveTo(px(18.3), py(11.5)).lineTo(px(12.3), py(22.5)).stroke({ width: 1.3 * k, color: 0xffffff, alpha: theme.additive ? 0.5 : 0.9, cap: 'round' });
+      const fan: [number, number, number, number, number][] = [[1, 17, 22, 25, 19], [2, 20, 24, 27.5, 24], [4, 23, 26, 25, 29]];
+      for (const [m, x0, y0, x1, y1] of fan) g.moveTo(px(x0), py(y0)).lineTo(px(x1), py(y1)).stroke({ width: 1.7 * k, color: theme.beam[m], alpha: 1, cap: 'round' });
     } else if (type === Cell.Filter) {
       const col = theme.beam[param];
       // A pane of coloured glass in a frame.
@@ -751,6 +774,47 @@ export class BoardRenderer {
     r.size = size;
     r.color = color;
     r.s.alpha = 0;
+  }
+
+  /**
+   * The hidden message: after the win, the light draws a 5 x 7 pixel letter over the board,
+   * dot by dot, holds it, and lets it fade. `rows` = the glyph ('#' = lit).
+   */
+  showGlyph(rows: string[], delay = 0.9): void {
+    const L = this.level;
+    if (!L) return;
+    const pitch = this.cell * 0.72;
+    const x0 = this.ox + (L.cols * this.cell) / 2 - 2 * pitch;
+    const y0 = this.oy + (L.rows * this.cell) / 2 - 3 * pitch;
+    let n = 0;
+    rows.forEach((row, y) =>
+      [...row].forEach((ch, x) => {
+        if (ch !== '#') return;
+        let d = this.glyphDots[n];
+        if (!d) {
+          // A pixel of light: a soft dot with its glow.
+          d = new Sprite(this.tex.dot);
+          d.anchor.set(0.5);
+          const core = new Graphics();
+          d.addChild(core);
+          this.glyphLayer.addChild(d);
+          this.glyphDots.push(d);
+        }
+        d.blendMode = theme.additive ? 'add' : 'normal';
+        d.position.set(x0 + x * pitch, y0 + y * pitch);
+        d.tint = theme.accent;
+        (d.children[0] as Graphics).clear().circle(0, 0, 9).fill(theme.additive ? 0xfff3c4 : theme.accent);
+        d.alpha = 0;
+        this.glyphPitch = pitch;
+        this.glyphAt[n] = delay + n * 0.045;
+        n++;
+      }),
+    );
+    for (let i = n; i < this.glyphDots.length; i++) this.glyphDots[i].alpha = 0;
+    this.glyphAt.length = n;
+    this.glyphT = 0;
+    // The board darkens a little so the letter reads over the beams.
+    this.glyphVeil.clear().roundRect(this.ox, this.oy, L.cols * this.cell, L.rows * this.cell, this.cell * 0.2).fill({ color: theme.bg, alpha: 1 });
   }
 
   /** A piece was set down on `cell`: it bounces in place, a ring spreads under it. */
@@ -1066,6 +1130,29 @@ export class BoardRenderer {
       this.flash.alpha = 1 - this.flashT;
       this.flash.width = this.flash.height = this.cell * (0.6 + 2.6 * this.flashT);
     } else if (this.flash.alpha !== 0) this.flash.alpha = 0;
+
+    // ---- the letter drawn by the light
+    if (this.glyphT >= 0) {
+      this.glyphT += dt;
+      const start = this.glyphAt.length ? this.glyphAt[0] : 0;
+      const end = this.glyphAt.length ? this.glyphAt[this.glyphAt.length - 1] + 1.6 : 0;
+      const fade = Math.max(0, Math.min(1, (end + 0.8 - this.glyphT) / 0.8));
+      this.glyphVeil.alpha = Math.min(1, Math.max(0, (this.glyphT - start + 0.4) / 0.5)) * fade * 0.72;
+      for (let i = 0; i < this.glyphAt.length; i++) {
+        const d = this.glyphDots[i];
+        const t = this.glyphT - this.glyphAt[i];
+        d.alpha = t < 0 ? 0 : Math.min(1, t / 0.15) * fade * (0.88 + 0.12 * Math.sin(this.time * 6 + i));
+        // Halo around a crisp round core: each dot is one pixel of the letter.
+        const s = (this.glyphPitch * (1.25 + 0.6 * Math.max(0, 1 - t / 0.25))) / this.tex.dot.width;
+        d.scale.set(s);
+        const core = d.children[0];
+        core.scale.set((this.glyphPitch * 0.3) / 9 / s);
+      }
+      if (this.glyphT > end + 0.8) {
+        this.glyphT = -1;
+        this.glyphVeil.alpha = 0;
+      }
+    }
 
     // ---- ripples
     for (const r of this.ripples) {

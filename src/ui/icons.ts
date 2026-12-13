@@ -15,6 +15,10 @@ export const ICONS = {
   map: svg('<rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><rect x="14" y="14" width="6" height="6" rx="1"/>'),
   replay: svg('<path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3"/><path d="M4.5 4.5v4h4"/>'),
   arrowRight: svg('<path d="M5 12h14M13 6l6 6-6 6"/>'),
+  /** An open notebook. */
+  book: svg('<path d="M12 6.5c-2-1.6-4.8-2-8-1.5v13c3.2-.5 6 0 8 1.5 2-1.5 4.8-2 8-1.5V5c-3.2-.5-6-.1-8 1.5z"/><path d="M12 6.5V19.5"/>'),
+  /** A crescent and two stars. */
+  sky: svg('<path d="M15.5 4.5a7.5 7.5 0 1 0 4 13.4 6 6 0 0 1-4-13.4z"/><path d="M18.5 4v2.4M17.3 5.2h2.4M21 9.3v1.6M20.2 10.1h1.6"/>'),
   back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
   sound: svg('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
   vibrate: svg('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>'),

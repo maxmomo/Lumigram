@@ -181,6 +181,10 @@ export function propagate(L: Level, type: Uint8Array, param: Uint8Array, B: Beam
           d1 = MIRROR1[param[nc]][d];
           if (d1 < 0 && t > duration) duration = t;
           break;
+        case Cell.Rainbow:
+          // Dispersion: red bends left, green goes on, blue bends right.
+          d1 = p === 0 ? (d + 3) & 3 : p === 1 ? d : (d + 1) & 3;
+          break;
         case Cell.Prism:
           d1 = (d + 1) & 3;
           d2 = (d + 3) & 3;

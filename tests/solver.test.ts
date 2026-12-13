@@ -83,7 +83,7 @@ describe('solver', () => {
         relays: R() < 0.25 ? [{ at: free(), out: free(), dir: pick(dirs) }] : [],
         fixed: R() < 0.3 ? [{ at: free(), kind: pick(['mirror', 'mirror1', 'dichroic'] as const), o: '/', r: 1, color: pick(colors), turn: true }] : [],
         inventory: Array.from({ length: 2 + Math.floor(R() * 2) }, () => {
-          const kind = pick(['mirror', 'mirror1', 'prism', 'filter', 'mirror', 'dichroic'] as const);
+          const kind = pick(['mirror', 'mirror1', 'prism', 'filter', 'mirror', 'dichroic', 'rainbow'] as const);
           return kind === 'filter' || kind === 'dichroic' ? { kind, color: pick(colors), n: 1 } : { kind, n: 1 };
         }),
       });

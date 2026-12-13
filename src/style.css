@@ -518,3 +518,64 @@ svg { width: 100%; height: 100%; display: block; }
 .home-chapter { margin-top: 22px; animation: lit-soft .6s ease 1.5s both; }
 .wc-b.next { animation: sway 2.6s ease-in-out infinite; }
 .wc-b.next .b-fil { stroke: var(--accent); }
+
+/* ---------- the thread: sky, notebook, message in the light ---------- */
+.home-row { display: flex; gap: 10px; }
+.home-row .btn { flex: 1; }
+.journal-btn { position: relative; }
+.journal-btn.new::after {
+  content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--accent); box-shadow: 0 0 8px var(--accent);
+}
+
+/* The sky is always night, whatever the theme: a window on the dark. */
+#screen-sky { background: radial-gradient(120% 70% at 50% 0%, #161a33 0%, #07080f 60%, #040408 100%); color: #f2f1ec; }
+#screen-sky .topbar { color: #f2f1ec; }
+#screen-sky .icon-btn { color: #f2f1ec; border-color: rgba(242, 241, 236, .18); background: rgba(255, 255, 255, .04); }
+.sky { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + var(--sab)); }
+.sky-svg { display: block; width: 100%; height: auto; }
+.sky-line { fill: none; stroke: rgba(205, 218, 255, .32); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; animation: sky-draw 1.6s ease both; stroke-dasharray: 600; }
+@keyframes sky-draw { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
+.sky-star.off { fill: rgba(205, 218, 255, .16); }
+.sky-star.ghost { fill: rgba(205, 218, 255, .1); }
+.sky-star.on { fill: #eef2ff; }
+.sky-star.s3 { animation: twinkle-star 4s ease-in-out infinite; }
+.sky-star.gold { fill: #f5c451; }
+.sky-halo.gold { fill: rgba(245, 196, 81, .16); }
+@keyframes twinkle-star { 50% { opacity: .55; } }
+.sky-halo { fill: rgba(200, 214, 255, .09); }
+.sky-name { fill: rgba(220, 228, 255, .62); font-size: 9.5px; font-style: italic; letter-spacing: .04em; text-anchor: middle; }
+.sky-prism { fill: rgba(190, 220, 255, .05); stroke: rgba(220, 232, 255, .55); stroke-width: .9; }
+.sky-fan { stroke-width: 1.4; opacity: .75; stroke-linecap: round; animation: sky-draw 2.4s ease both; stroke-dasharray: 600; }
+.sky-secret { fill: #f5c451; font-size: 11px; font-style: normal; font-weight: 700; letter-spacing: .12em; }
+
+/* The notebook: paper cards, a sketch, a few lines in italic. */
+.journal { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 20px calc(28px + var(--sab)); display: flex; flex-direction: column; gap: 12px; }
+.j-intro { margin: 0 0 4px; color: var(--text-dim); font-size: 14px; font-style: italic; }
+.page { flex: none; position: relative; padding: 14px 16px 14px 68px; min-height: 76px; border-radius: 14px; background: var(--surface); border: 1px solid var(--line); }
+.page.fresh { border-color: var(--accent); animation: lit-soft .6s ease both; }
+.page.epilogue { border-color: var(--accent); background: linear-gradient(160deg, var(--surface), color-mix(in srgb, var(--accent) 8%, var(--surface))); }
+.page.epilogue p { font-style: italic; }
+.page.locked { opacity: .45; padding-left: 16px; }
+.page-num { position: absolute; top: 10px; right: 12px; font-size: 11px; color: var(--text-dim); }
+.page-sketch { position: absolute; left: 12px; top: 14px; width: 44px; height: 44px; opacity: .9; }
+.page-sketch svg { width: 100%; height: 100%; }
+.page h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
+.page p { margin: 0; font-size: 14px; line-height: 1.45; font-style: italic; color: var(--text-dim); }
+.phrase { flex: none; margin-top: 6px; padding: 18px 14px; border-radius: 14px; border: 1px dashed var(--line-strong); text-align: center; }
+.phrase.complete { border-style: solid; border-color: var(--accent); }
+.phrase h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.phrase-letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+.phrase .word { display: inline-flex; gap: 3px; }
+.ltr { width: 17px; height: 24px; display: inline-flex; align-items: flex-end; justify-content: center; border-bottom: 1.5px solid var(--line-strong); font-weight: 800; font-size: 16px; color: var(--accent); }
+.ltr.on { border-bottom-color: var(--accent); text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); animation: lit-soft .5s ease both; }
+.j-hint { margin: 12px 0 0; font-size: 13px; color: var(--text-dim); font-style: italic; }
+.phrase .btn { margin-top: 14px; }
+
+/* Win: a line when the light drew a letter or a page cleared. */
+.win-story { margin: 12px 0 0; font-size: 13px; line-height: 1.5; text-align: center; color: var(--text-dim); font-style: italic; animation: lit-soft .6s ease .6s both; }
+.win-story b { color: var(--accent); font-style: normal; }
+
+/* The secret chapter on the map. */
+.chapter.prism-ch .chapter-name { color: var(--accent); }
+.chapter.prism-ch { border-top: 1px dashed var(--accent); }

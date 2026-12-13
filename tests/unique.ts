@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { LEVELS } from '../src/levels';
+import { LEVELS, BONUS } from '../src/levels';
 import { compileLevel } from '../src/engine/level';
 import { solve as solveTs, pieceKey } from '../src/engine/solver';
 import { solve } from '../scripts/solver-native';
@@ -10,7 +10,7 @@ import { solve } from '../scripts/solver-native';
  * when there is no C compiler). `tsCheck` also runs the TypeScript solver and checks both agree.
  */
 export function uniqueness(from: number, to: number, tsCheck = false): void {
-  for (const l of LEVELS) {
+  for (const l of [...LEVELS, ...BONUS]) {
     if (l.tutorial || l.id < from || l.id > to) continue;
     it(`level ${l.id}: a single solution, and it needs every piece`, { timeout: 300_000 }, () => {
       const L = compileLevel(l);

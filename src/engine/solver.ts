@@ -193,6 +193,9 @@ export function solve(L: Level, opts: SolveOptions = {}): SolveResult {
         case Cell.Mirror1:
           d1 = MIRROR1[param[nc]][d];
           break;
+        case Cell.Rainbow:
+          d1 = p === 0 ? (d + 3) & 3 : p === 1 ? d : (d + 1) & 3;
+          break;
         case Cell.Prism:
           d1 = (d + 1) & 3;
           d2 = (d + 3) & 3;

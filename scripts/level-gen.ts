@@ -30,6 +30,8 @@ export interface Spec {
   mirrors1?: number;
   prisms?: number;
   filters?: ColorName[];
+  /** True prisms (spread light into its primaries). */
+  rainbows?: number;
   /** Dichroic mirrors (their colours). */
   dichroics?: ColorName[];
   /** Optical fibres (pairs), set on the way of the light while the solution is built. */
@@ -225,6 +227,7 @@ export function generate(spec: Spec, seed: number): Generated | null {
   for (let i = 0; i < (spec.prisms ?? 0); i++) kinds.push({ at: [0, 0], kind: 'prism' });
   for (const c of spec.filters ?? []) kinds.push({ at: [0, 0], kind: 'filter', color: c });
   for (const c of spec.dichroics ?? []) kinds.push({ at: [0, 0], kind: 'dichroic', color: c });
+  for (let i = 0; i < (spec.rainbows ?? 0); i++) kinds.push({ at: [0, 0], kind: 'rainbow' });
   for (let i = kinds.length - 1; i > 0; i--) {
     const j = Math.floor(R() * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
@@ -297,6 +300,7 @@ export function generate(spec: Spec, seed: number): Generated | null {
       const f = COLOR_MASK[k.color!];
       if (!(inc.mask[c] & f) || !(inc.mask[c] & ~f)) return false; // must actually split the light
     }
+    if (k.kind === 'rainbow' && popcount(inc.mask[c]) < 2) return false; // must spread a mix
     return true;
   };
   /** Free cells straight ahead of c in direction d (up to 3). */
@@ -360,6 +364,7 @@ export function generate(spec: Spec, seed: number): Generated | null {
       const variants: PieceJSON[] =
         k.kind === 'mirror' ? [{ at, kind: 'mirror', o: '/' }, { at, kind: 'mirror', o: '\\' }]
         : k.kind === 'dichroic' ? [{ at, kind: 'dichroic', o: '/', color: k.color }, { at, kind: 'dichroic', o: '\\', color: k.color }]
+        : k.kind === 'rainbow' ? [{ at, kind: 'rainbow' }]
         : k.kind === 'mirror1' ? [0, 1, 2, 3].filter((r) => backUsed(r, inc.dirs[c])).map((r) => ({ at, kind: 'mirror1' as const, r }))
         : [{ ...k, at }];
       for (const p of variants) {

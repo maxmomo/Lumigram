@@ -273,3 +273,17 @@ Le joueur trouvait le style néon d'origine trop marqué « généré par IA » 
 - **Seule la lumière brille :** faisceaux, ampoules allumées et particules gardent leur halo additif. Aucun halo, dégradé ni ombre lumineuse dans l'interface.
 - Couleurs de faisceau inchangées : R #ff3b5c, V #3dff8b, B #4d7bff, J #ffe03d, M #ff4dff, C #2ee6ff, blanc.
 - Les animations d'interface ne touchent que `transform` et `opacity`. La main du tutoriel utilise des keyframes paramétrées par variables CSS.
+
+## Le fil rouge : la lumière de l'inventeur
+
+Le joueur voulait « un peu plus qu'un jeu par niveau » : un fil rouge discret, mystérieux, qui accroche. Quatre couches se répondent. Aucune n'est expliquée d'avance, chacune se découvre en jouant.
+
+- **Le carnet de l'inventeur** (icône livre en haut de l'accueil). Dix pages se débloquent à la fin de certains chapitres (1, 3, 4, 10, 12, 14, 19, 22, 27, 30), chacune avec un croquis de l'objet du moment. Les pages fermées restent visibles (« Page encore illisible »). Un point doré sur l'icône signale une page ou une lettre non lue.
+- **Le message dans la lumière.** 23 niveaux répartis dans tout le jeu (`LETTER_LEVELS` dans `src/ui/story.ts`) cachent chacun une lettre. À la victoire, le plateau s'assombrit et la lumière dessine la lettre, point par point, en lettres 5 × 7 (≈ 2,6 s de plus avant l'écran de victoire). La ligne « La lumière a dessiné une lettre… Notée dans le carnet » le confirme. Les lettres forment « LE BLANC CACHE UN ARC EN CIEL » (anglais : « WHITE LIGHT HIDES A RAINBOW », 23 lettres aussi, pour que le même niveau donne la même case dans les deux langues).
+- **Le ciel.** Chaque chapitre est une constellation (positions tirées d'une graine, reliées par plus proche voisin) dont les étoiles s'allument avec les étoiles gagnées. Les étoiles des niveaux à lettre sont dorées. En bas, trois étoiles fantômes en triangle attendent.
+- **Le Prisme**, chapitre secret. Quand le message est complet, le triangle s'allume dans le ciel et éclate en rouge, vert et bleu. Le carnet propose « Suivre la lumière », et un chapitre « Le Prisme » apparaît sous la carte, après le chapitre 30. Ses 6 niveaux (181 à 186, `src/levels/bonus/`) utilisent un objet qu'on ne voit nulle part ailleurs : le **vrai prisme**, qui étale la lumière (rouge à gauche, vert tout droit, bleu à droite). Il illustre la phrase : le blanc cache un arc-en-ciel. Ils se débloquent l'un après l'autre et ne comptent ni dans la progression principale ni dans « Continuer ». Le dernier écrit une ultime page du carnet.
+
+Choix :
+- **Pas de texte d'intro ni de tutoriel.** Le mystère tient à ce qu'on découvre seul : un plateau qui s'assombrit, un livre qui apparaît, des étoiles dorées.
+- **Physique respectée.** Le vrai prisme ne fait que séparer les primaires d'un faisceau ; il ne crée aucune couleur. Le solveur (TS et C) et le générateur le gèrent : les 6 niveaux ont une solution unique, vérifiée par `tests/unique-d.test.ts`.
+- **Sauvegarde :** `letters` (cases trouvées), `pagesRead`, `lettersRead`. Rien ne se perd si on change de langue.

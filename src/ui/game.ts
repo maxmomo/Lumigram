@@ -10,6 +10,7 @@ import {
   backToPlan, starsFor, isCorrect, placedCount, Phase, Ev, Act, type GameState,
 } from '../engine/game';
 import { compositions } from '../engine/beams';
+import { LEVELS } from '../levels';
 import type { BoardRenderer } from '../render/board';
 import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
@@ -108,7 +109,11 @@ export class GameController {
     const level = compileLevel(json);
     this.state = createState(level);
     this.board.setLevel(level);
-    this.el.level.textContent = pad2(json.id);
+    // The secret chapter counts on its own: "Le Prisme ✦ 1".
+    const bonus = json.id > LEVELS.length;
+    this.el.level.textContent = bonus ? `✦ ${json.id - LEVELS.length}` : pad2(json.id);
+    const label = this.el.level.previousElementSibling as HTMLElement | null;
+    if (label) label.textContent = bonus ? t('chap_secret') : t('niveau');
     this.hintLeft = 1;
     this.buildTray();
     this.newRound();
@@ -440,10 +445,17 @@ export class GameController {
     return starsFor(s.attempts, s.hintsUsed > 0 || s.previewUsed);
   }
 
+  /** Extra time on the board before the result screen (the light drawing a letter). */
+  private winExtra = 0;
+  extendWin(seconds: number): void {
+    this.winExtra = Math.max(this.winExtra, seconds);
+  }
+
   private beginWin(): void {
     this.seq = 'win';
     this.seqT = 0;
     this.seqStep = 0;
+    this.winExtra = 0;
     this.board.win();
     haptics.success();
     sfx.win();
@@ -462,7 +474,7 @@ export class GameController {
         this.newRound();
         if (this.hooks.lives() <= 0 && !isTutorial(this.json)) this.hooks.outOfLives();
       }
-    } else if (this.seq === 'win' && this.seqStep === 0 && this.seqT >= 1.4) {
+    } else if (this.seq === 'win' && this.seqStep === 0 && this.seqT >= 1.4 + this.winExtra) {
       this.seqStep = 1;
       this.onWinScreen?.(this.json!, this.stars(), s);
     }

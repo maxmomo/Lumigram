@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { compileLevel, type LevelJSON } from '../src/engine/level';
 import { solve } from '../src/engine/solver';
-import { TUTORIALS, SPECS } from './level-specs';
+import { TUTORIALS, SPECS, BONUS_SPECS } from './level-specs';
 import { best } from './level-gen';
 import { ascii } from './level-ascii';
 
@@ -32,7 +32,8 @@ function write(json: LevelJSON, note: string): void {
     inventory: json.inventory, solution: json.solution,
   };
   const text = JSON.stringify(ordered, null, 1).replace(/\[\s+(-?\d+),\s+(-?\d+)\s+\]/g, '[$1, $2]');
-  writeFileSync(join(out, `${String(json.id).padStart(2, '0')}.json`), text + '\n');
+  // The secret chapter (181+) lives in its own folder, out of the main list.
+  writeFileSync(join(out, json.id > 180 ? 'bonus' : '', `${String(json.id).padStart(2, '0')}.json`), text + '\n');
   console.log(`level ${json.id}: ${note}\n${ascii(json)}`);
 }
 
@@ -47,7 +48,7 @@ for (const t of TUTORIALS) {
   write(json, `tutorial, ${res.solutions.length} solution(s), min ${res.minPieces} pieces, ${res.nodes} nodes`);
 }
 
-for (const spec of SPECS) {
+for (const spec of [...SPECS, ...BONUS_SPECS]) {
   if (!want(spec.id)) continue;
   const t0 = Date.now();
   const g = best(spec);

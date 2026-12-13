@@ -277,3 +277,17 @@ export const SPECS: Spec[] = [
   { id: 179, key: 80101, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 3, turn: 1, darks: 1, relays: 1, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
   { id: 180, key: 80105, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 3, turn: 1, darks: 1, relays: 1, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
 ];
+
+/**
+ * The secret chapter, "The Prism" (levels 181-186, in src/levels/bonus/): the true prism, which
+ * spreads white light into its colours. Opened by the message hidden in the light (see the
+ * notebook, src/ui/story.ts). White projectors, one or two prisms.
+ */
+export const BONUS_SPECS: Spec[] = [
+  { id: 181, key: 99001, walls: 2, minTargets: 2, seeds: 60, maxNodes: 2_000_000, cols: 6, rows: 8, sources: ['W'], rainbows: 1, mirrors: 3, targets: 3 },
+  { id: 182, key: 99002, walls: 3, minTargets: 2, seeds: 60, maxNodes: 2_000_000, cols: 6, rows: 9, sources: ['W'], rainbows: 1, mirrors: 4, targets: 3, crystals: 1 },
+  { id: 183, key: 99010, walls: 3, minTargets: 2, seeds: 60, maxNodes: 2_000_000, cols: 7, rows: 10, sources: ['W'], rainbows: 2, mirrors: 4, targets: 4, crystals: 1, fixed: 1 },
+  { id: 184, key: 99011, walls: 3, minTargets: 2, seeds: 60, maxNodes: 2_000_000, cols: 7, rows: 10, sources: ['W', 'R'], rainbows: 2, mirrors: 4, targets: 4, mix: true, crystals: 1, fixed: 1 },
+  { id: 185, key: 99009, walls: 3, minTargets: 2, seeds: 60, maxNodes: 2_000_000, cols: 7, rows: 9, sources: ['W', 'B'], rainbows: 1, mirrors: 4, targets: 3, mix: true, crystals: 1 },
+  { id: 186, key: 99006, walls: 3, minTargets: 2, seeds: 60, maxNodes: 2_000_000, cols: 7, rows: 10, sources: ['W', 'W'], rainbows: 2, mirrors: 5, prisms: 1, targets: 5, mix: true, crystals: 1, fixed: 2 },
+];

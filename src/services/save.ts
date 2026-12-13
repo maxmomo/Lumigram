@@ -25,6 +25,11 @@ export interface SaveData {
   bestStreak: number;
   /** Secrets found (easter eggs). */
   eggs: string[];
+  /** Letters of the message hidden in the light, by slot (see ui/story.ts). */
+  letters: number[];
+  /** Notebook pages and letters already read (the notebook shows a dot while something is new). */
+  pagesRead: number;
+  lettersRead: number;
   /** Spent on extra hints. */
   coins: number;
 }
@@ -43,6 +48,9 @@ export function defaultSave(now: number): SaveData {
     streak: 0,
     bestStreak: 0,
     eggs: [],
+    letters: [],
+    pagesRead: 0,
+    lettersRead: 0,
     coins: 0,
   };
 }
@@ -61,6 +69,9 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (Number.isFinite(p.streak)) d.streak = Math.max(0, p.streak!);
     if (Number.isFinite(p.bestStreak)) d.bestStreak = Math.max(d.streak, p.bestStreak!);
     if (Array.isArray(p.eggs)) d.eggs = p.eggs.filter((x): x is string => typeof x === 'string');
+    if (Array.isArray(p.letters)) d.letters = p.letters.filter((x): x is number => Number.isInteger(x) && x >= 0);
+    if (Number.isFinite(p.pagesRead)) d.pagesRead = Math.max(0, p.pagesRead!);
+    if (Number.isFinite(p.lettersRead)) d.lettersRead = Math.max(0, p.lettersRead!);
     // A save from before coins existed is paid for the levels already finished.
     d.coins = Number.isFinite(p.coins) ? Math.max(0, p.coins!) : d.stars.filter((n) => n > 0).length * LEVEL_REWARD;
     if (p.settings) {

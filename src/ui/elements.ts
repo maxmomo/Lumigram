@@ -99,6 +99,16 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
         `<path d="M12 17.5 17.5 12" stroke="#fff" stroke-opacity=".9" stroke-width="1.2" stroke-linecap="round"/>` +
         `<path d="M20 27.5v-7M14 20.5h12M16.1 18.4 14 20.5l2.1 2.1M23.9 18.4l2.1 2.1-2.1 2.1" fill="none" stroke="var(--el-glass-mark)" stroke-opacity=".9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
       );
+    case 'rainbow':
+      // The true prism: a triangle of glass, white in, a fan of colours out.
+      return wrap(
+        `<path d="M3 20.5h9" stroke="var(--text)" stroke-opacity=".8" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<path d="M20 7 32 29H8Z" fill="var(--el-glass)" fill-opacity="var(--el-glass-a)" stroke="var(--el-glass-edge)" stroke-width="2.2" stroke-linejoin="round"/>` +
+        `<path d="M18.3 11.5 12.3 22.5" stroke="#fff" stroke-opacity=".5" stroke-width="1.3" stroke-linecap="round"/>` +
+        `<path d="M26.5 17.5 37 13.5" stroke="var(--beam-r)" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<path d="M27.5 20 37.5 20" stroke="var(--beam-g)" stroke-width="1.8" stroke-linecap="round"/>` +
+        `<path d="M26.5 22.5 37 26.5" stroke="var(--beam-b)" stroke-width="1.8" stroke-linecap="round"/>`,
+      );
     case 'filter':
       return wrap(
         `<rect x="7.5" y="7.5" width="25" height="25" rx="4" fill="var(--el-filter)" stroke="var(--el-filter-line)" stroke-width="1.2"/>` +
@@ -175,12 +185,12 @@ export function colorLabel(mask: number, made: number[] = []): string {
 const TITLE: Record<ElementKind, Key> = {
   source: 'el_source', target: 'el_target', mix: 'el_mix', wall: 'el_wall', crystal: 'el_crystal',
   mirror: 'miroir', mirror1: 'el_mirror1', prism: 'prisme', filter: 'filtre',
-  dichroic: 'el_dichroic', dark: 'el_dark', portal: 'el_portal', relay: 'el_relay', turn: 'el_turn',
+  dichroic: 'el_dichroic', dark: 'el_dark', portal: 'el_portal', relay: 'el_relay', turn: 'el_turn', rainbow: 'el_rainbow',
 };
 const TEXT: Record<ElementKind, Key> = {
   source: 'd_source', target: 'd_target', mix: 'd_mix', wall: 'd_wall', crystal: 'd_crystal',
   mirror: 'd_mirror', mirror1: 'd_mirror1', prism: 'd_prism', filter: 'd_filter',
-  dichroic: 'd_dichroic', dark: 'd_dark', portal: 'd_portal', relay: 'd_relay', turn: 'd_turn',
+  dichroic: 'd_dichroic', dark: 'd_dark', portal: 'd_portal', relay: 'd_relay', turn: 'd_turn', rainbow: 'd_rainbow',
 };
 
 export function elementTitle(kind: ElementKind): string {
@@ -206,7 +216,7 @@ export function levelElements(json: LevelJSON): { kind: ElementKind; color: numb
   if (json.walls?.length) add('wall');
   if (json.crystals?.length) add('crystal', COLOR_MASK[json.crystals[0].color]);
   const pieces = [...(json.fixed ?? []), ...json.inventory.map((i) => ({ kind: i.kind, color: i.color }))];
-  for (const k of ['mirror', 'mirror1', 'prism', 'filter', 'dichroic'] as const) {
+  for (const k of ['mirror', 'mirror1', 'prism', 'filter', 'dichroic', 'rainbow'] as const) {
     const p = pieces.find((x) => x.kind === k);
     if (p) add(k, p.color ? COLOR_MASK[p.color] : 0);
   }

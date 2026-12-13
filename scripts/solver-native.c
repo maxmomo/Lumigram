@@ -22,7 +22,7 @@
 #include <string.h>
 
 enum { EMPTY = 0, WALL = 1, SOURCE = 2, TARGET = 3, CRYSTAL = 4, MIRROR = 5, PRISM = 6, FILTER = 7, MIRROR1 = 8,
-       DICHROIC = 9, PORTAL = 10, SENSOR = 11, RELAY = 12, DARK = 13 };
+       DICHROIC = 9, PORTAL = 10, SENSOR = 11, RELAY = 12, DARK = 13, RAINBOW = 14 };
 #define UNREACHED 0xffff
 #define MAXC 128
 #define MAXT 32
@@ -100,6 +100,7 @@ static void propagate(void) {
         case TARGET: tMask[targetOf[nc]] |= bit; break;
         case DARK: dMask[darkOf[nc]] |= bit; break;
         case DICHROIC: d1 = ((param[nc] >> 1) & bit) ? REFLECT[param[nc] & 1][d] : d; break;
+        case RAINBOW: d1 = p == 0 ? (d + 3) & 3 : p == 1 ? d : (d + 1) & 3; break;
         case PORTAL: {
           int eo = param[nc] * 4 + d;
           if (!(out[eo] & bit)) { out[eo] |= bit; tim[tOff + eo] = t; queue[tail++] = eo; }
@@ -204,6 +205,7 @@ static int turnsOk(int p, int t, int k) {
       case WALL: case SOURCE: continue;
       case CRYSTAL: { int i = crystalOf[nc]; if (dc < cReach[i]) cReach[i] = dc; d1 = d; break; }
       case DICHROIC: d1 = ((param[nc] >> 1) & bit) ? REFLECT[param[nc] & 1][d] : d; break;
+      case RAINBOW: d1 = p == 0 ? (d + 3) & 3 : p == 1 ? d : (d + 1) & 3; break;
       case PORTAL: { int eo = param[nc] * 4 + d; if (dc < dist[eo]) { dist[eo] = dc; dq[--head] = eo; } continue; }
       case SENSOR: { int eo = rOut[param[nc]]; if (dc < dist[eo]) { dist[eo] = dc; dq[--head] = eo; } continue; }
       case RELAY: case DARK: continue;
