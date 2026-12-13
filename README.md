@@ -1,6 +1,6 @@
 # Lumigram
 
-Jeu de puzzle mobile (portrait, iOS et Android). Des faisceaux rouges, verts et bleus traversent une grille. Le joueur y pose un nombre limité de miroirs (double ou simple face, dichroïques), prismes et filtres pour que chaque récepteur reçoive exactement sa couleur (rouge + bleu = magenta…), sans allumer les ampoules de nuit, avec l'aide de fibres optiques, de relais et de pièces pré-posées à tourner. On planifie, puis on lance : la lumière ne se montre qu'au tir.
+Jeu de puzzle mobile (portrait, iOS et Android). Des faisceaux rouges, verts et bleus traversent une grille. Le joueur y pose un nombre limité de miroirs (double ou simple face, dichroïques), séparateurs et filtres pour que chaque récepteur reçoive exactement sa couleur (rouge + bleu = magenta…), sans allumer les ampoules de nuit, avec l'aide de fibres optiques, de relais et de pièces pré-posées à tourner. On planifie, puis on lance : la lumière ne se montre qu'au tir.
 
 Stack : Vite, TypeScript strict, PixiJS v8 et Capacitor 9. Les choix techniques sont expliqués dans [DECISIONS.md](DECISIONS.md).
 

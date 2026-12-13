@@ -668,17 +668,18 @@ export class BoardRenderer {
     } else if (type === Cell.Prism) {
       const px = (u: number) => x + (u - 20) * k;
       const py = (v: number) => y + (v - 20) * k;
-      // A block of glass: tinted body, a bright edge, a reflection on one face.
-      g.poly([px(20), py(6.5), px(33), py(29.5), px(7), py(29.5)])
-        .fill({ color: theme.glass, alpha: theme.additive ? 0.2 : 0.35 })
-        .stroke({ width: 2.2 * k, color: theme.glassEdge, alpha: 1, join: 'round' });
-      g.moveTo(px(18.2), py(11)).lineTo(px(11.2), py(23.5)).stroke({ width: 1.4 * k, color: 0xffffff, alpha: theme.additive ? 0.45 : 0.9, cap: 'round' });
+      // A beam splitter: a diamond of mirrors meeting in sharp edges, which cut a beam in two.
+      const dia = [px(20), py(7.5), px(32.5), py(20), px(20), py(32.5), px(7.5), py(20)];
+      g.poly(dia).fill({ color: theme.glass, alpha: theme.additive ? 0.14 : 0.28 });
+      g.poly(dia).stroke({ width: 4.4 * k, color: theme.mirrorFrame, alpha: 1, join: 'miter' });
+      g.poly(dia).stroke({ width: 2.2 * k, color: theme.mirrorBlade, alpha: 1, join: 'miter' });
+      g.moveTo(px(12), py(17.5)).lineTo(px(17.5), py(12)).stroke({ width: 1.2 * k, color: theme.mirrorShine, alpha: 0.9, cap: 'round' });
       // One beam in, two out to the sides.
-      g.moveTo(px(20), py(27)).lineTo(px(20), py(19.5));
-      g.moveTo(px(13.5), py(19.5)).lineTo(px(26.5), py(19.5));
-      g.moveTo(px(15.8), py(17.2)).lineTo(px(13.5), py(19.5)).lineTo(px(15.8), py(21.8));
-      g.moveTo(px(24.2), py(17.2)).lineTo(px(26.5), py(19.5)).lineTo(px(24.2), py(21.8));
-      g.stroke({ width: 1.8 * k, color: theme.glassMark, alpha: 0.9, cap: 'round', join: 'round' });
+      g.moveTo(px(20), py(27.5)).lineTo(px(20), py(20.5));
+      g.moveTo(px(14), py(20.5)).lineTo(px(26), py(20.5));
+      g.moveTo(px(16.1), py(18.4)).lineTo(px(14), py(20.5)).lineTo(px(16.1), py(22.6));
+      g.moveTo(px(23.9), py(18.4)).lineTo(px(26), py(20.5)).lineTo(px(23.9), py(22.6));
+      g.stroke({ width: 1.7 * k, color: theme.glassMark, alpha: 0.9, cap: 'round', join: 'round' });
     } else if (type === Cell.Filter) {
       const col = theme.beam[param];
       // A pane of coloured glass in a frame.

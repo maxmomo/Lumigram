@@ -92,10 +92,12 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
         `<path d="M11.5 27.5 27.5 11.5" stroke="#e8fbff" stroke-width="1.4" stroke-linecap="round"/></g>`,
       );
     case 'prism':
+      // A beam splitter: a diamond of mirrors (the kind stays 'prism' in the level files).
       return wrap(
-        `<path d="M20 6.5 33 29.5H7Z" fill="var(--el-glass)" fill-opacity="var(--el-glass-a)" stroke="var(--el-glass-edge)" stroke-width="2.2" stroke-linejoin="round"/>` +
-        `<path d="M18.2 11 11.2 23.5" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>` +
-        `<path d="M20 27v-7.5M13.5 19.5h13M15.8 17.2l-2.3 2.3 2.3 2.3M24.2 17.2l2.3 2.3-2.3 2.3" fill="none" stroke="var(--el-glass-mark)" stroke-opacity=".9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`,
+        `<path d="M20 7.5 32.5 20 20 32.5 7.5 20Z" fill="var(--el-glass)" fill-opacity="var(--el-glass-a)" stroke="var(--el-mirror-frame)" stroke-width="4.4"/>` +
+        `<path d="M20 7.5 32.5 20 20 32.5 7.5 20Z" fill="none" stroke="#cde6f0" stroke-width="2.2"/>` +
+        `<path d="M12 17.5 17.5 12" stroke="#fff" stroke-opacity=".9" stroke-width="1.2" stroke-linecap="round"/>` +
+        `<path d="M20 27.5v-7M14 20.5h12M16.1 18.4 14 20.5l2.1 2.1M23.9 18.4l2.1 2.1-2.1 2.1" fill="none" stroke="var(--el-glass-mark)" stroke-opacity=".9" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`,
       );
     case 'filter':
       return wrap(

@@ -20,7 +20,7 @@ Total : 450 points. Plafonds : 1000 points par jeu sur Game Center (100 maximum 
 | `first_light` | `lumigram.achievement.first_light` | 10 | Première lumière | Termine le niveau 1. | First Light | Complete level 1. |
 | `tutorial` | `lumigram.achievement.tutorial` | 20 | Apprenti opticien | Termine les 6 niveaux d'apprentissage. | Apprentice Optician | Complete the 6 tutorial levels. |
 | `level_10` | `lumigram.achievement.level_10` | 50 | Faisceau dompté | Termine les niveaux 1 à 10. | Beam Tamer | Complete levels 1 to 10. |
-| `level_20` | `lumigram.achievement.level_20` | 80 | Maître du prisme | Termine les niveaux 1 à 20. | Prism Master | Complete levels 1 to 20. |
+| `level_20` | `lumigram.achievement.level_20` | 80 | Maître des faisceaux | Termine les niveaux 1 à 20. | Beam Master | Complete levels 1 to 20. |
 | `level_30` | `lumigram.achievement.level_30` | 100 | Spectre complet | Termine tous les niveaux. | Full Spectrum | Complete every level. |
 | `perfect_10` | `lumigram.achievement.perfect_10` | 90 | Du premier coup | Obtiens 3 étoiles sur 10 niveaux. | First Try | Earn 3 stars on 10 levels. |
 | `all_stars` | `lumigram.achievement.all_stars` | 100 | Ciel étoilé | Obtiens 3 étoiles sur tous les niveaux. | Starry Sky | Earn 3 stars on every level. |

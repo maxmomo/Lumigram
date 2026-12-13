@@ -110,6 +110,13 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   - Pour les niveaux 7–180, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
   - Chaque chapitre est vérifié contre son nom (pas de prisme dans « Miroirs », quatre projecteurs dans « Quatre projecteurs »…), ainsi que la taille des grilles et le nombre d'objets.
 
+## Le prisme devient un séparateur (13/12/2026)
+
+Un vrai prisme étale la lumière blanche en arc-en-ciel ; il ne coupe pas une couleur pure en deux. La pièce du jeu fait ce que fait un **séparateur de faisceau** à arête (deux miroirs en pointe) : le faisceau qui arrive sur l'arête part moitié à gauche, moitié à droite.
+- La pièce s'appelle donc **Séparateur** (*Splitter*), et elle est dessinée comme un losange de miroirs, avec la flèche « un faisceau entre, deux sortent sur les côtés ».
+- Le chapitre 3 devient « Séparateurs ». Les textes des stores et le succès `level_20` (« Maître des faisceaux ») suivent.
+- Le comportement ne change pas. Le type reste `prism` dans les fichiers de niveaux et le code : pas de migration.
+
 ## Projecteurs primaires ou blancs, filtres réalistes (13/12/2026)
 
 Demande du joueur : tout doit respecter la physique, et rester clair sans connaître la synthèse additive.
