@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../src/levels';
 import { compileLevel, cellOf, COLOR_MASK, type LevelJSON } from '../src/engine/level';
 import { Phase, Act, rotate, isCorrect } from '../src/engine/game';
+import { compositions } from '../src/engine/beams';
 import { CHAPTERS } from '../src/ui/workshop';
 import { placeAll, fire, stateOf } from './helpers';
 
@@ -93,6 +94,19 @@ describe('levels', () => {
     expect(after.filter((l) => has(l, 'mirror1')).length, 'levels with a one-sided mirror').toBeGreaterThanOrEqual(20);
     expect(after.filter((l) => has(l, 'filter')).length, 'levels with a filter').toBeGreaterThanOrEqual(50);
     expect(after.filter((l) => (l.fixed ?? []).length > 0).length, 'levels with pre-placed pieces').toBeGreaterThanOrEqual(90);
+  });
+
+  it('bulbs and rings that must be composed show their parts (level 21: white ring = blue + yellow)', () => {
+    const L = compileLevel(LEVELS[20]);
+    const c = compositions(L);
+    expect(c.crystals[0]).toEqual([COLOR_MASK.B, COLOR_MASK.Y]);
+    expect(c.targets[0]).toEqual([COLOR_MASK.R, COLOR_MASK.B]); // magenta bulb: red + blue
+    expect(c.targets[1]).toEqual([]); // blue bulb: one blue beam
+    // A colour brought whole by a single beam is never shown as a composition.
+    for (const l of LEVELS) {
+      const k = compositions(compileLevel(l));
+      k.targets.forEach((p, i) => p.length && expect(p.length, `level ${l.id}`).toBeGreaterThanOrEqual(2) && expect(p.includes(COLOR_MASK[l.targets[i].color])).toBe(false));
+    }
   });
 
   it('many levels ask for a mixed colour', () => {

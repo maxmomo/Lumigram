@@ -9,7 +9,7 @@
  *
  * Unit of propagation: an "out entry" (c, d) = light leaving the centre of cell c towards d.
  */
-import { Cell, REFLECT, MIRROR1, type Level } from './level';
+import { Cell, REFLECT, MIRROR1, DX, DY, kindCell, pieceParam, type Level } from './level';
 
 export const UNREACHED = 0xffff;
 
@@ -269,3 +269,44 @@ export function litEmptyCells(L: Level, type: Uint8Array, B: Beams, outCells: In
   }
   return n;
 }
+
+/**
+ * For each target and ring: the beams it is made of in the stored solution, when it needs a
+ * composition (no single beam brings its whole colour: two or more beams of different colours
+ * add up in it). Empty when one beam of the colour is enough.
+ * E.g. a white ring crossed by a blue beam and a yellow one: [B, Y].
+ */
+export function compositions(L: Level): { targets: number[][]; crystals: number[][] } {
+  const type = new Uint8Array(L.type);
+  const param = new Uint8Array(L.param);
+  const json = L.json;
+  for (const p of [...json.solution, ...(json.turned ?? [])]) {
+    const c = p.at[1] * L.cols + p.at[0];
+    type[c] = kindCell(p.kind);
+    param[c] = pieceParam(p);
+  }
+  const B = createBeams(L);
+  propagate(L, type, param, B);
+  const parts = (c: number, need: number): number[] => {
+    const x = c % L.cols;
+    const y = (c / L.cols) | 0;
+    const masks: number[] = [];
+    for (let d = 0; d < 4; d++) {
+      // Light entering c in direction d comes out of the neighbour behind it.
+      const nx = x - DX[d];
+      const ny = y - DY[d];
+      if (nx < 0 || ny < 0 || nx >= L.cols || ny >= L.rows) continue;
+      const m = B.out[(ny * L.cols + nx) * 4 + d];
+      if (m && !masks.includes(m)) masks.push(m);
+    }
+    if (masks.length < 2 || masks.includes(need)) return [];
+    // Primaries first, then mixed colours, for a steady order.
+    return masks.sort((a, b) => popcount(a) - popcount(b) || a - b);
+  };
+  return {
+    targets: Array.from(L.targetCell, (c, i) => parts(c, L.targetColor[i])),
+    crystals: Array.from(L.crystalCell, (c, i) => parts(c, L.crystalColor[i])),
+  };
+}
+
+const popcount = (m: number) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);

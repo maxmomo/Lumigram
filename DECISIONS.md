@@ -110,6 +110,14 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   - Pour les niveaux 7–180, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
   - Chaque chapitre est vérifié contre son nom (pas de prisme dans « Miroirs », quatre projecteurs dans « Quatre projecteurs »…), ainsi que la taille des grilles et le nombre d'objets.
 
+## Composition des couleurs dans les ampoules et les anneaux (13/12/2026)
+
+Retour joueur : au niveau 21, on ne comprenait pas ce qui devait passer dans l'anneau blanc (bleu + jaune qui s'y croisent).
+
+- **Un seul point** quand un faisceau de la couleur suffit. Quand la couleur doit être **composée** (aucun faisceau ne l'apporte entière : plusieurs faisceaux de couleurs différentes s'y additionnent dans la solution), on affiche **un petit point par faisceau composant** : bleu + jaune pour un anneau blanc, rouge + bleu pour une ampoule magenta.
+- La composition est calculée depuis la solution stockée (`compositions()` dans `src/engine/beams.ts`) : ce sont les couleurs qui entrent par chaque côté.
+- Au tir, chaque point s'allume quand son faisceau arrive. La bulle d'info nomme la composition (« blanc (bleu + jaune) »).
+
 ## v6 : cinq nouveaux objets, 180 niveaux en 30 chapitres (12/12/2026)
 
 Validés par le joueur après le rapport de la v4 (« ajoute tout »).

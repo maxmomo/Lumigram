@@ -12,7 +12,7 @@ import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
 import { Cell, MIRROR1, DX, DY, isPieceCell, orientOf, colorOf, makeParam, type Level } from '../engine/level';
 import { BULB_DY, BULB_R, DOT_R } from '../ui/elements';
 import { type GameState, Phase } from '../engine/game';
-import { UNREACHED, type Beams } from '../engine/beams';
+import { UNREACHED, compositions, type Beams } from '../engine/beams';
 import { theme } from '../theme';
 import { getTextures, type Textures } from './textures';
 import { Particles } from './particles';
@@ -99,6 +99,9 @@ interface Socket {
   glow: Sprite;
   core: Graphics;
   dot: Graphics;
+  /** Beams it is made of, when it needs a composition (see compositions()): one dot each. */
+  parts: number[];
+  partDots: Graphics[];
   fault: Sprite;
   pop: number;
 }
@@ -109,6 +112,11 @@ const MIRROR1_BACK = 0.38;
 /** Angle of a piece view: mirrors are drawn flat and turned ('/' = -45°). `o` = orientation. */
 const pieceAngle = (type: number, o: number): number =>
   type === Cell.Mirror || type === Cell.Dichroic ? (o === 0 ? -Math.PI / 4 : Math.PI / 4) : type === Cell.Mirror1 ? -Math.PI / 4 + (o * Math.PI) / 2 : 0;
+
+/** Composition dots: radius, and where the n dots sit around the centre (40-unit box). */
+const PART_R = 2.6;
+const partPos = (n: number, j: number): [number, number] =>
+  n === 2 ? [j === 0 ? -3.6 : 3.6, 0] : [Math.cos(-Math.PI / 2 + (j * 2 * Math.PI) / n) * 4.4, Math.sin(-Math.PI / 2 + (j * 2 * Math.PI) / n) * 4.4];
 
 /** Pair marks (fibres, relays): 1 to 3 dots, so the two ends of a pair read as one. */
 const PAIR_DOTS = [1, 2, 3, 4];
@@ -274,7 +282,8 @@ export class BoardRenderer {
       v.rot = v.rotTo = pieceAngle(level.type[c], v.o);
       return v;
     });
-    const socket = (cell: number, need: number): Socket => {
+    const comp = compositions(level);
+    const socket = (cell: number, need: number, parts: number[] = []): Socket => {
       const glow = this.dotSprite();
       glow.alpha = 0;
       const fault = this.dotSprite();
@@ -284,11 +293,16 @@ export class BoardRenderer {
       core.alpha = 0;
       const dot = new Graphics();
       dot.alpha = 0;
-      this.socketLayer.addChild(glow, core, dot, fault);
-      return { cell, need, glow, core, dot, fault, pop: 0 };
+      const partDots = parts.map(() => {
+        const g = new Graphics();
+        g.alpha = 0;
+        return g;
+      });
+      this.socketLayer.addChild(glow, core, dot, ...partDots, fault);
+      return { cell, need, glow, core, dot, parts, partDots, fault, pop: 0 };
     };
-    this.targets = Array.from(level.targetCell, (c, i) => socket(c, level.targetColor[i]));
-    this.crystals = Array.from(level.crystalCell, (c, i) => socket(c, level.crystalColor[i]));
+    this.targets = Array.from(level.targetCell, (c, i) => socket(c, level.targetColor[i], comp.targets[i]));
+    this.crystals = Array.from(level.crystalCell, (c, i) => socket(c, level.crystalColor[i], comp.crystals[i]));
     this.darks = Array.from(level.darkCell, (c) => socket(c, 0));
     this.relaySensors = Array.from(level.relayCell, (c) => socket(c, 0));
     this.relayLenses = Array.from(level.relayOut, (c) => socket(c, 0));
@@ -390,11 +404,22 @@ export class BoardRenderer {
   // ---------------------------------------------------------------- static drawing
   // Shapes are laid out in a 40-unit box centred on the cell (same numbers as ui/elements.ts).
 
-  /** The colour a bulb or ring needs: one dot, whatever the colour (one beam of it is enough). */
-  private colorDot(g: Graphics, x: number, y: number, mask: number): void {
+  /**
+   * The colour a bulb or ring needs: one dot when one beam of it is enough; when it must be
+   * composed, one smaller dot per beam it is made of (e.g. blue + yellow for a white ring).
+   */
+  private colorDot(g: Graphics, x: number, y: number, mask: number, parts: number[] = []): void {
     const k = this.cell / 40;
-    const col = theme.beam[mask];
-    g.circle(x, y, DOT_R * k).fill({ color: col, alpha: 0.35 }).stroke({ width: 1.2 * k, color: col, alpha: 1 });
+    if (parts.length < 2) {
+      const col = theme.beam[mask];
+      g.circle(x, y, DOT_R * k).fill({ color: col, alpha: 0.35 }).stroke({ width: 1.2 * k, color: col, alpha: 1 });
+      return;
+    }
+    parts.forEach((m, j) => {
+      const [px, py] = partPos(parts.length, j);
+      const col = theme.beam[m];
+      g.circle(x + px * k, y + py * k, PART_R * k).fill({ color: col, alpha: 0.35 }).stroke({ width: 1.1 * k, color: col, alpha: 1 });
+    });
   }
 
   private buildStatic(): void {
@@ -468,7 +493,7 @@ export class BoardRenderer {
       g.moveTo(x + Math.cos(Math.PI * 1.08) * hr, y + BULB_DY * k + Math.sin(Math.PI * 1.08) * hr)
         .arc(x, y + BULB_DY * k, hr, Math.PI * 1.08, Math.PI * 1.42)
         .stroke({ width: 1.6 * k, color: 0xffffff, alpha: 0.35, cap: 'round' });
-      this.colorDot(g, x, y + BULB_DY * k, L.targetColor[i]);
+      this.colorDot(g, x, y + BULB_DY * k, L.targetColor[i], this.targets[i]?.parts);
     }
 
     // Gates: a hoop of the required colour; light must go through it.
@@ -480,7 +505,7 @@ export class BoardRenderer {
       g.circle(x, y, 15 * k).stroke({ width: 4 * k, color: col, alpha: 1 });
       g.circle(x, y, 15 * k).stroke({ width: 1 * k, color: 0xffffff, alpha: 0.35 });
       g.circle(x, y, 11.5 * k).fill({ color: col, alpha: 0.08 });
-      this.colorDot(g, x, y, L.crystalColor[i]);
+      this.colorDot(g, x, y, L.crystalColor[i], this.crystals[i]?.parts);
     }
 
     // Bulbs that must stay dark: a bulb of dark glass with a crescent moon.
@@ -693,6 +718,11 @@ export class BoardRenderer {
     if (coreR > 0) s.core.circle(x, y, coreR * k).fill({ color: theme.beam[s.need], alpha: 0.9 });
     // Drawn white, tinted with the colour received.
     s.dot.clear().circle(x, y, DOT_R * k * 1.1).fill({ color: 0xffffff, alpha: 1 });
+    // A composition: each part lights up when its beam is in.
+    s.partDots.forEach((g, j) => {
+      const [px, py] = partPos(s.parts.length, j);
+      g.clear().circle(x + px * k, y + py * k, PART_R * k * 1.1).fill({ color: theme.beam[s.parts[j]], alpha: 1 }).stroke({ width: 1, color: 0xffffff, alpha: 0.9 });
+    });
   }
 
   private boardVisible = true;
@@ -1081,8 +1111,13 @@ export class BoardRenderer {
   }
 
   private paintSocket(sk: Socket, mask: number, dt: number, alpha: number): void {
-    sk.dot.tint = theme.beam[mask];
-    sk.dot.alpha = mask ? alpha : 0;
+    if (sk.parts.length >= 2) {
+      sk.dot.alpha = 0;
+      for (let j = 0; j < sk.parts.length; j++) sk.partDots[j].alpha = (mask & sk.parts[j]) === sk.parts[j] ? alpha : 0;
+    } else {
+      sk.dot.tint = theme.beam[mask];
+      sk.dot.alpha = mask ? alpha : 0;
+    }
     sk.core.alpha = mask === sk.need ? alpha : 0;
     if (sk.pop > 0) sk.pop = Math.max(0, sk.pop - dt * 2.5);
     if (mask) {

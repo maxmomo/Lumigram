@@ -9,6 +9,7 @@ import {
   createState, clearBoard, step, launch, place, move, remove, rotate, undo, canUndo, canEdit, applyHint, hintAvailable, predict,
   backToPlan, starsFor, isCorrect, placedCount, Phase, Ev, Act, type GameState,
 } from '../engine/game';
+import { compositions } from '../engine/beams';
 import type { BoardRenderer } from '../render/board';
 import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
@@ -517,6 +518,7 @@ export class GameController {
     let kind: ElementKind;
     let color = 0;
     let dir = 0;
+    let parts: number[] = [];
     if (type === Cell.Source) {
       const i = L.sourceCell.indexOf(cell);
       kind = 'source';
@@ -525,9 +527,11 @@ export class GameController {
     } else if (type === Cell.Target) {
       kind = 'target';
       color = L.targetColor[L.targetOf[cell]];
+      parts = compositions(L).targets[L.targetOf[cell]];
     } else if (type === Cell.Crystal) {
       kind = 'crystal';
       color = L.crystalColor[L.crystalOf[cell]];
+      parts = compositions(L).crystals[L.crystalOf[cell]];
     } else if (type === Cell.Wall) kind = 'wall';
     else if (type === Cell.Dark) kind = 'dark';
     else if (type === Cell.Portal) kind = 'portal';
@@ -540,16 +544,16 @@ export class GameController {
     } else return;
     const fixed = isPieceCell(type) && s.item[cell] < 0;
     const tag = !fixed ? '' : L.turnable[cell] ? t('piece_tourne') : t('piece_fixe');
-    this.showInfo(kind, color, dir, this.board.cx(cell), this.board.cy(cell), tag, this.board.cellSize * 0.55);
+    this.showInfo(kind, color, dir, this.board.cx(cell), this.board.cy(cell), tag, this.board.cellSize * 0.55, parts);
   }
 
   /** Bubble above (or below) the point (x, y): icon, name, one sentence. */
-  private showInfo(kind: ElementKind, color: number, dir: number, x: number, y: number, tag: string, gap: number): void {
+  private showInfo(kind: ElementKind, color: number, dir: number, x: number, y: number, tag: string, gap: number, parts: number[] = []): void {
     const el = this.el.info;
     el.querySelector('.info-icon')!.innerHTML = elementSvg(kind, color, dir);
     el.querySelector('b')!.textContent = elementTitle(kind);
     el.querySelector('.info-tag')!.textContent = tag;
-    el.querySelector('p')!.textContent = elementText(kind, color);
+    el.querySelector('p')!.textContent = elementText(kind, color, parts);
     el.hidden = false;
     el.classList.remove('below');
     const w = el.offsetWidth;

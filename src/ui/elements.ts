@@ -159,11 +159,15 @@ export function pieceSvg(kind: PieceKind, color = 0): string {
 }
 
 /** "magenta (red + blue)". */
-export function colorLabel(mask: number): string {
+/**
+ * Name of a colour, with what it is made of: the beams that compose it in this level when
+ * given (e.g. "blanc (bleu + jaune)"), else its primaries.
+ */
+export function colorLabel(mask: number, made: number[] = []): string {
   const name = t(`coul_${MASK_NAME[mask]}` as Key);
   if (popcount(mask) < 2) return name;
-  const parts = [1, 2, 4].filter((p) => mask & p).map((p) => t(`coul_${MASK_NAME[p]}` as Key));
-  return `${name} (${parts.join(' + ')})`;
+  const from = made.length >= 2 ? made : [1, 2, 4].filter((p) => mask & p);
+  return `${name} (${from.map((p) => t(`coul_${MASK_NAME[p]}` as Key)).join(' + ')})`;
 }
 
 const TITLE: Record<ElementKind, Key> = {
@@ -182,8 +186,8 @@ export function elementTitle(kind: ElementKind): string {
 }
 
 /** One sentence on what the element does (with its colour). */
-export function elementText(kind: ElementKind, color = 0): string {
-  return t(TEXT[kind], { c: color ? colorLabel(color) : '' });
+export function elementText(kind: ElementKind, color = 0, made: number[] = []): string {
+  return t(TEXT[kind], { c: color ? colorLabel(color, made) : '' });
 }
 
 /** The elements a level uses, in teaching order, with a representative colour. */
