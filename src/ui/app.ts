@@ -22,14 +22,23 @@ import { COLOR_MASK } from '../engine/level';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
 import { resolveTheme, setTheme, theme, type ThemePref } from '../theme';
-import { GLYPHS, LETTER_LEVELS, PAGES, PHRASE, SKY_STEP, SKY_W, constellation, letterAt, letterSlot, phraseState } from './story';
+import { CODE, LETTER_LEVELS, PAGES, SKY_STEP, SKY_W, codeOk, constellation } from './story';
 
-/** Seconds the board stays up for the light to draw a letter, before the result screen. */
-const GLYPH_TIME = 2.6;
+/** Seconds the light lingers on the board, on the levels that draw a letter. */
+const LINGER = 2.4;
 
 /** Notebook pages unlocked: one per milestone chapter finished. */
 const pagesUnlocked = (stars: number[]): number =>
   PAGES.filter((p) => CHAPTERS[p.after - 1] && LEVELS.slice(CHAPTERS[p.after - 1].from - 1, CHAPTERS[p.after - 1].to).every((l) => (stars[l.id - 1] ?? 0) > 0)).length;
+/** Every main level lit at least once: the lock of the notebook appears. */
+const allLit = (stars: number[]): boolean => LEVELS.every((l) => (stars[l.id - 1] ?? 0) > 0);
+/** Entries of the notebook: its pages so far, then the lock. */
+const journalEntries = (d: { stars: number[] }): number => pagesUnlocked(d.stars) + (allLit(d.stars) ? 1 : 0);
+/** Share of the game completed, in %: every level, the secret ones included (97 % without them). */
+const completion = (stars: number[]): number => {
+  const all = [...LEVELS, ...BONUS];
+  return Math.round((100 * all.filter((l) => (stars[l.id - 1] ?? 0) > 0).length) / all.length);
+};
 
 /** Easter eggs, in the order the settings count them. */
 export const EGGS = ['disco', 'fiat', 'answer', 'night', 'party'] as const;
@@ -60,10 +69,12 @@ export class App {
   private livesTimer: ReturnType<typeof setInterval> | null = null;
   private heartsTimer: ReturnType<typeof setInterval> | null = null;
   /** What the last win changed, for the result screen. */
-  private lastWin: { letter?: boolean; page?: boolean } & { streak: number; record: boolean; chapterDone: number; coins: number } = { streak: 0, record: false, chapterDone: -1, coins: 0 };
+  private lastWin: { page?: boolean } & { streak: number; record: boolean; chapterDone: number; coins: number } = { streak: 0, record: false, chapterDone: -1, coins: 0 };
   /** Quick taps counted for the easter eggs. */
   private taps: Record<string, number[]> = {};
   private secretTimer: ReturnType<typeof setTimeout> | null = null;
+  /** The letters on the wheels of the lock (kept while the app runs). */
+  private lockWord = 'AAAAAAA';
   private nightShown = false;
 
   constructor(
@@ -168,14 +179,11 @@ export class App {
     if (justDone) d.lives = fullLives(Date.now());
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     if (json.id === 42) this.foundEgg('answer');
-    // The message hidden in the light: on some levels, once won, the light draws a letter.
-    const slot = letterSlot(json.id);
-    this.lastWin.letter = slot >= 0 && !d.letters.includes(slot);
-    if (this.lastWin.letter) {
-      d.letters.push(slot);
-      this.board.showGlyph(GLYPHS[letterAt(getLang(), slot)]);
-      this.game.extendWin(GLYPH_TIME);
-      setTimeout(() => sfx.secret(), 900);
+    // The riddle: on some levels the solved light draws a letter. It lingers a moment, every
+    // time, and nothing more: no text, nothing recorded. Whoever looks will see it.
+    if (LETTER_LEVELS.includes(json.id)) {
+      this.board.lingerLight(LINGER);
+      this.game.extendWin(LINGER - 0.6);
     }
     this.lastWin.page = pagesUnlocked(d.stars) > pagesBefore;
     if (json.id <= LEVELS.length) {
@@ -303,11 +311,11 @@ export class App {
     }
     this.renderHearts($('home-hearts'));
     this.renderHomeChapter(id);
-    // The notebook appears with its first page (or letter); a dot while something is unread.
+    // The notebook appears with its first page; a dot while something is unread (a page, the lock).
     const d = this.save.data;
-    const pages = pagesUnlocked(d.stars);
-    $('home-journal').hidden = pages === 0 && d.letters.length === 0;
-    $('home-journal').classList.toggle('new', pages > d.pagesRead || d.letters.length > d.lettersRead);
+    const entries = journalEntries(d);
+    $('home-journal').hidden = entries === 0;
+    $('home-journal').classList.toggle('new', entries > d.pagesRead);
     $('home-achievements').hidden = $('home-leaderboard').hidden = !this.games.available;
   }
 
@@ -329,15 +337,15 @@ export class App {
 
   /**
    * The sky: one star per level won (brighter with more stars), one constellation per chapter,
-   * joined and named once the chapter is complete. Stars of the letters found shine gold.
-   * At the bottom, a constellation no chapter explains: the Prism, lit once the message is read.
+   * joined and named once the chapter is complete. Stars of the levels that draw a letter shine
+   * gold. At the bottom, a constellation no chapter explains: the Prism, lit once the lock opens.
    */
   private renderSky(): void {
     const d = this.save.data;
     const lit = LEVELS.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
     $('sky-count').textContent = t('ciel_compte', { n: lit });
     const H = 76 + CHAPTERS.length * SKY_STEP + 150;
-    const goldIds = new Set(LETTER_LEVELS.filter((_, i) => d.letters.includes(i)));
+    const goldIds = new Set(LETTER_LEVELS);
     let lines = '';
     let stars = '';
     let names = '';
@@ -362,8 +370,8 @@ export class App {
         stars += `<circle class="${cls}" style="animation-delay:-${delay.toFixed(2)}s" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}"/>`;
       });
     });
-    // The Prism: three stars in a triangle, and its fan of colours once the message is complete.
-    const open = d.letters.length >= LETTER_LEVELS.length;
+    // The Prism: three stars in a triangle, and its fan of colours once the lock is open.
+    const open = d.prismOpen;
     const py = 76 + CHAPTERS.length * SKY_STEP + 40;
     const tri: [number, number][] = [[SKY_W / 2, py - 26], [SKY_W / 2 + 30, py + 24], [SKY_W / 2 - 30, py + 24]];
     let prism = '';
@@ -389,13 +397,12 @@ export class App {
     requestAnimationFrame(() => (el.scrollTop = Math.max(0, ((76 + cur * SKY_STEP) / H) * el.scrollHeight - el.clientHeight / 2)));
   }
 
-  /** The inventor's notebook: the pages cleared so far, then the message hidden in the light. */
+  /** The inventor's notebook: the pages cleared so far, then the lock once every level is done. */
   private renderJournal(): void {
     const d = this.save.data;
     const pages = pagesUnlocked(d.stars);
-    const lang = getLang();
     const sketchColor: Record<string, number> = { filter: 1, dichroic: 4, source: 7 };
-    let html = `<p class="j-intro">${t('carnet_intro')}</p>`;
+    let html = `<p class="j-intro">${t('carnet_intro')}<span class="j-done mono">${t('completion', { n: completion(d.stars) })}</span></p>`;
     PAGES.forEach((p, i) => {
       if (i < pages) {
         html +=
@@ -406,24 +413,24 @@ export class App {
         html += `<article class="page locked"><span class="page-num mono">${i + 1}</span><h3>· · ·</h3><p>${t('page_fermee')}</p></article>`;
       }
     });
-    const state = phraseState(lang, d.letters);
-    const complete = d.letters.length >= LETTER_LEVELS.length;
     const ended = BONUS.length > 0 && (d.stars[BONUS[BONUS.length - 1].id - 1] ?? 0) > 0;
-    html +=
-      `<section class="phrase${complete ? ' complete' : ''}"><h3>${t('phrase_titre')}</h3>` +
-      `<div class="phrase-letters">${PHRASE[lang]
-        .split(' ')
-        .map((_, wi, words) => {
-          const start = words.slice(0, wi).reduce((n, w) => n + w.length + 1, 0);
-          return `<span class="word">${state
-            .slice(start, start + words[wi].length)
-            .map((ch) => `<span class="ltr${ch ? ' on' : ''}">${ch ?? ''}</span>`)
-            .join('')}</span>`;
-        })
-        .join('')}</div>` +
-      (d.letters.length === 0 ? `<p class="j-hint">${t('phrase_vide')}</p>` : '') +
-      (complete && !ended ? `<p class="j-hint">${t('prisme_texte')}</p><button class="btn btn-primary" id="j-prism">${t('prisme_ouvrir')}</button>` : '') +
-      `</section>`;
+    // The lock: only once every level is lit, so that no letter can be guessed from the others.
+    if (allLit(d.stars)) {
+      const word = d.prismOpen ? CODE : this.lockWord;
+      html +=
+        `<section class="lock${d.prismOpen ? ' open' : ''}"><h3>${t('serrure_titre')}</h3>` +
+        `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
+        `<div class="wheels">${[...word]
+          .map(
+            (ch, i) =>
+              `<div class="wheel" data-i="${i}"><button class="wh-up" aria-label="+" data-i="${i}" data-d="1"${d.prismOpen ? ' disabled' : ''}></button>` +
+              `<span class="wh-ch mono">${ch}</span>` +
+              `<button class="wh-dn" aria-label="-" data-i="${i}" data-d="-1"${d.prismOpen ? ' disabled' : ''}></button></div>`,
+          )
+          .join('')}</div>` +
+        (d.prismOpen && !ended ? `<button class="btn btn-primary" id="j-prism">${t('prisme_ouvrir')}</button>` : '') +
+        `</section>`;
+    }
     // The last page, written once the Prism is lit to the end.
     if (ended)
       html +=
@@ -432,9 +439,39 @@ export class App {
         `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p></article>`;
     $('journal').innerHTML = html;
     $('journal').querySelector('#j-prism')?.addEventListener('click', () => this.openSecret());
-    d.pagesRead = pages;
-    d.lettersRead = d.letters.length;
+    $('journal')
+      .querySelectorAll<HTMLButtonElement>('.wheel button')
+      .forEach((b) => b.addEventListener('click', () => this.turnWheel(Number(b.dataset.i), Number(b.dataset.d))));
+    d.pagesRead = journalEntries(d);
     this.save.save();
+  }
+
+  /** One wheel of the lock turns by a letter. The right word opens it. */
+  private turnWheel(i: number, step: number): void {
+    const d = this.save.data;
+    if (d.prismOpen) return;
+    const w = [...this.lockWord];
+    w[i] = String.fromCharCode(65 + ((w[i].charCodeAt(0) - 65 + step + 26) % 26));
+    this.lockWord = w.join('');
+    const el = $('journal').querySelector(`.wheel[data-i="${i}"]`);
+    const ch = el?.querySelector('.wh-ch');
+    if (ch) {
+      ch.textContent = w[i];
+      ch.classList.remove(step > 0 ? 'roll-dn' : 'roll-up');
+      void (ch as HTMLElement).offsetWidth;
+      ch.classList.add(step > 0 ? 'roll-up' : 'roll-dn');
+    }
+    sfx.place();
+    haptics.tap();
+    if (!codeOk(this.lockWord)) return;
+    // Open: the wheels light up one after the other, then the secret chapter is there.
+    d.prismOpen = true;
+    void this.save.flush();
+    haptics.success();
+    const lock = $('journal').querySelector('.lock');
+    lock?.classList.add('opening');
+    setTimeout(() => sfx.secret(), 300);
+    setTimeout(() => this.renderJournal(), 1900);
   }
 
   /** The secret chapter: on the map, after the last chapter. */
@@ -469,7 +506,7 @@ export class App {
         const locked = lvl.id > d.unlocked;
         const stars = d.stars[lvl.id - 1] ?? 0;
         const b = document.createElement('button');
-        b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${lvl.id === d.current ? ' current' : ''}`;
+        b.className = `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${lvl.id === d.current ? ' current' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
         b.innerHTML =
           `<span class="lvl-bulb">${bulbSvg(BEAM_CSS[levelColor(lvl)])}</span>` +
           `<span class="lvl-num mono">${pad2(lvl.id)}</span>` +
@@ -481,8 +518,8 @@ export class App {
       }
       list.appendChild(sec);
     });
-    // The Prism, once the message hidden in the light is complete.
-    if (d.letters.length >= LETTER_LEVELS.length && BONUS.length) {
+    // The Prism, once the lock of the notebook is open.
+    if (d.prismOpen && BONUS.length) {
       const got = BONUS.reduce((sum, l) => sum + (d.stars[l.id - 1] ?? 0), 0);
       const sec = document.createElement('section');
       sec.className = 'chapter prism-ch';
@@ -590,9 +627,8 @@ export class App {
     const story = $('win-story');
     const last = BONUS.length > 0 && json.id === BONUS[BONUS.length - 1].id;
     const lines = [
-      this.lastWin.letter ? `${t('lettre_vue')} <b>${t('lettre_note')}</b>` : '',
       this.lastWin.page ? t('nouvelle_page') : '',
-      last ? `${t('fin_prisme')} <b>${t('lettre_note')}</b>` : '',
+      last ? t('fin_prisme') : '',
     ].filter(Boolean);
     story.innerHTML = lines.join('<br>');
     story.hidden = !lines.length;

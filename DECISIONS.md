@@ -276,14 +276,18 @@ Le joueur trouvait le style néon d'origine trop marqué « généré par IA » 
 
 ## Le fil rouge : la lumière de l'inventeur
 
-Le joueur voulait « un peu plus qu'un jeu par niveau » : un fil rouge discret, mystérieux, qui accroche. Quatre couches se répondent. Aucune n'est expliquée d'avance, chacune se découvre en jouant.
+Le joueur voulait un fil rouge mystérieux, une vraie énigme en easter egg, qui débloque un chapitre caché pour finir le jeu à 100 %. Rien ne se remplit tout seul : il faut remarquer, noter, déduire.
 
-- **Le carnet de l'inventeur** (icône livre en haut de l'accueil). Dix pages se débloquent à la fin de certains chapitres (1, 3, 4, 10, 12, 14, 19, 22, 27, 30), chacune avec un croquis de l'objet du moment. Les pages fermées restent visibles (« Page encore illisible »). Un point doré sur l'icône signale une page ou une lettre non lue.
-- **Le message dans la lumière.** 23 niveaux répartis dans tout le jeu (`LETTER_LEVELS` dans `src/ui/story.ts`) cachent chacun une lettre. À la victoire, le plateau s'assombrit et la lumière dessine la lettre, point par point, en lettres 5 × 7 (≈ 2,6 s de plus avant l'écran de victoire). La ligne « La lumière a dessiné une lettre… Notée dans le carnet » le confirme. Les lettres forment « LE BLANC CACHE UN ARC EN CIEL » (anglais : « WHITE LIGHT HIDES A RAINBOW », 23 lettres aussi, pour que le même niveau donne la même case dans les deux langues).
-- **Le ciel.** Chaque chapitre est une constellation (positions tirées d'une graine, reliées par plus proche voisin) dont les étoiles s'allument avec les étoiles gagnées. Les étoiles des niveaux à lettre sont dorées. En bas, trois étoiles fantômes en triangle attendent.
-- **Le Prisme**, chapitre secret. Quand le message est complet, le triangle s'allume dans le ciel et éclate en rouge, vert et bleu. Le carnet propose « Suivre la lumière », et un chapitre « Le Prisme » apparaît sous la carte, après le chapitre 30. Ses 6 niveaux (181 à 186, `src/levels/bonus/`) utilisent un objet qu'on ne voit nulle part ailleurs : le **vrai prisme**, qui étale la lumière (rouge à gauche, vert tout droit, bleu à droite). Il illustre la phrase : le blanc cache un arc-en-ciel. Ils se débloquent l'un après l'autre et ne comptent ni dans la progression principale ni dans « Continuer ». Le dernier écrit une ultime page du carnet.
-
-Choix :
-- **Pas de texte d'intro ni de tutoriel.** Le mystère tient à ce qu'on découvre seul : un plateau qui s'assombrit, un livre qui apparaît, des étoiles dorées.
-- **Physique respectée.** Le vrai prisme ne fait que séparer les primaires d'un faisceau ; il ne crée aucune couleur. Le solveur (TS et C) et le générateur le gèrent : les 6 niveaux ont une solution unique, vérifiée par `tests/unique-d.test.ts`.
-- **Sauvegarde :** `letters` (cases trouvées), `pagesRead`, `lettersRead`. Rien ne se perd si on change de langue.
+- **L'énigme : ECLIPSE.** Sept niveaux (28, 57, 76, 87, 135, 141, 166 : `LETTER_LEVELS` dans `src/ui/story.ts`) sont dessinés à la main (`scripts/letter-levels.ts`). Une fois résolus, leurs faisceaux tracent eux-mêmes une lettre : E, C, L, I, P, S, E. À la victoire, la lumière reste un peu plus longtemps (2,4 s), le reste du plateau s'assombrit et les faisceaux respirent. Aucun texte, rien d'enregistré : celui qui regarde voit la lettre.
+  - Les faisceaux ne vont qu'en lignes droites et à angle droit : le mot n'utilise que des lettres « carrées ». Il est identique en français et en anglais, pour que les joueurs puissent s'entraider.
+  - Rejouer un niveau redessine toujours sa lettre : on peut remonter le fil.
+  - `buildLetter` vérifie que les cases éclairées par la solution sont exactement la lettre, puis ajoute des murs (ou des ampoules de nuit à partir du chapitre 12), hors de la lettre, jusqu'à ce que la solution soit unique. `tests/story.test.ts` le vérifie, et vérifie aussi qu'aucun autre niveau ne dessine une de ces formes par hasard.
+  - Le niveau 57 (C) a moins d'objets que ses voisins : les ampoules de nuit n'existent pas encore à ce stade. Il est exempté de la règle « de plus en plus d'objets ».
+- **Remonter le fil :**
+  - **Le carnet de l'inventeur.** Neuf pages se débloquent avec les chapitres. Sept sont des indices, une par lettre, dans l'ordre, qui évoquent le chapitre où chercher (« Là où les filtres se croisent, la cinquième lettre fait une boucle »). La dernière donne la définition du mot (« ce qui éteint la lumière en plein jour »).
+  - **La carte.** Une fois joués, les niveaux à lettre gardent un minuscule reflet doré sur leur ampoule.
+  - **Le ciel.** Une constellation par chapitre ; les étoiles des niveaux à lettre sont dorées.
+- **La serrure.** Elle n'apparaît dans le carnet qu'une fois les 180 niveaux réussis : sinon, quelqu'un qui a trouvé « ECLI » devinerait la fin. Sept molettes de lettres ; le bon mot ouvre le Prisme (`prismOpen` dans la sauvegarde), un mauvais ne fait rien.
+- **Le Prisme**, chapitre secret. Le triangle s'allume dans le ciel, « Suivre la lumière » mène à la carte, où un chapitre doré suit le chapitre 30. Ses 6 niveaux (181 à 186, `src/levels/bonus/`) utilisent un objet qu'on ne voit nulle part ailleurs : le **vrai prisme**, qui étale la lumière (rouge à gauche, vert tout droit, bleu à droite). Ils se débloquent l'un après l'autre. Le dernier écrit une ultime page du carnet.
+- **100 %.** Le carnet affiche la part du jeu terminée, niveaux secrets compris : 180 niveaux sur 186 font 97 %. Il manque quelque chose, sans dire quoi.
+- **Physique respectée.** Le vrai prisme ne fait que séparer les primaires d'un faisceau ; il ne crée aucune couleur. Le solveur (TS et C) et le générateur le gèrent : les 6 niveaux secrets ont une solution unique (`tests/unique-d.test.ts`).

@@ -135,10 +135,8 @@ export class BoardRenderer {
   private readonly pieceLayer = new Container();
   private readonly fxLayer = new Container();
   private readonly dragLayer = new Container();
-  /** Over everything: the veil and the dots of a letter drawn by the light. */
-  private readonly glyphLayer = new Container();
-  private readonly glyphVeil = new Graphics();
-  private glyphPitch = 1;
+  /** Over the board but under the light: dims everything else while the light lingers. */
+  private readonly veil = new Graphics();
   private readonly particles: Particles;
   private readonly cellMark: Graphics = new Graphics();
   private readonly hintRing: Sprite;
@@ -148,12 +146,12 @@ export class BoardRenderer {
   private moteAcc = 0;
   /** Cell of the last piece set down: its view bounces once assigned. */
   private popCell = -1;
-  /** A letter drawn by the light (the hidden message): its dots, when each appears. */
-  private glyphDots: Sprite[] = [];
-  private glyphAt: number[] = [];
-  private glyphT = -1;
   /** Easter egg: every beam slowly cycles through the rainbow. */
   disco = false;
+  /** The light lingering after the win (letter levels): seconds since it began. */
+  private lingerT = 0;
+  private lingerDur = 0;
+  private lingering = false;
 
   private level: Level | null = null;
   private cell = 40;
@@ -216,10 +214,10 @@ export class BoardRenderer {
     this.applyBlend();
     this.stage.addChild(
       this.bg, this.staticLayer, this.cellMark, this.ghostLayer, this.glowLayer, this.lineLayer, this.coreLayer,
-      this.socketLayer, this.pieceLayer, this.fxLayer, this.particles.view, this.dragLayer, this.glyphLayer,
+      this.socketLayer, this.pieceLayer, this.fxLayer, this.particles.view, this.dragLayer,
     );
-    this.glyphVeil.alpha = 0;
-    this.glyphLayer.addChild(this.glyphVeil);
+    this.veil.alpha = 0;
+    this.stage.addChildAt(this.veil, this.stage.getChildIndex(this.ghostLayer));
   }
 
   /** Glows add up on a dark page; on a light page they are laid over normally. */
@@ -347,9 +345,9 @@ export class BoardRenderer {
       r.t = r.dur = 1;
       r.s.alpha = 0;
     }
-    this.glyphT = -1;
-    this.glyphVeil.alpha = 0;
-    for (const d of this.glyphDots) d.alpha = 0;
+    this.lingering = false;
+    this.veil.alpha = 0;
+    this.glowLayer.alpha = 1;
     for (const s of [...this.targets, ...this.crystals, ...this.darks, ...this.relaySensors, ...this.relayLenses]) {
       s.fault.alpha = 0;
       s.pop = 0;
@@ -777,44 +775,16 @@ export class BoardRenderer {
   }
 
   /**
-   * The hidden message: after the win, the light draws a 5 x 7 pixel letter over the board,
-   * dot by dot, holds it, and lets it fade. `rows` = the glyph ('#' = lit).
+   * After the win, the light stays a moment longer while the rest of the board dims, and
+   * breathes softly: on some levels, its shape is worth a look.
    */
-  showGlyph(rows: string[], delay = 0.9): void {
+  lingerLight(duration: number, delay = 0.6): void {
     const L = this.level;
     if (!L) return;
-    const pitch = this.cell * 0.72;
-    const x0 = this.ox + (L.cols * this.cell) / 2 - 2 * pitch;
-    const y0 = this.oy + (L.rows * this.cell) / 2 - 3 * pitch;
-    let n = 0;
-    rows.forEach((row, y) =>
-      [...row].forEach((ch, x) => {
-        if (ch !== '#') return;
-        let d = this.glyphDots[n];
-        if (!d) {
-          // A pixel of light: a soft dot with its glow.
-          d = new Sprite(this.tex.dot);
-          d.anchor.set(0.5);
-          const core = new Graphics();
-          d.addChild(core);
-          this.glyphLayer.addChild(d);
-          this.glyphDots.push(d);
-        }
-        d.blendMode = theme.additive ? 'add' : 'normal';
-        d.position.set(x0 + x * pitch, y0 + y * pitch);
-        d.tint = theme.accent;
-        (d.children[0] as Graphics).clear().circle(0, 0, 9).fill(theme.additive ? 0xfff3c4 : theme.accent);
-        d.alpha = 0;
-        this.glyphPitch = pitch;
-        this.glyphAt[n] = delay + n * 0.045;
-        n++;
-      }),
-    );
-    for (let i = n; i < this.glyphDots.length; i++) this.glyphDots[i].alpha = 0;
-    this.glyphAt.length = n;
-    this.glyphT = 0;
-    // The board darkens a little so the letter reads over the beams.
-    this.glyphVeil.clear().roundRect(this.ox, this.oy, L.cols * this.cell, L.rows * this.cell, this.cell * 0.2).fill({ color: theme.bg, alpha: 1 });
+    this.veil.clear().rect(this.ox - this.cell * 0.1, this.oy - this.cell * 0.1, L.cols * this.cell + this.cell * 0.2, L.rows * this.cell + this.cell * 0.2).fill({ color: theme.bg, alpha: 1 });
+    this.lingerT = -delay;
+    this.lingerDur = duration;
+    this.lingering = true;
   }
 
   /** A piece was set down on `cell`: it bounces in place, a ring spreads under it. */
@@ -1131,26 +1101,19 @@ export class BoardRenderer {
       this.flash.width = this.flash.height = this.cell * (0.6 + 2.6 * this.flashT);
     } else if (this.flash.alpha !== 0) this.flash.alpha = 0;
 
-    // ---- the letter drawn by the light
-    if (this.glyphT >= 0) {
-      this.glyphT += dt;
-      const start = this.glyphAt.length ? this.glyphAt[0] : 0;
-      const end = this.glyphAt.length ? this.glyphAt[this.glyphAt.length - 1] + 1.6 : 0;
-      const fade = Math.max(0, Math.min(1, (end + 0.8 - this.glyphT) / 0.8));
-      this.glyphVeil.alpha = Math.min(1, Math.max(0, (this.glyphT - start + 0.4) / 0.5)) * fade * 0.72;
-      for (let i = 0; i < this.glyphAt.length; i++) {
-        const d = this.glyphDots[i];
-        const t = this.glyphT - this.glyphAt[i];
-        d.alpha = t < 0 ? 0 : Math.min(1, t / 0.15) * fade * (0.88 + 0.12 * Math.sin(this.time * 6 + i));
-        // Halo around a crisp round core: each dot is one pixel of the letter.
-        const s = (this.glyphPitch * (1.25 + 0.6 * Math.max(0, 1 - t / 0.25))) / this.tex.dot.width;
-        d.scale.set(s);
-        const core = d.children[0];
-        core.scale.set((this.glyphPitch * 0.3) / 9 / s);
-      }
-      if (this.glyphT > end + 0.8) {
-        this.glyphT = -1;
-        this.glyphVeil.alpha = 0;
+    // ---- the light lingering on its own
+    if (this.lingering) {
+      this.lingerT += dt;
+      const t = this.lingerT;
+      if (t >= 0) {
+        const fade = Math.max(0, Math.min(1, (this.lingerDur - t) / 0.7));
+        this.veil.alpha = Math.min(1, t / 0.7) * fade * 0.82;
+        this.glowLayer.alpha = 1 - 0.3 * (0.5 - 0.5 * Math.cos(t * 2.6)) * fade;
+        if (t >= this.lingerDur) {
+          this.lingering = false;
+          this.veil.alpha = 0;
+          this.glowLayer.alpha = 1;
+        }
       }
     }
 

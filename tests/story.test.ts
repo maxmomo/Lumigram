@@ -1,53 +1,63 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, BONUS, levelById } from '../src/levels';
-import { GLYPHS, LETTER_LEVELS, PAGES, PHRASE, letterAt, letterSlot, phraseState } from '../src/ui/story';
+import { compileLevel } from '../src/engine/level';
+import { createBeams, propagate } from '../src/engine/beams';
+import { CODE, LETTER_LEVELS, PAGES, codeOk } from '../src/ui/story';
+import { LETTER_GLYPHS } from '../scripts/letter-levels';
 import fr from '../src/i18n/fr.json';
 import en from '../src/i18n/en.json';
 
-describe('the message in the light', () => {
-  it('has one letter per letter level, in both languages', () => {
-    for (const lang of ['fr', 'en'] as const) {
-      expect(PHRASE[lang].replace(/ /g, '').length, lang).toBe(LETTER_LEVELS.length);
-    }
-  });
+/** The board as text once solved: '#' where light shines, '.' elsewhere. */
+function litBoard(id: number): string[] {
+  const l = levelById(id)!;
+  const L = compileLevel({ ...l, fixed: [...(l.fixed ?? []).filter((p) => !p.turn), ...(l.turned ?? []), ...l.solution], turned: [], inventory: [] });
+  const B = createBeams(L);
+  propagate(L, L.type, L.param, B);
+  const rows = Array.from({ length: l.rows }, () => Array(l.cols).fill('.'));
+  for (let c = 0; c < L.cells; c++) for (let d = 0; d < 4; d++) if (B.out[c * 4 + d]) rows[Math.floor(c / l.cols)][c % l.cols] = '#';
+  l.targets.forEach((t, i) => B.targetMask[i] && (rows[t.at[1]][t.at[0]] = '#'));
+  return rows.map((r) => r.join(''));
+}
 
-  it('can draw every letter', () => {
-    for (const lang of ['fr', 'en'] as const)
-      for (const ch of PHRASE[lang].replace(/ /g, '')) {
-        expect(GLYPHS[ch], ch).toBeDefined();
-        expect(GLYPHS[ch].length).toBe(7);
-        for (const row of GLYPHS[ch]) expect(row).toMatch(/^[#.]{5}$/);
-      }
-  });
+/** The lit shape, cropped to its bounding box. */
+function crop(rows: string[]): string[] {
+  const ys = rows.map((r, y) => (r.includes('#') ? y : -1)).filter((y) => y >= 0);
+  const xs = rows.flatMap((r) => [...r].map((ch, x) => (ch === '#' ? x : -1))).filter((x) => x >= 0);
+  const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+  return rows.slice(ys[0], ys[ys.length - 1] + 1).map((r) => r.slice(x0, x1 + 1));
+}
 
-  it('hides its letters in main levels, one per level, spread over the game', () => {
-    expect(new Set(LETTER_LEVELS).size).toBe(LETTER_LEVELS.length);
+describe('the riddle: ECLIPSE', () => {
+  it('seven levels, in order, spread over the game', () => {
+    expect(LETTER_LEVELS.length).toBe(CODE.length);
     expect([...LETTER_LEVELS].sort((a, b) => a - b)).toEqual(LETTER_LEVELS);
-    for (const id of LETTER_LEVELS) {
-      expect(id).toBeGreaterThan(6);
-      expect(id).toBeLessThanOrEqual(LEVELS.length);
-      expect(LEVELS[id - 1].tutorial ?? false).toBe(false);
-    }
-    LETTER_LEVELS.forEach((id, i) => expect(letterSlot(id)).toBe(i));
-    expect(letterSlot(1)).toBe(-1);
+    for (const id of LETTER_LEVELS) expect(id > 6 && id <= LEVELS.length, `level ${id}`).toBe(true);
   });
 
-  it('reveals the letters found and only those', () => {
-    const state = phraseState('fr', [0, 2]);
-    expect(state[0]).toBe('L');
-    expect(state[1]).toBeNull();
-    expect(state[2]).toBe(' ');
-    expect(state[3]).toBe('B');
-    expect(letterAt('fr', 0)).toBe('L');
+  it('the solved light of each draws its letter, and nothing else', () => {
+    LETTER_LEVELS.forEach((id, i) => expect(crop(litBoard(id)), `level ${id}`).toEqual(LETTER_GLYPHS[CODE[i]]));
   });
 
-  it('has a text for every notebook page', () => {
+  it('no other level spells a letter by chance in its light... at least not these shapes', () => {
+    const shapes = new Set(Object.values(LETTER_GLYPHS).map((g) => g.join('/')));
+    for (const l of LEVELS) if (!LETTER_LEVELS.includes(l.id)) expect(shapes.has(crop(litBoard(l.id)).join('/')), `level ${l.id}`).toBe(false);
+  });
+
+  it('the lock takes the word, whatever the case', () => {
+    expect(codeOk('ECLIPSE')).toBe(true);
+    expect(codeOk('eclipse')).toBe(true);
+    expect(codeOk('ECLIPSA')).toBe(false);
+  });
+
+  it('every notebook page has its text, in both languages', () => {
     PAGES.forEach((_, i) => {
       for (const d of [fr, en] as Record<string, string>[]) {
         expect(d[`page_${i + 1}_t`]).toBeTruthy();
         expect(d[`page_${i + 1}`]).toBeTruthy();
       }
     });
+    // A clue page comes with the chapter of each letter.
+    for (const id of LETTER_LEVELS) expect(PAGES.some((p) => p.after === Math.ceil(id / 6)), `level ${id}`).toBe(true);
   });
 });
 

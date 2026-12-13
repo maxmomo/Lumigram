@@ -1,67 +1,35 @@
 /**
  * The thread through the game (see DECISIONS.md, "Le fil rouge"):
  * - the sky: every level won lights a star; a chapter is a constellation, named once complete;
- * - the notebook of the inventor who left the workshop: a page per milestone;
- * - a message hidden in the light: on some levels, once won, the light draws a letter. The
- *   letters, in the notebook, spell a sentence; complete, it opens the secret chapter, the Prism.
+ * - the notebook of the inventor who left the workshop: a page per milestone, some of them clues;
+ * - a riddle: on seven levels, the solved light draws a letter on the board. Nothing records it:
+ *   the player has to notice. Once every level is done, a lock appears in the notebook; the
+ *   word (ECLIPSE) opens the secret chapter, the Prism.
  */
-import type { Lang } from '../i18n';
 
-/** The hidden sentence (same number of letters in both languages: one per slot). */
-export const PHRASE: Record<Lang, string> = {
-  fr: 'LE BLANC CACHE UN ARC EN CIEL',
-  en: 'WHITE LIGHT HIDES A RAINBOW',
-};
-const letters = (lang: Lang) => PHRASE[lang].replace(/ /g, '');
+/** The word of the lock (the same in both languages). */
+export const CODE = 'ECLIPSE';
 
-/** The level that reveals each letter (slot i of the sentence, spaces skipped). Spread over the game. */
-export const LETTER_LEVELS = [9, 17, 24, 32, 40, 47, 55, 63, 71, 78, 86, 94, 102, 109, 117, 125, 133, 140, 148, 156, 164, 171, 179];
+/** The levels whose solved light draws each letter of the code, in order. */
+export const LETTER_LEVELS = [28, 57, 76, 87, 135, 141, 166];
 
-/** Slot revealed by a level, -1 if none. */
-export const letterSlot = (id: number): number => LETTER_LEVELS.indexOf(id);
-/** Letter of a slot in a language. */
-export const letterAt = (lang: Lang, slot: number): string => letters(lang)[slot];
-
-/** The sentence as found so far: one entry per character, null for a letter not found yet. */
-export function phraseState(lang: Lang, found: readonly number[]): (string | null)[] {
-  let slot = 0;
-  return [...PHRASE[lang]].map((ch) => (ch === ' ' ? ' ' : found.includes(slot++) ? ch : null));
-}
-
-/** 5 x 7 pixel letters drawn by the light (rows top to bottom, '#' = lit). */
-export const GLYPHS: Record<string, string[]> = {
-  A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
-  C: ['.###.', '#...#', '#....', '#....', '#....', '#...#', '.###.'],
-  D: ['####.', '#...#', '#...#', '#...#', '#...#', '#...#', '####.'],
-  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
-  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.####'],
-  H: ['#...#', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
-  I: ['.###.', '..#..', '..#..', '..#..', '..#..', '..#..', '.###.'],
-  L: ['#....', '#....', '#....', '#....', '#....', '#....', '#####'],
-  N: ['#...#', '##..#', '#.#.#', '#..##', '#...#', '#...#', '#...#'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  R: ['####.', '#...#', '#...#', '####.', '#.#..', '#..#.', '#...#'],
-  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
-  T: ['#####', '..#..', '..#..', '..#..', '..#..', '..#..', '..#..'],
-  U: ['#...#', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  W: ['#...#', '#...#', '#...#', '#.#.#', '#.#.#', '##.##', '#...#'],
-};
+/** Normalise an answer typed or dialled on the lock. */
+export const codeOk = (word: string): boolean => word.toUpperCase().replace(/[^A-Z]/g, '') === CODE;
 
 /**
  * Notebook pages: unlocked when a chapter is finished (`after` = chapter number). Their text
  * is in the i18n files (page_N_t / page_N).
  */
-export const PAGES: { after: number; sketch: 'mirror' | 'prism' | 'filter' | 'mix' | 'dark' | 'dichroic' | 'portal' | 'relay' | 'source' | 'rainbow' }[] = [
-  { after: 1, sketch: 'mirror' },
-  { after: 3, sketch: 'prism' },
-  { after: 4, sketch: 'filter' },
+export const PAGES: { after: number; sketch: 'mirror' | 'prism' | 'filter' | 'mix' | 'dark' | 'dichroic' | 'portal' | 'relay' | 'source' | 'rainbow' | 'turn' }[] = [
+  { after: 1, sketch: 'source' },
+  // One clue per letter, unlocked with the chapter that hides it.
+  { after: 5, sketch: 'mirror' },
   { after: 10, sketch: 'mix' },
-  { after: 12, sketch: 'dark' },
-  { after: 14, sketch: 'dichroic' },
-  { after: 19, sketch: 'portal' },
-  { after: 22, sketch: 'relay' },
-  { after: 27, sketch: 'source' },
+  { after: 13, sketch: 'dark' },
+  { after: 15, sketch: 'prism' },
+  { after: 23, sketch: 'filter' },
+  { after: 24, sketch: 'dichroic' },
+  { after: 28, sketch: 'turn' },
   { after: 30, sketch: 'rainbow' },
 ];
 

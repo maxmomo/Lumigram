@@ -562,17 +562,37 @@ svg { width: 100%; height: 100%; display: block; }
 .page-sketch svg { width: 100%; height: 100%; }
 .page h3 { margin: 0 0 4px; font-size: 15px; font-weight: 800; }
 .page p { margin: 0; font-size: 14px; line-height: 1.45; font-style: italic; color: var(--text-dim); }
-.phrase { flex: none; margin-top: 6px; padding: 18px 14px; border-radius: 14px; border: 1px dashed var(--line-strong); text-align: center; }
-.phrase.complete { border-style: solid; border-color: var(--accent); }
-.phrase h3 { margin: 0 0 12px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
-.phrase-letters { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
-.phrase .word { display: inline-flex; gap: 3px; }
-.ltr { width: 17px; height: 24px; display: inline-flex; align-items: flex-end; justify-content: center; border-bottom: 1.5px solid var(--line-strong); font-weight: 800; font-size: 16px; color: var(--accent); }
-.ltr.on { border-bottom-color: var(--accent); text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); animation: lit-soft .5s ease both; }
+/* The lock of the notebook: seven wheels of letters. */
+.lock { flex: none; margin-top: 6px; padding: 18px 12px; border-radius: 14px; border: 1px dashed var(--line-strong); text-align: center; }
+.lock h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-dim); }
+.lock .j-hint { margin: 0 0 14px; }
+.wheels { display: flex; justify-content: center; gap: 6px; }
+.wheel { display: flex; flex-direction: column; align-items: center; width: 38px; border-radius: 10px; background: var(--surface-2, var(--surface)); border: 1px solid var(--line); overflow: hidden; }
+.wheel button { width: 100%; height: 30px; border: 0; background: none; color: var(--text-dim); position: relative; }
+.wheel button::before { content: ''; position: absolute; left: 50%; top: 50%; width: 7px; height: 7px; border: solid currentColor; border-width: 2px 0 0 2px; transform: translate(-50%, -25%) rotate(45deg); }
+.wheel .wh-dn::before { transform: translate(-50%, -75%) rotate(225deg); }
+.wheel button:active { color: var(--text); }
+.wheel button:disabled { visibility: hidden; }
+.wh-ch { display: block; height: 34px; line-height: 34px; font-size: 22px; font-weight: 800; color: var(--text); }
+.wh-ch.roll-up { animation: roll-up .16s ease-out; }
+.wh-ch.roll-dn { animation: roll-dn .16s ease-out; }
+@keyframes roll-up { from { transform: translateY(40%); opacity: .2; } }
+@keyframes roll-dn { from { transform: translateY(-40%); opacity: .2; } }
+.lock.opening .wheel, .lock.open .wheel { border-color: var(--accent); }
+.lock.opening .wh-ch, .lock.open .wh-ch { color: var(--accent); text-shadow: 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
+.lock.opening .wheel { animation: lit-soft .5s ease both; }
+.lock.opening .wheel:nth-child(2) { animation-delay: .12s; } .lock.opening .wheel:nth-child(3) { animation-delay: .24s; }
+.lock.opening .wheel:nth-child(4) { animation-delay: .36s; } .lock.opening .wheel:nth-child(5) { animation-delay: .48s; }
+.lock.opening .wheel:nth-child(6) { animation-delay: .6s; } .lock.opening .wheel:nth-child(7) { animation-delay: .72s; }
+.lock.open { border-style: solid; border-color: var(--accent); }
+.lock .btn { margin-top: 16px; }
+.j-done { float: right; margin-left: 10px; font-weight: 700; color: var(--text-dim); font-style: normal; }
+/* Levels whose light draws a letter keep a faint glint once played. */
+.lvl.glint .lvl-bulb { position: relative; }
+.lvl.glint .lvl-bulb::after { content: ''; position: absolute; right: 4px; top: 3px; width: 3px; height: 3px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 5px 1px color-mix(in srgb, var(--accent) 70%, transparent); opacity: .85; }
 .j-hint { margin: 12px 0 0; font-size: 13px; color: var(--text-dim); font-style: italic; }
-.phrase .btn { margin-top: 14px; }
 
-/* Win: a line when the light drew a letter or a page cleared. */
+/* Win: a line when a notebook page cleared, or at the end of the Prism. */
 .win-story { margin: 12px 0 0; font-size: 13px; line-height: 1.5; text-align: center; color: var(--text-dim); font-style: italic; animation: lit-soft .6s ease .6s both; }
 .win-story b { color: var(--accent); font-style: normal; }
 

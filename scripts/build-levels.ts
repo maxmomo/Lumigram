@@ -2,7 +2,7 @@
  * Builds src/levels/NN.json.
  *   npx tsx scripts/build-levels.ts            all levels
  *   npx tsx scripts/build-levels.ts 7 12       only these ids
- * Tutorials are hand-made (the solver fills in their solution); the others are generated.
+ * Tutorials and the seven letter levels are hand-made; the others are generated.
  */
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -12,6 +12,7 @@ import { solve } from '../src/engine/solver';
 import { TUTORIALS, SPECS, BONUS_SPECS } from './level-specs';
 import { best } from './level-gen';
 import { ascii } from './level-ascii';
+import { LETTER_SPECS, buildLetter } from './letter-levels';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const out = join(here, '..', 'src', 'levels');
@@ -48,8 +49,15 @@ for (const t of TUTORIALS) {
   write(json, `tutorial, ${res.solutions.length} solution(s), min ${res.minPieces} pieces, ${res.nodes} nodes`);
 }
 
-for (const spec of [...SPECS, ...BONUS_SPECS]) {
+// The ECLIPSE levels are drawn by hand: their solved light writes a letter.
+const lettered = new Set(LETTER_SPECS.map((s) => s.id));
+for (const spec of LETTER_SPECS) {
   if (!want(spec.id)) continue;
+  write(buildLetter(spec), `letter ${spec.letter}`);
+}
+
+for (const spec of [...SPECS, ...BONUS_SPECS]) {
+  if (!want(spec.id) || lettered.has(spec.id)) continue;
   const t0 = Date.now();
   const g = best(spec);
   if (!g) {
