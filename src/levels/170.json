@@ -3,98 +3,82 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [3, 4],
-  [4, 9],
-  [1, 9],
+  [6, 4],
+  [2, 3],
+  [5, 3],
   [1, 4],
-  [0, 3]
+  [2, 7],
+  [5, 2]
  ],
  "sources": [
   {
-   "at": [4, 0],
-   "dir": "S",
+   "at": [6, 1],
+   "dir": "W",
    "color": "R"
   },
   {
-   "at": [6, 8],
-   "dir": "W",
+   "at": [0, 1],
+   "dir": "E",
    "color": "G"
   },
   {
-   "at": [6, 2],
-   "dir": "W",
+   "at": [3, 9],
+   "dir": "N",
    "color": "B"
-  },
-  {
-   "at": [6, 3],
-   "dir": "W",
-   "color": "R"
   }
  ],
  "targets": [
   {
    "at": [5, 6],
-   "color": "M"
-  },
-  {
-   "at": [1, 8],
-   "color": "R"
+   "color": "C"
   },
   {
    "at": [1, 0],
    "color": "R"
   },
   {
-   "at": [0, 2],
+   "at": [5, 4],
    "color": "B"
   },
   {
-   "at": [3, 9],
-   "color": "G"
+   "at": [1, 9],
+   "color": "B"
   }
  ],
  "crystals": [
   {
-   "at": [4, 3],
-   "color": "Y"
-  },
-  {
-   "at": [3, 2],
+   "at": [1, 6],
    "color": "B"
   }
  ],
  "darks": [
-  [6, 7]
+  [6, 5],
+  [5, 9]
  ],
- "portals": [
-  [
-   [2, 4],
-   [0, 0]
-  ]
+ "relays": [
+  {
+   "at": [4, 1],
+   "out": [4, 7],
+   "dir": "N"
+  },
+  {
+   "at": [3, 7],
+   "out": [6, 0],
+   "dir": "W"
+  }
  ],
  "fixed": [
   {
-   "at": [3, 7],
-   "kind": "dichroic",
-   "o": "\\",
-   "color": "G",
-   "turn": true
-  },
-  {
-   "at": [1, 7],
+   "at": [0, 8],
    "kind": "prism"
   },
   {
-   "at": [3, 8],
+   "at": [3, 5],
    "kind": "prism"
-  }
- ],
- "turned": [
+  },
   {
-   "at": [3, 7],
-   "kind": "dichroic",
-   "o": "/",
-   "color": "G"
+   "at": [5, 5],
+   "kind": "prism"
   }
  ],
  "inventory": [
@@ -103,37 +87,40 @@
    "n": 5
   },
   {
-   "kind": "prism",
+   "kind": "dichroic",
+   "color": "R",
    "n": 1
   }
  ],
  "solution": [
   {
-   "at": [2, 2],
-   "kind": "prism"
-  },
-  {
-   "at": [2, 1],
+   "at": [3, 0],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [1, 3],
+   "at": [4, 2],
    "kind": "mirror",
    "o": "\\"
   },
   {
-   "at": [4, 7],
+   "at": [1, 2],
+   "kind": "dichroic",
+   "o": "\\",
+   "color": "R"
+  },
+  {
+   "at": [1, 5],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [5, 1],
+   "at": [0, 2],
    "kind": "mirror",
-   "o": "\\"
+   "o": "/"
   },
   {
-   "at": [1, 6],
+   "at": [5, 8],
    "kind": "mirror",
    "o": "/"
   }

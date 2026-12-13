@@ -110,6 +110,18 @@ Retours du joueur : on ne comprenait pas à quoi servait chaque élément, il n'
   - Pour les niveaux 7–180, le solveur vérifie l'**unicité** et que **toutes les pièces sont nécessaires**.
   - Chaque chapitre est vérifié contre son nom (pas de prisme dans « Miroirs », quatre projecteurs dans « Quatre projecteurs »…), ainsi que la taille des grilles et le nombre d'objets.
 
+## Projecteurs primaires ou blancs, filtres réalistes (13/12/2026)
+
+Demande du joueur : tout doit respecter la physique, et rester clair sans connaître la synthèse additive.
+
+- **Projecteurs : rouge, vert, bleu ou blanc**, comme de vraies sources. Une couleur mélangée (jaune, magenta, cyan) se fabrique sur le plateau : en croisant des faisceaux dans une ampoule ou un anneau, ou en filtrant du blanc.
+  - Les 35 niveaux qui avaient des projecteurs jaunes, magenta ou cyan ont été régénérés. Le projecteur mélangé est devenu un projecteur blanc (avec les filtres de la spec), ou trois primaires (cyan + magenta + jaune → rouge + vert + bleu).
+  - Chaque chapitre touché a été retrié par difficulté. Le niveau 179 a été remplacé par un autre candidat de son chapitre.
+  - Le chapitre 10 « Couleurs composées » devient **« Mélanges »**.
+  - Le générateur refuse désormais tout autre projecteur, et un test le vérifie.
+- **Filtres** : un filtre ne laisse passer que les primaires de sa couleur, il ne crée jamais de couleur. Du bleu à travers un filtre rouge ne donne rien ; du blanc à travers un filtre jaune donne du jaune. C'était déjà le cas dans le moteur.
+- **Clarté :** une ampoule ou un anneau qui a besoin d'une composition affiche les faisceaux qui la composent (voir plus bas). Le joueur voit « bleu + jaune » sans avoir besoin de savoir que ça fait du blanc.
+
 ## Composition des couleurs dans les ampoules et les anneaux (13/12/2026)
 
 Retour joueur : au niveau 21, on ne comprenait pas ce qui devait passer dans l'anneau blanc (bleu + jaune qui s'y croisent).

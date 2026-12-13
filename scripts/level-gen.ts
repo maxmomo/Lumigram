@@ -178,6 +178,8 @@ export function layout(json: LevelJSON): number | null {
 }
 
 export function generate(spec: Spec, seed: number): Generated | null {
+  // Projectors are primary or white, like real light sources: mixed colours are made on the board.
+  if (spec.sources.some((c) => !['R', 'G', 'B', 'W'].includes(c))) throw new Error(`level ${spec.id}: projectors must be R, G, B or W`);
   const R = rng(seed * 7919 + (spec.key ?? spec.id) * 104729);
   const pick = <T>(a: readonly T[]): T => a[Math.floor(R() * a.length)];
   const { cols, rows } = spec;

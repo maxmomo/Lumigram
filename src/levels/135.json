@@ -3,63 +3,63 @@
  "cols": 7,
  "rows": 10,
  "walls": [
-  [0, 0],
-  [2, 4],
-  [4, 8],
-  [1, 4],
-  [2, 8]
+  [6, 6],
+  [0, 2],
+  [4, 5],
+  [3, 8],
+  [0, 0]
  ],
  "sources": [
   {
-   "at": [6, 6],
-   "dir": "W",
-   "color": "M"
+   "at": [4, 0],
+   "dir": "S",
+   "color": "W"
   },
   {
-   "at": [2, 0],
-   "dir": "S",
-   "color": "G"
+   "at": [0, 6],
+   "dir": "E",
+   "color": "B"
   }
  ],
  "targets": [
   {
-   "at": [6, 1],
-   "color": "Y"
+   "at": [3, 7],
+   "color": "C"
   },
   {
-   "at": [1, 9],
-   "color": "G"
-  },
-  {
-   "at": [0, 1],
-   "color": "M"
-  },
-  {
-   "at": [5, 9],
+   "at": [0, 5],
    "color": "B"
+  },
+  {
+   "at": [1, 2],
+   "color": "R"
   }
  ],
  "crystals": [
   {
-   "at": [5, 2],
-   "color": "G"
+   "at": [5, 5],
+   "color": "B"
   },
   {
-   "at": [4, 1],
-   "color": "M"
+   "at": [4, 4],
+   "color": "B"
+  },
+  {
+   "at": [4, 3],
+   "color": "B"
   }
  ],
  "fixed": [
   {
-   "at": [6, 2],
+   "at": [2, 4],
    "kind": "prism"
   },
   {
-   "at": [3, 1],
+   "at": [5, 3],
    "kind": "prism"
   },
   {
-   "at": [4, 4],
+   "at": [0, 3],
    "kind": "prism"
   }
  ],
@@ -69,52 +69,52 @@
    "n": 5
   },
   {
-   "kind": "filter",
-   "color": "R",
+   "kind": "dichroic",
+   "color": "G",
    "n": 1
   },
   {
-   "kind": "dichroic",
-   "color": "B",
+   "kind": "filter",
+   "color": "R",
    "n": 1
   }
  ],
  "solution": [
   {
-   "at": [2, 2],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [4, 6],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [3, 4],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [5, 4],
-   "kind": "dichroic",
-   "o": "\\",
-   "color": "B"
-  },
-  {
-   "at": [6, 5],
+   "at": [4, 2],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [5, 1],
+   "at": [3, 2],
+   "kind": "dichroic",
+   "o": "/",
+   "color": "G"
+  },
+  {
+   "at": [2, 2],
    "kind": "filter",
    "color": "R"
   },
   {
-   "at": [1, 5],
+   "at": [5, 6],
    "kind": "mirror",
    "o": "/"
+  },
+  {
+   "at": [6, 3],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [6, 4],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [2, 7],
+   "kind": "mirror",
+   "o": "\\"
   }
  ]
 }

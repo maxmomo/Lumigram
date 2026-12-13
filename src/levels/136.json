@@ -3,63 +3,69 @@
  "cols": 7,
  "rows": 10,
  "walls": [
+  [5, 8],
+  [4, 9],
+  [2, 1],
+  [5, 5],
   [6, 6],
-  [0, 2],
-  [4, 5],
-  [3, 8],
-  [0, 0]
+  [5, 7],
+  [2, 6]
  ],
  "sources": [
   {
-   "at": [4, 0],
+   "at": [3, 0],
    "dir": "S",
    "color": "W"
   },
   {
-   "at": [0, 6],
-   "dir": "E",
-   "color": "B"
+   "at": [6, 1],
+   "dir": "W",
+   "color": "G"
   }
  ],
  "targets": [
   {
-   "at": [3, 7],
+   "at": [4, 3],
    "color": "C"
   },
   {
-   "at": [0, 5],
+   "at": [4, 0],
+   "color": "G"
+  },
+  {
+   "at": [3, 9],
    "color": "B"
   },
   {
-   "at": [1, 2],
+   "at": [0, 0],
    "color": "R"
   }
  ],
  "crystals": [
   {
-   "at": [5, 5],
-   "color": "B"
+   "at": [1, 2],
+   "color": "W"
   },
   {
-   "at": [4, 4],
-   "color": "B"
+   "at": [2, 4],
+   "color": "W"
   },
   {
-   "at": [4, 3],
-   "color": "B"
+   "at": [1, 9],
+   "color": "Y"
   }
  ],
  "fixed": [
   {
-   "at": [2, 4],
+   "at": [3, 8],
    "kind": "prism"
   },
   {
-   "at": [5, 3],
+   "at": [2, 3],
    "kind": "prism"
   },
   {
-   "at": [0, 3],
+   "at": [4, 1],
    "kind": "prism"
   }
  ],
@@ -70,7 +76,7 @@
   },
   {
    "kind": "dichroic",
-   "color": "G",
+   "color": "B",
    "n": 1
   },
   {
@@ -81,40 +87,40 @@
  ],
  "solution": [
   {
-   "at": [4, 2],
+   "at": [3, 3],
    "kind": "mirror",
    "o": "/"
   },
   {
-   "at": [3, 2],
-   "kind": "dichroic",
-   "o": "/",
-   "color": "G"
+   "at": [2, 2],
+   "kind": "mirror",
+   "o": "\\"
   },
   {
-   "at": [2, 2],
+   "at": [2, 5],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [0, 2],
+   "kind": "mirror",
+   "o": "\\"
+  },
+  {
+   "at": [1, 5],
+   "kind": "mirror",
+   "o": "/"
+  },
+  {
+   "at": [0, 1],
    "kind": "filter",
    "color": "R"
   },
   {
-   "at": [5, 6],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [6, 3],
-   "kind": "mirror",
-   "o": "\\"
-  },
-  {
-   "at": [6, 4],
-   "kind": "mirror",
-   "o": "/"
-  },
-  {
-   "at": [2, 7],
-   "kind": "mirror",
-   "o": "\\"
+   "at": [1, 8],
+   "kind": "dichroic",
+   "o": "\\",
+   "color": "B"
   }
  ]
 }
