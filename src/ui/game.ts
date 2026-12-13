@@ -6,7 +6,7 @@
  */
 import { compileLevel, cellOf, kindCell, cellKind, isPieceCell, orientOf, colorOf, hasColor, Cell, COLOR_MASK, type LevelJSON } from '../engine/level';
 import {
-  createState, clearBoard, step, launch, place, move, remove, rotate, undo, canUndo, canEdit, applyHint, predict,
+  createState, clearBoard, step, launch, place, move, remove, rotate, undo, canUndo, canEdit, applyHint, hintAvailable, predict,
   backToPlan, starsFor, isCorrect, placedCount, Phase, Ev, Act, type GameState,
 } from '../engine/game';
 import type { BoardRenderer } from '../render/board';
@@ -14,6 +14,7 @@ import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
 import { t, type Key } from '../i18n';
 import type { RewardResult } from '../services/ads';
+import { HINT_COST } from '../engine/coins';
 import { pieceSvg, elementSvg, elementTitle, elementText, type ElementKind } from './elements';
 
 export interface GameHooks {
@@ -24,6 +25,9 @@ export interface GameHooks {
   completed(json: LevelJSON, stars: number): void;
   outOfLives(): void;
   watchAd(): Promise<RewardResult>;
+  coins(): number;
+  /** Takes `n` coins; false (and nothing taken) when there are not enough. */
+  spend(n: number): boolean;
 }
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -76,6 +80,7 @@ export class GameController {
     undo: $('b-undo'),
     hint: $('b-hint'),
     hintN: $('b-hint-n'),
+    coins: $('hud-coins'),
     preview: $('b-preview'),
     slot: $('board-slot'),
     tray: $('tray'),
@@ -89,7 +94,7 @@ export class GameController {
     window.addEventListener('pointercancel', (e) => this.onUp(e, true));
     this.el.launch.addEventListener('click', () => this.doLaunch());
     this.el.undo.addEventListener('click', () => this.useUndo());
-    this.el.hint.addEventListener('click', () => this.useHint());
+    this.el.hint.addEventListener('click', () => void this.useHint());
     this.el.preview.addEventListener('click', () => void this.usePreview());
   }
 
@@ -325,16 +330,20 @@ export class GameController {
     this.refreshHud();
   }
 
-  private useHint(): void {
+  /** One free hint per level; then coins, or a rewarded ad when there are not enough. */
+  private async useHint(): Promise<void> {
     const s = this.state;
-    if (!s || !this.editable() || this.hintLeft <= 0) return;
-    const cell = applyHint(s);
-    if (cell < 0) {
+    if (!s || !this.editable() || this.board.previewing) return;
+    if (!hintAvailable(s)) {
       haptics.no();
       this.showToast('indice_rien', null, true);
       return;
     }
-    this.hintLeft--;
+    if (this.hintLeft > 0) this.hintLeft--;
+    else if (!this.hooks.spend(HINT_COST) && !(await this.rewardedAd())) return;
+    if (this.state !== s) return;
+    const cell = applyHint(s);
+    if (cell < 0) return;
     this.board.highlightCell(cell, 1.4);
     this.board.burst(this.board.cx(cell), this.board.cy(cell), 0xffd23f, 14, this.board.cellSize * 2.4, this.board.cellSize * 0.25, 0.5);
     sfx.tap();
@@ -343,16 +352,21 @@ export class GameController {
     this.refreshHud();
   }
 
-  private async usePreview(): Promise<void> {
-    const s = this.state;
-    if (!s || !this.editable() || this.board.previewing) return;
+  /** Plays a rewarded ad with the game frozen: true when the reward is earned. */
+  private async rewardedAd(): Promise<boolean> {
     this.adBusy = true;
     this.paused = true;
     const result = await this.hooks.watchAd();
     this.paused = false;
     this.adBusy = false;
     if (result === 'unavailable') this.showToast('pub_indispo', null, true);
-    if (result !== 'rewarded' || !this.state || !canEdit(this.state)) return;
+    return result === 'rewarded';
+  }
+
+  private async usePreview(): Promise<void> {
+    const s = this.state;
+    if (!s || !this.editable() || this.board.previewing) return;
+    if (!(await this.rewardedAd()) || !this.state || !canEdit(this.state)) return;
     predict(this.state);
     this.state.previewUsed = true;
     this.board.showPreview(3);
@@ -461,8 +475,15 @@ export class GameController {
     this.el.tries.textContent = String(s.phase === Phase.Plan ? s.attempts + 1 : s.attempts);
     this.el.launch.classList.toggle('off', !planning);
     this.el.launch.classList.toggle('ready', planning && placedCount(s) === s.level.pieceCount);
-    this.el.hintN.textContent = String(this.hintLeft);
-    this.el.hint.classList.toggle('disabled', this.hintLeft <= 0 || !planning);
+    const coins = this.hooks.coins();
+    this.el.coins.textContent = String(coins);
+    // Badge: what the next hint costs (free, coins, or an ad).
+    const free = this.hintLeft > 0;
+    const paid = !free && coins >= HINT_COST;
+    this.el.hintN.textContent = free ? String(this.hintLeft) : paid ? String(HINT_COST) : t('pub');
+    this.el.hintN.classList.toggle('badge-coin', paid);
+    this.el.hintN.classList.toggle('badge-ad', !free && !paid);
+    this.el.hint.classList.toggle('disabled', !planning);
     this.el.undo.classList.toggle('disabled', !planning || !canUndo(s));
     this.el.preview.classList.toggle('disabled', !planning);
     this.refreshTray();

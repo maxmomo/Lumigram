@@ -52,17 +52,23 @@
       <!-- GAME -->
       <section id="screen-game" class="screen">
         <header class="hud">
-          <button class="icon-btn" id="btn-pause" data-icon="pause" data-i18n-aria="pause"></button>
+          <button class="menu-btn" id="btn-menu"><span data-icon="back"></span><span data-i18n="menu"></span></button>
           <div class="hud-level">
             <span class="hud-label" data-i18n="niveau"></span>
             <span class="hud-num mono glow" id="hud-level">01</span>
           </div>
-          <div class="hud-moves" id="hud-try-box">
-            <span class="hud-num-sm mono" id="hud-try">1</span>
-            <span class="hud-label" data-i18n="essai"></span>
+          <div class="hud-right">
+            <div class="hud-moves" id="hud-try-box">
+              <span class="hud-num-sm mono" id="hud-try">1</span>
+              <span class="hud-label" data-i18n="essai"></span>
+            </div>
+            <button class="icon-btn" id="btn-pause" data-icon="gear" data-i18n-aria="pause"></button>
           </div>
         </header>
-        <div class="hearts" id="hud-hearts" data-i18n-aria="vies"></div>
+        <div class="hud-row">
+          <div class="hearts" id="hud-hearts" data-i18n-aria="vies"></div>
+          <span class="coins mono"><span class="coin"></span><span id="hud-coins">0</span></span>
+        </div>
         <div class="objective"><p data-i18n="objectif"></p></div>
         <div id="board-slot">
           <div id="toast" class="toast" hidden></div>
@@ -140,6 +146,7 @@
         <div class="stat-cards">
           <div class="stat"><span class="stat-num mono" id="win-tries">1</span><span class="hud-label" data-i18n="essais"></span></div>
           <div class="stat"><span class="stat-num mono" id="win-pieces">3</span><span class="hud-label" data-i18n="pieces"></span></div>
+          <div class="stat" id="win-coins-box"><span class="stat-num mono" id="win-coins">+10</span><span class="hud-label" data-i18n="jetons"></span></div>
         </div>
         <div class="win-actions">
           <button class="btn btn-primary btn-big" id="w-next"><span data-i18n="suivant"></span><span data-icon="arrowRight"></span></button>

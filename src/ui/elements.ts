@@ -8,7 +8,7 @@
  * - Receiver: a light bulb, off until it gets its exact colour (recipe dots in the glass).
  * - Gate: a hoop of the required colour the light must go through.
  * - Wall: bricks.
- * - Mirror: a silver blade in a frame, the same on both faces. Single-sided mirror: bright face, dark back.
+ * - Mirror: a silver blade in a frame, the same on both faces. Single-sided mirror: blue face, solid rounded back.
  * - Prism: a glass block with a "T" (one beam in, two out to the sides).
  * - Filter: a pane of coloured glass in a frame.
  * - Dichroic mirror: a coloured glass blade (only its colour bounces, the rest goes through).
@@ -101,10 +101,9 @@ export function elementSvg(kind: ElementKind, color = 0, dir = 0): string {
       // r = 0: '/' with the bright face up-left; the rest is the same drawing turned.
       return wrap(
         `<g transform="rotate(${dir * 90} 20 20)">` +
-        `<path d="M8.6 28.6 28.6 8.6" stroke="#9fe8ff" stroke-opacity=".35" stroke-width="4" stroke-linecap="round"/>` +
-        `<path d="M12.4 32.4 32.4 12.4" stroke="#2c2c42" stroke-width="5" stroke-linecap="round"/>` +
-        `<path d="M15 31.8l1.8 1.8M19 27.8l1.8 1.8M23 23.8l1.8 1.8M27 19.8l1.8 1.8M31 15.8l1.8 1.8" stroke="#8a8aa8" stroke-width="1.2" stroke-linecap="round"/>` +
-        `<path d="M10 30 30 10" stroke="#e8fbff" stroke-width="3.4" stroke-linecap="round"/></g>`,
+        `<path d="M10 30A14.14 14.14 0 0 0 30 10Z" fill="#55535e" stroke="#8f8c9c" stroke-width="1.4" stroke-linejoin="round"/>` +
+        `<path d="M10 30 30 10" stroke="#2bb8ee" stroke-width="5" stroke-linecap="round"/>` +
+        `<path d="M11.5 27.5 27.5 11.5" stroke="#e8fbff" stroke-width="1.4" stroke-linecap="round"/></g>`,
       );
     case 'prism':
       return wrap(

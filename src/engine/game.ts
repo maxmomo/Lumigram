@@ -382,6 +382,11 @@ export function applyHint(s: GameState): number {
   return -1;
 }
 
+/** True when a hint still has something to put right. */
+export function hintAvailable(s: GameState): boolean {
+  return canEdit(s) && [...(s.level.json.turned ?? []), ...s.level.json.solution].some((p) => !isCorrect(s, p));
+}
+
 /** 3 stars on the first launch, 2 on the second, 1 after. Help (hint, preview) caps at 2. */
 export function starsFor(attempts: number, helped: boolean): number {
   const base = attempts <= 1 ? 3 : attempts === 2 ? 2 : 1;

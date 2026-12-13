@@ -9,7 +9,7 @@
  *   render instructions). No allocation in render().
  */
 import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
-import { Cell, DX, DY, isPieceCell, orientOf, colorOf, makeParam, type Level } from '../engine/level';
+import { Cell, MIRROR1, DX, DY, isPieceCell, orientOf, colorOf, makeParam, type Level } from '../engine/level';
 import { BULB_DY, BULB_R, PIP_ANGLE, PIP_R, PIP_SIZE } from '../ui/elements';
 import { type GameState, Phase } from '../engine/game';
 import { UNREACHED, type Beams } from '../engine/beams';
@@ -102,6 +102,9 @@ interface Socket {
   fault: Sprite;
   pop: number;
 }
+
+/** Radius of the back of a single-sided mirror, in cells. */
+const MIRROR1_BACK = 0.38;
 
 /** Angle of a piece view: mirrors are drawn flat and turned ('/' = -45°). `o` = orientation. */
 const pieceAngle = (type: number, o: number): number =>
@@ -616,17 +619,20 @@ export class BoardRenderer {
         seg(0, -1, 1).stroke({ width: w, color: theme.mirrorBlade, alpha: 1, cap: 'round' });
         seg(0, -0.8, 0.8).stroke({ width: Math.max(1.2, w * 0.3), color: theme.mirrorShine, alpha: 1, cap: 'round' });
       } else {
-        // Single-sided: glowing bright face, dark hatched back.
-        seg(w * 0.85, -0.95, 0.95).stroke({ width: w * 0.9, color: 0x9fe8ff, alpha: 0.35, cap: 'round' });
-        seg(-w * 0.75, -1, 1).stroke({ width: w * 1.15, color: 0x2c2c42, alpha: 1, cap: 'round' });
-        for (let i = 0; i < 5; i++) {
-          const t = -0.8 + i * 0.4;
-          const bx = x + ux * len * t - nx * w * 1.3;
-          const by = y + uy * len * t - ny * w * 1.3;
-          g.moveTo(bx, by).lineTo(bx - nx * w * 0.55 + ux * w * 0.55, by - ny * w * 0.55 + uy * w * 0.55);
+        // Single-sided: a blue shining face on a solid rounded back (light stops on the back).
+        const r = c * MIRROR1_BACK;
+        for (let i = 0; i <= 16; i++) {
+          const a = (Math.PI * i) / 16;
+          const px = x + ux * r * Math.cos(a) - nx * r * Math.sin(a);
+          const py = y + uy * r * Math.cos(a) - ny * r * Math.sin(a);
+          if (i === 0) g.moveTo(px, py);
+          else g.lineTo(px, py);
         }
-        g.stroke({ width: 1.2 * k, color: 0x8a8aa8, alpha: 1, cap: 'round' });
-        seg(0, -1, 1).stroke({ width: w * 0.8, color: 0xe8fbff, alpha: 1, cap: 'round' });
+        g.closePath()
+          .fill({ color: 0x55535e, alpha: 1 })
+          .stroke({ width: 1.4 * k, color: 0x8f8c9c, alpha: 1, join: 'round' });
+        seg(0, -1, 1).stroke({ width: w * 1.25, color: 0x2bb8ee, alpha: 1, cap: 'round' });
+        seg(w * 0.16, -0.85, 0.85).stroke({ width: Math.max(1.2, w * 0.35), color: 0xe8fbff, alpha: 1, cap: 'round' });
       }
     } else if (type === Cell.Dichroic) {
       // A coloured glass blade: only its colour bounces, the rest goes through.
@@ -875,7 +881,10 @@ export class BoardRenderer {
     const x = (c % L.cols) + DX[d];
     const y = Math.floor(c / L.cols) + DY[d];
     if (x < 0 || y < 0 || x >= L.cols || y >= L.rows) return 0.5;
-    const t = s.type[y * L.cols + x];
+    const n = y * L.cols + x;
+    const t = s.type[n];
+    // Light hitting the back of a single-sided mirror stops there: nothing shows behind it.
+    if (t === Cell.Mirror1 && MIRROR1[s.param[n]][d] < 0) return 1 - MIRROR1_BACK;
     return t === Cell.Wall || t === Cell.Source ? 0.5 : 1;
   }
 

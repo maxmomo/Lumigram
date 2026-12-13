@@ -4,7 +4,8 @@
  */
 import { LEVELS } from '../levels';
 import type { LevelJSON } from '../engine/level';
-import type { GameState } from '../engine/game';
+import { Phase, type GameState } from '../engine/game';
+import { LEVEL_REWARD } from '../engine/coins';
 import { settle, loseLife, addLife, msToNext, formatCountdown, fullLives, MAX_LIVES, REGEN_MS } from '../engine/lives';
 import type { BoardRenderer } from '../render/board';
 import type { SaveStore } from '../services/save';
@@ -51,7 +52,7 @@ export class App {
   private livesTimer: ReturnType<typeof setInterval> | null = null;
   private heartsTimer: ReturnType<typeof setInterval> | null = null;
   /** What the last win changed, for the result screen. */
-  private lastWin: { streak: number; record: boolean; chapterDone: number } = { streak: 0, record: false, chapterDone: -1 };
+  private lastWin: { streak: number; record: boolean; chapterDone: number; coins: number } = { streak: 0, record: false, chapterDone: -1, coins: 0 };
   /** Quick taps counted for the easter eggs. */
   private taps: Record<string, number[]> = {};
   private secretTimer: ReturnType<typeof setTimeout> | null = null;
@@ -79,6 +80,13 @@ export class App {
       completed: (json, stars) => this.completed(json, stars),
       outOfLives: () => this.openLives(),
       watchAd: () => this.ads.showRewarded(),
+      coins: () => this.save.data.coins,
+      spend: (n) => {
+        if (this.save.data.coins < n) return false;
+        this.save.data.coins -= n;
+        void this.save.flush();
+        return true;
+      },
     });
     this.game.onWinScreen = (json, stars, s) => this.openWin(json, stars, s);
     this.bind();
@@ -142,11 +150,14 @@ export class App {
     d.streak = stars >= 3 ? d.streak + 1 : 0;
     const record = d.streak >= 2 && d.streak > d.bestStreak;
     d.bestStreak = Math.max(d.bestStreak, d.streak);
+    // Coins the first time only: replaying a level earns nothing.
+    const coins = (d.stars[json.id - 1] ?? 0) > 0 ? 0 : LEVEL_REWARD;
+    d.coins += coins;
     d.stars[json.id - 1] = Math.max(d.stars[json.id - 1] ?? 0, stars);
     // A chapter finished for the first time refills the lives: a reward, and a reason to go on.
     const justDone = !wasDone && chapterDone();
     if (justDone) d.lives = fullLives(Date.now());
-    this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1 };
+    this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     if (json.id === 42) this.foundEgg('answer');
     d.unlocked = Math.max(d.unlocked, Math.min(json.id + 1, LEVELS.length));
     d.current = Math.min(json.id + 1, LEVELS.length);
@@ -210,7 +221,9 @@ export class App {
     this.save.data.current = id;
     this.save.save();
     this.show('game');
-    this.game.start(json);
+    // Back from the menu to the level in progress: the board is as it was left (pieces, hints used).
+    if (this.game.json?.id === id && this.game.state && this.game.state.phase !== Phase.Won) this.game.refreshHud();
+    else this.game.start(json);
     // The level's bulbs, prepared now: opening the result screen stays cheap.
     $('win-figure').innerHTML = json.targets.map((t) => `<span class="win-bulb">${bulbSvg(BEAM_CSS[COLOR_MASK[t.color]])}</span>`).join('');
     this.renderHearts($('hud-hearts'));
@@ -397,6 +410,8 @@ export class App {
     $('w-next').hidden = json.id >= LEVELS.length;
     $('win-title').textContent = json.id === 42 ? t('egg_42') : t('reussi');
     const w = this.lastWin;
+    $('win-coins').textContent = `+${w.coins}`;
+    $('win-coins-box').hidden = w.coins === 0;
     const streakEl = $('win-streak');
     streakEl.hidden = w.streak < 2;
     streakEl.classList.remove('on');
@@ -546,6 +561,9 @@ export class App {
     $('home-leaderboard').addEventListener('click', () => void this.openGames('leaderboard'));
     $('map-back').addEventListener('click', () => this.show('home'));
     $('btn-pause').addEventListener('click', () => this.openPause());
+    $('btn-menu').addEventListener('click', () => {
+      if (!this.overlays.length) this.show('home');
+    });
 
     $('p-resume').addEventListener('click', () => this.close('pause'));
     $('p-restart').addEventListener('click', () => {

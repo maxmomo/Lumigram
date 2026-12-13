@@ -4,6 +4,7 @@
  */
 import { Preferences } from '@capacitor/preferences';
 import { fullLives, type LivesData } from '../engine/lives';
+import { LEVEL_REWARD } from '../engine/coins';
 import type { Lang } from '../i18n';
 import type { ThemePref } from '../theme';
 
@@ -24,6 +25,8 @@ export interface SaveData {
   bestStreak: number;
   /** Secrets found (easter eggs). */
   eggs: string[];
+  /** Spent on extra hints. */
+  coins: number;
 }
 
 const KEY = 'lumigram.save.v1';
@@ -40,6 +43,7 @@ export function defaultSave(now: number): SaveData {
     streak: 0,
     bestStreak: 0,
     eggs: [],
+    coins: 0,
   };
 }
 
@@ -57,6 +61,8 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (Number.isFinite(p.streak)) d.streak = Math.max(0, p.streak!);
     if (Number.isFinite(p.bestStreak)) d.bestStreak = Math.max(d.streak, p.bestStreak!);
     if (Array.isArray(p.eggs)) d.eggs = p.eggs.filter((x): x is string => typeof x === 'string');
+    // A save from before coins existed is paid for the levels already finished.
+    d.coins = Number.isFinite(p.coins) ? Math.max(0, p.coins!) : d.stars.filter((n) => n > 0).length * LEVEL_REWARD;
     if (p.settings) {
       d.settings.sound = p.settings.sound !== false;
       d.settings.haptics = p.settings.haptics !== false;
