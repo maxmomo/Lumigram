@@ -1,5 +1,5 @@
 /**
- * Game Center / Play Games content, computed from the save only (no extra state): the leaderboard and the
+ * Achievements (shown in the app, and sent to Game Center / Play Games when signed in), computed from the save only (no extra state): the leaderboard and the
  * achievements are re-derived from the best stars per level, so progress made offline or before signing in
  * is reported as soon as the player is signed in.
  *
@@ -18,13 +18,18 @@ export interface Secrets {
 
 export interface Achievement {
   key: string;
+  /** Hidden until earned (the riddle): no title, no description. */
+  hidden?: boolean;
+  /** Where the player stands: [done, needed]. Earned when done >= needed. */
+  progress(stars: readonly number[], levelCount: number, secrets: Secrets): [number, number];
   earned(stars: readonly number[], levelCount: number, secrets: Secrets): boolean;
 }
 
 const done = (stars: readonly number[], id: number) => (stars[id - 1] ?? 0) > 0;
-const allDone = (stars: readonly number[], from: number, to: number) => {
-  for (let id = from; id <= to; id++) if (!done(stars, id)) return false;
-  return true;
+const doneCount = (stars: readonly number[], from: number, to: number) => {
+  let n = 0;
+  for (let id = from; id <= to; id++) if (done(stars, id)) n++;
+  return n;
 };
 const perfectCount = (stars: readonly number[]) => stars.filter((s) => s >= 3).length;
 /** The secret chapter (the Prism) follows the main levels: 6 levels. */
@@ -32,20 +37,33 @@ export const SECRET_LEVELS = 6;
 
 export const TUTORIAL_LEVELS = 6;
 
+type Progress = Achievement['progress'];
+const make = (key: string, progress: Progress, hidden = false): Achievement => ({
+  key,
+  hidden,
+  progress,
+  earned: (s, n, x) => {
+    const [a, b] = progress(s, n, x);
+    return a >= b;
+  },
+});
+const levels = (to: number): Progress => (s) => [doneCount(s, 1, to), to];
+const perfect = (k: number): Progress => (s, n) => [Math.min(k, perfectCount(s.slice(0, n))), k];
+
 export const ACHIEVEMENTS: readonly Achievement[] = [
-  { key: 'first_light', earned: (s) => done(s, 1) },
-  { key: 'tutorial', earned: (s) => allDone(s, 1, TUTORIAL_LEVELS) },
-  { key: 'level_10', earned: (s) => allDone(s, 1, 10) },
-  { key: 'level_20', earned: (s) => allDone(s, 1, 20) },
-  { key: 'level_60', earned: (s) => allDone(s, 1, 60) },
-  { key: 'level_120', earned: (s) => allDone(s, 1, 120) },
-  { key: 'level_30', earned: (s, n) => allDone(s, 1, n) },
-  { key: 'perfect_10', earned: (s, n) => perfectCount(s.slice(0, n)) >= 10 },
-  { key: 'perfect_50', earned: (s, n) => perfectCount(s.slice(0, n)) >= 50 },
-  { key: 'all_stars', earned: (s, n) => perfectCount(s.slice(0, n)) >= n },
+  make('first_light', levels(1)),
+  make('tutorial', levels(TUTORIAL_LEVELS)),
+  make('level_10', levels(10)),
+  make('level_20', levels(20)),
+  make('level_60', levels(60)),
+  make('level_120', levels(120)),
+  make('level_30', (s, n) => [doneCount(s, 1, n), n]),
+  make('perfect_10', perfect(10)),
+  make('perfect_50', perfect(50)),
+  make('all_stars', (s, n) => [perfectCount(s.slice(0, n)), n]),
   // Hidden: the riddle of the notebook, and the secret chapter it opens.
-  { key: 'eclipse', earned: (_s, _n, x) => !!x.prismOpen },
-  { key: 'prism', earned: (s, n, x) => !!x.prismOpen && allDone(s, n + 1, n + SECRET_LEVELS) },
+  make('eclipse', (_s, _n, x) => [x.prismOpen ? 1 : 0, 1], true),
+  make('prism', (s, n, x) => [x.prismOpen ? doneCount(s, n + 1, n + SECRET_LEVELS) : 0, SECRET_LEVELS], true),
 ];
 
 /** Stars of the main levels (`levelCount` first entries; the secret chapter does not count). */

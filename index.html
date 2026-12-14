@@ -16,14 +16,10 @@
     <main id="ui">
       <!-- HOME -->
       <section id="screen-home" class="screen">
+        <!-- The sky, behind everything: one star per level won, one constellation per chapter. -->
+        <div class="home-sky" id="home-sky"></div>
         <div class="topbar">
-          <div class="topbar-group">
-            <!-- Game Center (iOS) / Play Games (Android): shown once the native service answers. -->
-            <button class="icon-btn" id="home-achievements" data-icon="trophy" data-i18n-aria="succes" hidden></button>
-            <button class="icon-btn" id="home-leaderboard" data-icon="podium" data-i18n-aria="classement" hidden></button>
-            <!-- The inventor's notebook: appears with its first page; a dot while something is unread. -->
-            <button class="icon-btn journal-btn" id="home-journal" data-icon="book" data-i18n-aria="carnet" hidden></button>
-          </div>
+          <span></span>
           <button class="icon-btn" id="home-settings" data-icon="gear" data-i18n-aria="reglages"></button>
         </div>
         <div class="home-body">
@@ -37,21 +33,23 @@
           <button class="btn btn-primary" id="home-continue">
             <span data-i18n="continuer"></span><span class="btn-sub mono" id="home-level"></span>
           </button>
-          <div class="home-row">
-            <button class="btn btn-ghost" id="home-map"><span data-icon="map"></span><span data-i18n="carte"></span></button>
-            <button class="btn btn-ghost" id="home-sky"><span data-icon="sky"></span><span data-i18n="ciel"></span></button>
-          </div>
+          <!-- The menu: four doors of the workshop, each with where the player stands. -->
+          <nav class="menu" data-i18n-aria="menu_titre">
+            <button class="menu-item" id="menu-map"><span class="mi-icon" data-icon="map"></span><span class="mi-label" data-i18n="carte"></span><span class="mi-sub mono" id="menu-map-sub"></span></button>
+            <button class="menu-item" id="menu-journal"><span class="mi-icon" data-icon="book"></span><span class="mi-label" data-i18n="carnet"></span><span class="mi-sub mono" id="menu-journal-sub"></span></button>
+            <button class="menu-item" id="menu-trophies"><span class="mi-icon" data-icon="trophy"></span><span class="mi-label" data-i18n="succes_titre"></span><span class="mi-sub mono" id="menu-trophies-sub"></span></button>
+          </nav>
         </div>
       </section>
 
-      <!-- SKY: one star per level won, one constellation per chapter -->
-      <section id="screen-sky" class="screen">
+      <!-- ACHIEVEMENTS: in the app, with progress; Game Center / Play Games links when signed in -->
+      <section id="screen-trophies" class="screen">
         <div class="topbar">
-          <button class="icon-btn" id="sky-back" data-icon="back" data-i18n-aria="retour"></button>
-          <h2 class="screen-title" data-i18n="ciel_titre"></h2>
-          <span class="map-total mono" id="sky-count"></span>
+          <button class="icon-btn" id="trophies-back" data-icon="back" data-i18n-aria="retour"></button>
+          <h2 class="screen-title" data-i18n="succes_titre"></h2>
+          <span class="map-total mono" id="trophies-count"></span>
         </div>
-        <div class="sky" id="sky"></div>
+        <div class="trophies" id="trophies"></div>
       </section>
 
       <!-- NOTEBOOK: the inventor's pages, and the message hidden in the light -->

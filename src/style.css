@@ -573,12 +573,20 @@ svg { width: 100%; height: 100%; display: block; }
   background: var(--accent); box-shadow: 0 0 8px var(--accent);
 }
 
-/* The sky is always night, whatever the theme: a window on the dark. */
-#screen-sky { background: radial-gradient(120% 70% at 50% 0%, #161a33 0%, #07080f 60%, #040408 100%); color: #f2f1ec; }
-#screen-sky .topbar { color: #f2f1ec; }
-#screen-sky .icon-btn { color: #f2f1ec; border-color: rgba(242, 241, 236, .18); background: rgba(255, 255, 255, .04); }
-.sky { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-bottom: calc(24px + var(--sab)); }
-.sky-svg { display: block; width: 100%; height: auto; }
+/* The sky lives behind the home screen: faint, drifting slowly, never in the way. */
+#screen-home { isolation: isolate; }
+.home-sky { position: absolute; inset: 0; z-index: -1; overflow: hidden; pointer-events: none;
+  -webkit-mask-image: linear-gradient(#000 0 52%, transparent 88%); mask-image: linear-gradient(#000 0 52%, transparent 88%); }
+.home-sky::after { content: ''; position: absolute; inset: 0; background: radial-gradient(58% 30% at 50% 36%, var(--bg) 25%, transparent 100%); }
+.home-sky .sky-svg { display: block; width: 100%; height: 100%; opacity: .55; animation: sky-drift 90s ease-in-out infinite alternate; }
+@keyframes sky-drift { from { transform: translateY(0); } to { transform: translateY(-18px) scale(1.02); } }
+:root.day .home-sky .sky-svg { opacity: .45; }
+:root.day .sky-star.on { fill: #3b4670; }
+:root.day .sky-star.off, :root.day .sky-star.ghost { fill: rgba(59, 70, 112, .2); }
+:root.day .sky-halo { fill: rgba(59, 70, 112, .07); }
+:root.day .sky-line { stroke: rgba(59, 70, 112, .3); }
+:root.day .sky-name { fill: rgba(59, 70, 112, .55); }
+:root.day .sky-star.gold { fill: #c98f12; }
 .sky-line { fill: none; stroke: rgba(205, 218, 255, .32); stroke-width: .9; stroke-linecap: round; stroke-linejoin: round; animation: sky-draw 1.6s ease both; stroke-dasharray: 600; }
 @keyframes sky-draw { from { stroke-dashoffset: 600; } to { stroke-dashoffset: 0; } }
 .sky-star.off { fill: rgba(205, 218, 255, .16); }
@@ -599,7 +607,7 @@ svg { width: 100%; height: 100%; display: block; }
 /* ---------- the notebook: a scientist's lab book, used and handwritten ---------- */
 .notebook {
   --paper: #f1ead6; --grid: rgba(64, 104, 150, .12); --ink: #1f2d55; --ink-dim: rgba(31, 45, 85, .6); --pencil: rgba(58, 60, 66, .7); --red: rgba(190, 52, 46, .8);
-  --hand: 'Noteworthy', 'Bradley Hand', 'Coming Soon', 'Segoe Print', 'Comic Neue', casual, cursive;
+  --hand: 'Caveat', 'Noteworthy', 'Bradley Hand', 'Coming Soon', casual, cursive;
   flex: none; position: relative; padding: 22px 16px 34px 50px; border-radius: 3px 9px 12px 4px; color: var(--ink);
   background-color: var(--paper);
   background-image:
@@ -619,8 +627,8 @@ svg { width: 100%; height: 100%; display: block; }
 .journal { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px 14px calc(28px + var(--sab)); display: flex; flex-direction: column; }
 .nb-head { position: relative; padding: 0 64px 14px 0; }
 .nb-label { font: 700 10px/1 Manrope, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
-.nb-title { margin: 6px 0 6px; font-size: 23px; font-weight: 700; line-height: 1.15; transform: rotate(-.8deg); transform-origin: 0 50%; }
-.nb-intro { margin: 0; font-size: 13.5px; color: var(--pencil); }
+.nb-title { margin: 6px 0 6px; font-size: 30px; font-weight: 700; line-height: 1.15; transform: rotate(-.8deg); transform-origin: 0 50%; }
+.nb-intro { margin: 0; font-size: 17px; color: var(--pencil); }
 .nb-stamp { position: absolute; right: -2px; top: -4px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
   border: 2px solid var(--red); box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--red); color: var(--red); font: 800 13px Manrope, sans-serif;
   transform: rotate(-13deg); opacity: .7; -webkit-mask-image: repeating-linear-gradient(37deg, #000 0 3px, rgba(0, 0, 0, .55) 3px 4px); mask-image: repeating-linear-gradient(37deg, #000 0 3px, rgba(0, 0, 0, .55) 3px 4px); }
@@ -633,8 +641,8 @@ svg { width: 100%; height: 100%; display: block; }
 .entry::after { content: ''; display: block; clear: both; }
 .entry-meta { display: block; font: 700 10px/1 Manrope, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--pencil); margin-bottom: 6px; }
 .entry.fresh .entry-meta::after { content: ' ✱'; color: var(--red); }
-.entry h3 { display: inline-block; margin: 0 0 5px; font-size: 19px; font-weight: 700; text-decoration: underline wavy var(--red); text-decoration-thickness: 1px; text-underline-offset: 5px; }
-.entry p { margin: 0; font-size: 16px; line-height: 1.45; }
+.entry h3 { display: inline-block; margin: 0 0 4px; font-size: 25px; font-weight: 700; text-decoration: underline wavy var(--red); text-decoration-thickness: 1px; text-underline-offset: 5px; }
+.entry p { margin: 0; font-size: 20px; line-height: 1.3; }
 .entry p b { font-weight: 700; background: linear-gradient(100deg, transparent 2%, rgba(245, 196, 81, .55) 4%, rgba(245, 196, 81, .5) 94%, transparent 97%) 0 60% / 100% 62% no-repeat; }
 .entry s, .lock s { text-decoration: line-through; text-decoration-color: var(--ink); text-decoration-thickness: 1.6px; opacity: .75; }
 /* Margin notes in red pencil. */
@@ -647,18 +655,16 @@ svg { width: 100%; height: 100%; display: block; }
 .fig::before { content: ''; position: absolute; left: 50%; top: -6px; width: 34px; height: 11px; margin-left: -17px; background: rgba(226, 214, 168, .75); transform: rotate(4deg); box-shadow: 0 0 1px rgba(0, 0, 0, .15); }
 .fig svg { width: 100%; height: auto; aspect-ratio: 1; }
 .fig svg * { fill: none !important; stroke: #3b404b !important; stroke-width: 1.1px !important; stroke-opacity: .85 !important; opacity: 1 !important; }
-.fig figcaption { font-size: 11.5px; text-align: center; color: var(--pencil); }
-.entry.smudged { opacity: .85; }
-.scrawl { display: block; height: 7px; margin: 10px 0 0; border-radius: 4px; background: var(--ink); opacity: .16; filter: blur(1.6px); }
-.nb-sign { display: block; text-align: right; margin-top: 6px; font-size: 20px; transform: rotate(-4deg); }
+.fig figcaption { font-size: 15px; text-align: center; color: var(--pencil); }
+.nb-sign { display: block; text-align: right; margin-top: 6px; font-size: 26px; transform: rotate(-4deg); }
 .notebook .btn-primary { background: var(--ink); color: var(--paper); }
 /* The lock of the notebook: seven wheels of letters. */
 .lock { position: relative; margin-top: 22px; padding: 16px 10px 18px; border: 1.5px solid var(--ink); border-radius: 3px 7px 4px 6px; text-align: center; background: rgba(255, 255, 255, .28); transform: rotate(-.6deg); }
 .lock::before, .lock::after { content: ''; position: absolute; top: -7px; width: 38px; height: 12px; background: rgba(226, 214, 168, .75); box-shadow: 0 0 1px rgba(0, 0, 0, .15); }
 .lock::before { left: 10px; transform: rotate(-8deg); } .lock::after { right: 10px; transform: rotate(6deg); }
 .lock .entry-meta { text-align: left; }
-.lock h3 { margin: 0 0 4px; font-size: 18px; font-weight: 700; }
-.lock .j-hint { margin: 0 0 14px; font-size: 14.5px; font-style: italic; color: var(--ink-dim); }
+.lock h3 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+.lock .j-hint { margin: 0 0 14px; font-size: 18px; color: var(--ink-dim); }
 .wheels { display: flex; justify-content: center; gap: 6px; }
 .wheel { display: flex; flex-direction: column; align-items: center; width: 36px; border-radius: 6px; background: linear-gradient(#3a352b, #1f1c17 45%, #3a352b); border: 1px solid #12100c; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .12), 0 2px 3px rgba(0, 0, 0, .25); overflow: hidden; }
 .wheel button { width: 100%; height: 30px; border: 0; background: none; color: rgba(240, 228, 200, .55); position: relative; }
@@ -691,3 +697,35 @@ svg { width: 100%; height: 100%; display: block; }
 /* The secret chapter on the map. */
 .chapter.prism-ch .chapter-name { color: var(--accent); }
 .chapter.prism-ch { border-top: 1px dashed var(--accent); }
+
+/* ---------- home menu: four doors of the workshop ---------- */
+.menu { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+.menu-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
+  padding: 12px 6px 11px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font: inherit; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.menu-item:active { transform: scale(.98); background: var(--surface-2, var(--surface)); }
+.mi-icon { width: 34px; height: 34px; margin-bottom: 4px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.mi-icon svg { width: 19px; height: 19px; }
+.mi-label { font-weight: 700; font-size: 15px; line-height: 1.1; }
+.mi-sub { font-size: 11.5px; color: var(--text-dim); line-height: 1.2; margin-top: 3px; }
+.menu-item.new::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
+.menu-item.new .mi-sub { color: var(--accent); }
+
+/* ---------- achievements ---------- */
+.trophies { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(24px + var(--sab)); }
+.trophy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.trophy { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
+.tr-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--line); color: var(--text-dim); font: 800 17px Manrope, sans-serif; }
+.tr-icon svg { width: 19px; height: 19px; }
+.trophy.ok .tr-icon { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent); }
+.trophy.tr-hidden { border-style: dashed; }
+.trophy.tr-hidden .tr-text b { letter-spacing: .02em; }
+.tr-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tr-text b { font-size: 15px; }
+.tr-text > span:not(.tr-bar):not(.tr-count) { font-size: 13px; color: var(--text-dim); }
+.trophy:not(.ok) .tr-text b { color: var(--text-dim); }
+.tr-bar { display: block; height: 4px; margin-top: 8px; border-radius: 2px; background: var(--line); overflow: hidden; }
+.tr-bar span { display: block; height: 100%; border-radius: 2px; background: var(--accent); }
+.tr-count { font-size: 11px; color: var(--text-dim); margin-top: 3px; }
+.tr-note { margin: 18px 4px 8px; font-size: 12.5px; color: var(--text-dim); text-align: center; }
+.tr-native { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tr-native .btn svg { width: 18px; height: 18px; }

@@ -16,6 +16,7 @@ import { sfx } from '../services/audio';
 import { getLang, setLang, t, translateDom, type Key } from '../i18n';
 import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
+import { ACHIEVEMENTS, earnedAchievements } from '../services/achievements';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
 import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg, levelColor } from './workshop';
 import { opticOf, opticSvg, segment } from './bench';
@@ -28,14 +29,8 @@ import { CODE, LETTER_LEVELS, PAGES, SKY_STEP, SKY_W, codeOk, constellation } fr
 /** Seconds the light lingers on the board, on the levels that draw a letter. */
 const LINGER = 2.4;
 
-/** Notebook pages unlocked: one per milestone chapter finished. */
-/** A notebook page is legible once its chapter is finished (not necessarily in page order). */
-const pageOpen = (after: number, stars: number[]): boolean =>
-  !!CHAPTERS[after - 1] && LEVELS.slice(CHAPTERS[after - 1].from - 1, CHAPTERS[after - 1].to).every((l) => (stars[l.id - 1] ?? 0) > 0);
-const pagesUnlocked = (stars: number[]): number => PAGES.filter((p) => pageOpen(p.after, stars)).length;
-/** Bit i: page i legible; the bit after the pages: the lock is there. */
-const journalBits = (stars: number[]): number =>
-  PAGES.reduce((m, p, i) => (pageOpen(p.after, stars) ? m | (1 << i) : m), 0) | (allLit(stars) ? 1 << PAGES.length : 0);
+/** Bit i: page i (all legible from the start); the bit after the pages: the lock is there. */
+const journalBits = (stars: number[]): number => ((1 << PAGES.length) - 1) | (allLit(stars) ? 1 << PAGES.length : 0);
 /** Height of the optical axis in a bench row (px from the top of the row): see .lvl in style.css. */
 const AXIS = 31;
 
@@ -72,7 +67,7 @@ export const EGGS = ['disco', 'fiat', 'answer', 'night', 'party'] as const;
 type Egg = (typeof EGGS)[number];
 const THEME_CYCLE: ThemePref[] = ['night', 'day', 'auto'];
 
-type ScreenName = 'home' | 'map' | 'game' | 'sky' | 'journal';
+type ScreenName = 'home' | 'map' | 'game' | 'journal' | 'trophies';
 type OverlayName = 'pause' | 'settings' | 'win' | 'lives' | 'ad' | 'intro' | 'stars';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -96,7 +91,7 @@ export class App {
   private livesTimer: ReturnType<typeof setInterval> | null = null;
   private heartsTimer: ReturnType<typeof setInterval> | null = null;
   /** What the last win changed, for the result screen. */
-  private lastWin: { page?: boolean } & { streak: number; record: boolean; chapterDone: number; coins: number } = { streak: 0, record: false, chapterDone: -1, coins: 0 };
+  private lastWin: { streak: number; record: boolean; chapterDone: number; coins: number } = { streak: 0, record: false, chapterDone: -1, coins: 0 };
   /** Quick taps counted for the easter eggs. */
   private taps: Record<string, number[]> = {};
   private secretTimer: ReturnType<typeof setTimeout> | null = null;
@@ -191,7 +186,6 @@ export class App {
 
   private completed(json: LevelJSON, stars: number): void {
     const d = this.save.data;
-    const pagesBefore = pagesUnlocked(d.stars);
     const chapter = CHAPTERS.findIndex((c) => json.id >= c.from && json.id <= c.to);
     const chapterDone = () => chapter >= 0 && LEVELS.slice(CHAPTERS[chapter].from - 1, CHAPTERS[chapter].to).every((l) => (d.stars[l.id - 1] ?? 0) > 0);
     const wasDone = chapterDone();
@@ -215,7 +209,6 @@ export class App {
       this.board.lingerLight(LINGER);
       this.game.extendWin(LINGER - 0.6);
     }
-    this.lastWin.page = pagesUnlocked(d.stars) > pagesBefore;
     if (json.id <= LEVELS.length) {
       d.unlocked = Math.max(d.unlocked, Math.min(json.id + 1, LEVELS.length));
       d.current = Math.min(json.id + 1, LEVELS.length);
@@ -258,7 +251,7 @@ export class App {
 
   show(screen: ScreenName): void {
     this.screen = screen;
-    for (const name of ['home', 'map', 'game', 'sky', 'journal'] as const) $(`screen-${name}`).classList.toggle('on', name === screen);
+    for (const name of ['home', 'map', 'game', 'journal', 'trophies'] as const) $(`screen-${name}`).classList.toggle('on', name === screen);
     this.board.setBoardVisible(screen === 'game');
     // The canvas is transparent: hide it outright off the game screen, otherwise a
     // running tween can bring pieces back on top of the home or map screens.
@@ -271,8 +264,8 @@ export class App {
     }
     if (screen === 'home') this.renderHome();
     if (screen === 'map') this.renderMap();
-    if (screen === 'sky') this.renderSky();
     if (screen === 'journal') this.renderJournal();
+    if (screen === 'trophies') this.renderTrophies();
   }
 
   play(id: number): void {
@@ -341,12 +334,18 @@ export class App {
     }
     this.renderHearts($('home-hearts'));
     this.renderHomeChapter(id);
-    // The notebook appears with its first page; a dot while something is unread (a page, the lock).
+    this.renderSky();
+    // The menu, each entry with where the player stands.
     const d = this.save.data;
-    const bits = journalBits(d.stars);
-    $('home-journal').hidden = bits === 0;
-    $('home-journal').classList.toggle('new', (bits & ~d.pagesRead) !== 0);
-    $('home-achievements').hidden = $('home-leaderboard').hidden = !this.games.available;
+    const ci = CHAPTERS.findIndex((c) => id >= c.from && id <= c.to);
+    const ch = CHAPTERS[ci];
+    const inChap = ch ? LEVELS.slice(ch.from - 1, ch.to).filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length : 0;
+    $('menu-map-sub').textContent = ch ? `${t('chapitre')} ${ci + 1} · ${inChap}/${ch.to - ch.from + 1}` : '';
+    const unread = journalBits(d.stars) & ~d.pagesRead;
+    $('menu-journal-sub').textContent = unread ? t('menu_nouveau') : t('menu_pages', { n: PAGES.length });
+    $('menu-journal').classList.toggle('new', unread !== 0);
+    const earned = earnedAchievements(d.stars, LEVELS.length, { prismOpen: d.prismOpen }).length;
+    $('menu-trophies-sub').textContent = `${earned} / ${ACHIEVEMENTS.length}`;
   }
 
   /** Home: the chapter in progress, as its string of bulbs ("one more to finish it"). */
@@ -368,10 +367,12 @@ export class App {
    * joined and named once the chapter is complete. Stars of the levels that draw a letter shine
    * gold. At the bottom, a constellation no chapter explains: the Prism, lit once the lock opens.
    */
+  /**
+   * The sky, behind the home screen: a window on the constellations around the chapter in
+   * progress. Every level won is a star; a chapter complete joins its stars and names them.
+   */
   private renderSky(): void {
     const d = this.save.data;
-    const lit = LEVELS.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
-    $('sky-count').textContent = t('ciel_compte', { n: lit });
     const H = 76 + CHAPTERS.length * SKY_STEP + 150;
     const goldIds = new Set(LETTER_LEVELS);
     let lines = '';
@@ -411,21 +412,51 @@ export class App {
       });
       for (const [x, y] of tri) prism += `<circle class="sky-halo" cx="${x}" cy="${y}" r="10"/><circle class="sky-star on s3" cx="${x}" cy="${y}" r="3.2"/>`;
       prism += `<text class="sky-name sky-secret" x="${SKY_W / 2}" y="${py + 52}">${t('chap_secret')}</text>`;
-      prism += `<rect id="sky-prism" x="${SKY_W / 2 - 70}" y="${py - 50}" width="210" height="120" fill="transparent"/>`;
     } else {
       for (const [x, y] of tri) prism += `<circle class="sky-star ghost" cx="${x}" cy="${y}" r="1.4"/>`;
     }
-    $('sky').innerHTML =
-      `<svg class="sky-svg" viewBox="0 0 ${SKY_W} ${H}" role="img" aria-label="${t('ciel_compte', { n: lit })}">` +
+    // The window: the current constellation a little above the middle; at the very end, the Prism.
+    const cur = Math.min(CHAPTERS.length - 1, Math.floor((Math.min(d.current, LEVELS.length) - 1) / 6));
+    const VH = 620;
+    const focus = allLit(d.stars) ? py : 76 + cur * SKY_STEP + 40;
+    const y0 = Math.max(0, Math.min(H - VH, focus - VH * 0.3));
+    $('home-sky').innerHTML =
+      `<svg class="sky-svg" viewBox="0 ${y0.toFixed(0)} ${SKY_W} ${VH}" preserveAspectRatio="xMidYMin slice" aria-hidden="true">` +
       `<g>${lines}</g><g>${stars}</g><g>${names}</g><g>${prism}</g></svg>`;
-    $('sky').querySelector('#sky-prism')?.addEventListener('click', () => this.openSecret());
-    // Open on the newest constellation.
-    const cur = Math.min(CHAPTERS.length - 1, Math.floor((d.current - 1) / 6));
-    const el = $('sky');
-    requestAnimationFrame(() => (el.scrollTop = Math.max(0, ((76 + cur * SKY_STEP) / H) * el.scrollHeight - el.clientHeight / 2)));
   }
 
-  /** The inventor's notebook: the pages cleared so far, then the lock once every level is done. */
+  /**
+   * Achievements, in the app: each with its progress. The two of the riddle stay hidden until
+   * earned. Game Center / Play Games, when signed in, come as two links at the bottom.
+   */
+  private renderTrophies(): void {
+    const d = this.save.data;
+    const x = { prismOpen: d.prismOpen };
+    let got = 0;
+    const rows = ACHIEVEMENTS.map((a) => {
+      const [cur, max] = a.progress(d.stars, LEVELS.length, x);
+      const ok = cur >= max;
+      if (ok) got++;
+      const secret = a.hidden && !ok;
+      const title = secret ? t('succes_cache') : t(`ach_${a.key}_t` as Key);
+      const desc = secret ? t('succes_cache_d') : t(`ach_${a.key}_d` as Key);
+      const bar = ok || secret || max <= 1 ? '' : `<span class="tr-bar"><span style="width:${Math.round((100 * cur) / max)}%"></span></span><span class="tr-count mono">${cur} / ${max}</span>`;
+      return (
+        `<li class="trophy${ok ? ' ok' : ''}${secret ? ' tr-hidden' : ''}"><span class="tr-icon">${secret ? '?' : ICONS.trophy}</span>` +
+        `<span class="tr-text"><b>${title}</b><span>${desc}</span>${bar}</span></li>`
+      );
+    }).join('');
+    $('trophies-count').textContent = `${got} / ${ACHIEVEMENTS.length}`;
+    const native = this.games.available
+      ? `<p class="tr-note">${t('succes_natif', { name: this.games.name })}</p><div class="tr-native"><button class="btn btn-ghost" id="tr-gc">${ICONS.trophy}<span>${this.games.name}</span></button>` +
+        `<button class="btn btn-ghost" id="tr-lb">${ICONS.podium}<span>${t('classement')}</span></button></div>`
+      : '';
+    $('trophies').innerHTML = `<ul class="trophy-list">${rows}</ul>${native}`;
+    $('trophies').querySelector('#tr-gc')?.addEventListener('click', () => void this.openGames('achievements'));
+    $('trophies').querySelector('#tr-lb')?.addEventListener('click', () => void this.openGames('leaderboard'));
+  }
+
+  /** The inventor's notebook: all its pages, then the lock once every level is done. */
   private renderJournal(): void {
     const d = this.save.data;
     const sketchColor: Record<string, number> = { filter: 1, dichroic: 4, source: 7 };
@@ -439,18 +470,11 @@ export class App {
     PAGES.forEach((p, i) => {
       // Clues are numbered like experiments (one per letter, in the order of the word).
       const meta = `<span class="entry-meta">${p.clue ? `${t('carnet_exp')} ${num(++clue)}` : t('carnet_note')}</span>`;
-      if (pageOpen(p.after, d.stars)) {
-        html +=
-          `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? ' clue' : ' note'}">${meta}` +
-          `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure>` +
-          `<h3>${t(`page_${i}_t` as Key)}</h3><p>${t(`page_${i}` as Key)}</p></article>`;
-      } else {
-        // Not deciphered yet: smudged lines of ink.
-        html +=
-          `<article class="entry smudged" aria-label="${t('page_fermee')}">${meta}` +
-          `<span class="scrawl" style="width:46%"></span><span class="scrawl" style="width:88%"></span>` +
-          `<span class="scrawl" style="width:${64 + ((i * 13) % 24)}%"></span></article>`;
-      }
+      // Every page is there from the start: the reader decides what to make of it.
+      html +=
+        `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? ' clue' : ' note'}">${meta}` +
+        `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure>` +
+        `<h3>${t(`page_${i}_t` as Key)}</h3><p>${t(`page_${i}` as Key)}</p></article>`;
     });
     const ended = BONUS.length > 0 && (d.stars[BONUS[BONUS.length - 1].id - 1] ?? 0) > 0;
     // The lock: only once every level is lit, so that no letter can be guessed from the others.
@@ -690,7 +714,6 @@ export class App {
     const story = $('win-story');
     const last = BONUS.length > 0 && json.id === BONUS[BONUS.length - 1].id;
     const lines = [
-      this.lastWin.page ? t('nouvelle_page') : '',
       last ? t('fin_prisme') : '',
     ].filter(Boolean);
     story.innerHTML = lines.join('<br>');
@@ -845,20 +868,15 @@ export class App {
 
   private bind(): void {
     $('home-continue').addEventListener('click', () => this.play(Math.min(this.save.data.current, LEVELS.length)));
-    $('home-map').addEventListener('click', () => this.show('map'));
-    $('home-sky').addEventListener('click', () => {
-      haptics.tap();
-      this.show('sky');
-    });
-    $('home-journal').addEventListener('click', () => {
+    $('menu-map').addEventListener('click', () => this.show('map'));
+    $('menu-trophies').addEventListener('click', () => this.show('trophies'));
+    $('trophies-back').addEventListener('click', () => this.show('home'));
+    $('menu-journal').addEventListener('click', () => {
       haptics.tap();
       this.show('journal');
     });
-    $('sky-back').addEventListener('click', () => this.show('home'));
     $('journal-back').addEventListener('click', () => this.show('home'));
     $('home-settings').addEventListener('click', () => this.openSettings());
-    $('home-achievements').addEventListener('click', () => void this.openGames('achievements'));
-    $('home-leaderboard').addEventListener('click', () => void this.openGames('leaderboard'));
     $('map-back').addEventListener('click', () => this.show('home'));
     $('btn-pause').addEventListener('click', () => this.openPause());
     for (const id of ['hud-coins-btn', 'win-why', 's-help']) $(id).addEventListener('click', () => this.openStars());
