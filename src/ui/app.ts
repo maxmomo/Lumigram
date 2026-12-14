@@ -18,8 +18,8 @@ import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { ACHIEVEMENTS, earnedAchievements } from '../services/achievements';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
-import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg } from './workshop';
-import { opticOf, opticSvg, segment } from './bench';
+import { BEAM_CSS, bulbSvg, CHAPTERS, homeSceneSvg } from './workshop';
+import { segment } from './bench';
 import { COLOR_MASK } from '../engine/level';
 import { Capacitor } from '@capacitor/core';
 import { StatusBar, Style } from '@capacitor/status-bar';
@@ -35,9 +35,9 @@ const journalBits = (stars: number[]): number => ((1 << PAGES.length) - 1) | (al
 const AXIS = 31;
 
 /**
- * The bench of the home screen: the chapter's six stations and the light between them.
- * `on(l)`: iris open. `extra(l)`: classes for the station. `run`: the level just won, whose
- * iris opens and whose light runs on to the next station.
+ * The thread of the home screen: the chapter's six points and the light between them.
+ * `on(l)`: lit. `extra(l)`: classes for the point. `run`: the level just won, whose point lights
+ * up and whose light runs on to the next one.
  */
 function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string, run = 0): string {
   const n = levels.length;
@@ -48,7 +48,7 @@ function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l
   }
   return (
     `<div class="wc-bulbs">${segs}${levels
-      .map((l) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}">${opticSvg(opticOf(l.id))}</span>`)
+      .map((l) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}"><span class="node"></span></span>`)
       .join('')}</div>`
   );
 }
@@ -635,10 +635,9 @@ export class App {
   }
 
   /**
-   * The map: one optical bench per chapter, and all the benches make one path of light. It comes
-   * from a projector at the top, crosses each bench (left to right, then right to left), goes
-   * through every element whose iris is open and takes its colour, and stops at the first closed
-   * iris: the level to play. Just after a win, that level's iris opens and the light runs on.
+   * The map: one thread of light. It crosses each chapter (left to right, then right to left),
+   * lights every level won as a point, and stops at the first one still dark: the level to play.
+   * Just after a win, that point lights up and the thread runs on.
    */
   private renderMap(): void {
     const list = $('map-grid');
@@ -668,8 +667,7 @@ export class App {
       const side = rtl ? 'right' : 'left';
       let path = '';
       // Into the bench: down the side from the bench above (a mirror turns it), or from the projector.
-      if (prev) path += `<span class="vseg in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--delay:1.5s"></span><span class="corner in ${side}"></span>`;
-      else path += `<span class="proj"></span>`;
+      if (prev) path += `<span class="vseg in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--delay:1.5s"></span>`;
       let segs = `<span class="seg edge in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--delay:1.85s"></span>`;
       for (let k = 1; k < n; k++) {
         const a = levels[k - 1];
@@ -682,13 +680,13 @@ export class App {
       const more = bi < benches.length - 1;
       if (more) {
         segs += `<span class="seg edge out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--delay:1s"></span>`;
-        path += `<span class="corner out ${out}"></span><span class="vseg out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--delay:1.3s"></span>`;
+        path += `<span class="vseg out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--delay:1.3s"></span>`;
       }
       sec.innerHTML =
         `<header class="chapter-head"><span class="chapter-kicker">${secret ? '✦' : `${t('chapitre')} ${ci + 1}`}</span>` +
         `<h2 class="chapter-name">${secret ? t('chap_secret') : t(CHAPTERS[ci].key)}</h2>` +
         `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${n * 3}</span></header>` +
-        `<div class="garland"><div class="wire">${benchSvg()}</div>${segs}<div class="bulbs"></div></div>` +
+        `<div class="garland">${segs}<div class="bulbs"></div></div>` +
         path;
       const row = sec.querySelector('.bulbs')!;
       levels.forEach((lvl, i) => {
@@ -701,7 +699,7 @@ export class App {
           `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${reached ? ' current' : ''}` +
           `${lvl.id === just ? ' just' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
         b.innerHTML =
-          `<span class="lvl-bulb">${opticSvg(opticOf(lvl.id))}</span>` +
+          `<span class="lvl-bulb"><span class="node"></span></span>` +
           `<span class="lvl-num mono">${secret ? i + 1 : pad2(lvl.id)}</span>` +
           `<span class="lvl-stars">${[0, 1, 2].map((k) => `<span class="${k < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
         b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);

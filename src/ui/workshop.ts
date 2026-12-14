@@ -71,17 +71,6 @@ function inner(svg: string): string {
   return svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 }
 
-/** The rail of an optical bench, graduated, in a 600 × 10 box stretched to the row width. */
-export function benchSvg(): string {
-  let ticks = '';
-  for (let x = 10; x < 600; x += 10) ticks += `M${x} 1.5v${x % 50 ? 2 : 3.5}`;
-  return (
-    `<svg viewBox="0 0 600 10" preserveAspectRatio="none" aria-hidden="true">` +
-    `<rect x="0" y="1" width="600" height="7" rx="2" fill="var(--rail)"/>` +
-    `<path d="${ticks}" stroke="var(--wire)" stroke-width="1" vector-effect="non-scaling-stroke"/>` +
-    `</svg>`
-  );
-}
 
 /** Chapters of the map: six levels each (one optical bench), named after what they teach. */
 export const CHAPTERS = [
