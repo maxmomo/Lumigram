@@ -82,6 +82,7 @@ class Sfx {
   fail(): void { this.tone(220, 0.35, 'sawtooth', 0, 0.35, 70); }
   win(): void { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.35, 'triangle', i * 0.08, 0.5)); }
   star(i: number): void { this.tone([1047, 1319, 1568][i] ?? 1568, 0.22, 'sine', 0, 0.55); }
+  page(): void { this.tone(1700, 0.16, "triangle", 0, 0.1, 420); }
   rewind(): void { this.tone(900, 0.3, 'sine', 0, 0.35, 300); }
 }
 

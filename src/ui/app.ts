@@ -18,7 +18,7 @@ import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { ACHIEVEMENTS, earnedAchievements } from '../services/achievements';
 import { levelElements, elementSvg, elementTitle, elementText } from './elements';
-import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg, levelColor } from './workshop';
+import { BEAM_CSS, benchSvg, bulbSvg, CHAPTERS, homeSceneSvg } from './workshop';
 import { opticOf, opticSvg, segment } from './bench';
 import { COLOR_MASK } from '../engine/level';
 import { Capacitor } from '@capacitor/core';
@@ -35,20 +35,20 @@ const journalBits = (stars: number[]): number => ((1 << PAGES.length) - 1) | (al
 const AXIS = 31;
 
 /**
- * A small bench (home, result screen): the chapter's six elements and the light between them.
- * `on(l)`: iris open. `extra(l)`: classes for the element. `run`: the level whose light runs on.
+ * The bench of the home screen: the chapter's six stations and the light between them.
+ * `on(l)`: iris open. `extra(l)`: classes for the station. `run`: the level just won, whose
+ * iris opens and whose light runs on to the next station.
  */
 function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string, run = 0): string {
   const n = levels.length;
   let segs = '';
   for (let k = 1; k < n; k++) {
     const a = levels[k - 1];
-    const color = BEAM_CSS[levelColor(a)];
-    segs += segment(k - 1, n, color, a.id === run ? 'next' : on(a) ? '' : 'dark', false);
+    segs += segment(k - 1, n, a.id === run ? 'grow' : on(a) ? '' : 'dark', false);
   }
   return (
     `<div class="wc-bulbs">${segs}${levels
-      .map((l) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}">${opticSvg(opticOf(l.id), BEAM_CSS[levelColor(l)])}</span>`)
+      .map((l) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}">${opticSvg(opticOf(l.id))}</span>`)
       .join('')}</div>`
   );
 }
@@ -99,6 +99,10 @@ export class App {
   private lockWord = 'AAAAAAA';
   /** The level just won: on the map, its iris opens and the light runs on (once). */
   private mapJust = 0;
+  /** The same, for the bench of the home screen (the player goes back there after a win). */
+  private homeJust = 0;
+  /** The page the notebook is open at. */
+  private leaf = 0;
   private nightShown = false;
 
   constructor(
@@ -202,6 +206,7 @@ export class App {
     if (justDone) d.lives = fullLives(Date.now());
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     this.mapJust = coins > 0 ? json.id : 0;
+    this.homeJust = json.id;
     if (json.id === 42) this.foundEgg('answer');
     // The riddle: on some levels the solved light draws a letter. It lingers a moment, every
     // time, and nothing more: no text, nothing recorded. Whoever looks will see it.
@@ -361,16 +366,26 @@ export class App {
   /** Home: the chapter in progress, as its string of bulbs ("one more to finish it"). */
   private renderHomeChapter(id: number): void {
     const el = $('home-chapter');
-    const ci = CHAPTERS.findIndex((c) => id >= c.from && id <= c.to);
+    const d = this.save.data;
+    // Just after a win: the bench of the level won, its iris opening, its light running on.
+    const just = this.homeJust;
+    this.homeJust = 0;
+    const at = just && just <= LEVELS.length ? just : id;
+    const ci = CHAPTERS.findIndex((c) => at >= c.from && at <= c.to);
     if (ci < 0) return;
     const ch = CHAPTERS[ci];
     const levels = LEVELS.slice(ch.from - 1, ch.to);
-    const d = this.save.data;
     const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
     el.innerHTML =
-      miniBench(levels, (l) => (d.stars[l.id - 1] ?? 0) > 0, (l) => (l.id === id ? ' next' : '')) +
-      `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
+      miniBench(
+        levels,
+        (l) => (d.stars[l.id - 1] ?? 0) > 0,
+        (l) => (l.id === just ? ' just' : l.id === id ? ' next' : ''),
+        just,
+      ) + `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
+    if (just) setTimeout(() => sfx.chime(2), 500);
   }
+
 
   /**
    * The sky: one star per level won (brighter with more stars), one constellation per chapter,
@@ -471,52 +486,115 @@ export class App {
     const d = this.save.data;
     const sketchColor: Record<string, number> = { filter: 1, dichroic: 4, source: 7 };
     const num = (n: number) => String(n).padStart(2, '0');
-    // A lab notebook: graph paper, a red margin, entries numbered like experiments, ink sketches.
-    let html =
-      `<header class="nb-head"><span class="nb-label">${t('carnet_label')}</span>` +
-      `<h3 class="nb-title">${t('carnet_titre')}</h3><p class="nb-intro">${t('carnet_intro')}</p>` +
-      `<span class="nb-stamp mono" aria-label="${t('completion', { n: completion(d.stars) })}">${t('completion', { n: completion(d.stars) })}</span></header>`;
+    // A lab notebook, one page per experiment: graph paper, a red margin, ink sketches.
+    const leaves: string[] = [];
     let clue = 0;
     PAGES.forEach((p, i) => {
       // Clues are numbered like experiments (one per letter, in the order of the word).
       const meta = `<span class="entry-meta">${p.clue ? `${t('carnet_exp')} ${num(++clue)}` : t('carnet_note')}</span>`;
-      // Every page is there from the start: the reader decides what to make of it.
-      html +=
-        `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? ' clue' : ' note'}">${meta}` +
-        `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure>` +
-        `<h3>${t(`page_${i}_t` as Key)}</h3><p>${t(`page_${i}` as Key)}</p></article>`;
+      const head =
+        i === 0
+          ? `<header class="nb-head"><span class="nb-label">${t('carnet_label')}</span>` +
+            `<h3 class="nb-title">${t('carnet_titre')}</h3><p class="nb-intro">${t('carnet_intro')}</p>` +
+            `<span class="nb-stamp mono">${t('completion', { n: completion(d.stars) })}</span></header>`
+          : '';
+      leaves.push(
+        head +
+          `<article class="entry${d.pagesRead & (1 << i) ? '' : ' fresh'}${p.clue ? ' clue' : ' note'}">${meta}` +
+          `<h3>${t(`page_${i}_t` as Key)}</h3><p>${t(`page_${i}` as Key)}</p>` +
+          `<figure class="fig${i % 2 ? ' tilt' : ''}">${elementSvg(p.sketch, sketchColor[p.sketch] ?? 0, p.sketch === 'source' ? 1 : 0)}<figcaption>fig. ${i + 1}</figcaption></figure></article>`,
+      );
     });
     const ended = BONUS.length > 0 && (d.stars[BONUS[BONUS.length - 1].id - 1] ?? 0) > 0;
     // The lock: only once every level is lit, so that no letter can be guessed from the others.
     if (allLit(d.stars)) {
       const word = d.prismOpen ? CODE : this.lockWord;
-      html +=
+      leaves.push(
         `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="entry-meta">${t('carnet_exp')} ${num(clue + 1)}</span><h3>${t('serrure_titre')}</h3>` +
-        `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
-        `<div class="wheels">${[...word]
-          .map(
-            (ch, i) =>
-              `<div class="wheel" data-i="${i}"><button class="wh-up" aria-label="+" data-i="${i}" data-d="1"${d.prismOpen ? ' disabled' : ''}></button>` +
-              `<span class="wh-ch mono">${ch}</span>` +
-              `<button class="wh-dn" aria-label="-" data-i="${i}" data-d="-1"${d.prismOpen ? ' disabled' : ''}></button></div>`,
-          )
-          .join('')}</div>` +
-        (d.prismOpen && !ended ? `<button class="btn btn-primary" id="j-prism">${t('prisme_ouvrir')}</button>` : '') +
-        `</section>`;
+          `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
+          `<div class="wheels">${[...word]
+            .map(
+              (ch, i) =>
+                `<div class="wheel" data-i="${i}"><button class="wh-up" aria-label="+" data-i="${i}" data-d="1"${d.prismOpen ? ' disabled' : ''}></button>` +
+                `<span class="wh-ch mono">${ch}</span>` +
+                `<button class="wh-dn" aria-label="-" data-i="${i}" data-d="-1"${d.prismOpen ? ' disabled' : ''}></button></div>`,
+            )
+            .join('')}</div>` +
+          (d.prismOpen && !ended ? `<button class="btn btn-primary" id="j-prism">${t('prisme_ouvrir')}</button>` : '') +
+          `</section>`,
+      );
     }
     // The last page, written once the Prism is lit to the end.
     if (ended)
-      html +=
+      leaves.push(
         `<article class="entry epilogue"><span class="entry-meta">✦</span>` +
-        `<figure class="fig">${elementSvg('rainbow', 0, 0)}<figcaption>fig. ✦</figcaption></figure>` +
-        `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p><span class="nb-sign">A.</span></article>`;
-    $('journal').innerHTML = `<div class="notebook">${html}</div>`;
+          `<h3>${t('epilogue_t')}</h3><p>${t('epilogue')}</p><span class="nb-sign">A.</span>` +
+          `<figure class="fig">${elementSvg('rainbow', 0, 0)}<figcaption>fig. ✦</figcaption></figure></article>`,
+      );
+    const n = leaves.length;
+    this.leaf = Math.max(0, Math.min(n - 1, this.leaf));
+    $('journal').innerHTML =
+      `<div class="book">${leaves
+        .map((h, i) => `<div class="leaf${i === this.leaf ? ' here' : ''}" data-i="${i}" style="z-index:${n - i}"><div class="leaf-in">${h}</div><span class="folio">${i + 1}</span></div>`)
+        .join('')}</div>` +
+      `<div class="book-nav"><button class="icon-btn" id="leaf-prev" data-dir="-1" aria-label="&lt;"></button>` +
+      `<span class="book-count mono" id="leaf-count">${this.leaf + 1} / ${n}</span>` +
+      `<button class="icon-btn" id="leaf-next" data-dir="1" aria-label="&gt;"></button></div>`;
+    $('leaf-prev').innerHTML = ICONS.back;
+    $('leaf-next').innerHTML = ICONS.back;
+    this.syncLeaves(false);
+    $('leaf-prev').addEventListener('click', () => this.turnLeaf(-1));
+    $('leaf-next').addEventListener('click', () => this.turnLeaf(1));
+    // Swipe to turn the page.
+    const book = $('journal').querySelector<HTMLElement>('.book')!;
+    let x0 = 0;
+    let y0 = 0;
+    book.addEventListener('touchstart', (e) => ((x0 = e.touches[0].clientX), (y0 = e.touches[0].clientY)), { passive: true });
+    book.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0;
+      const dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) this.turnLeaf(dx < 0 ? 1 : -1);
+    });
     $('journal').querySelector('#j-prism')?.addEventListener('click', () => this.openSecret());
     $('journal')
       .querySelectorAll<HTMLButtonElement>('.wheel button')
       .forEach((b) => b.addEventListener('click', () => this.turnWheel(Number(b.dataset.i), Number(b.dataset.d))));
     d.pagesRead = journalBits(d.stars);
     this.save.save();
+  }
+
+  /**
+   * Turning a page: the page lifts from the left edge, its shadow falls on the next one.
+   * Back: the previous page comes down over the current one.
+   */
+  private turnLeaf(dir: number): void {
+    const leaves = [...$('journal').querySelectorAll<HTMLElement>('.leaf')];
+    const next = this.leaf + dir;
+    if (next < 0 || next >= leaves.length) return;
+    const from = leaves[this.leaf];
+    const to = leaves[next];
+    this.leaf = next;
+    sfx.page();
+    haptics.tap();
+    if (dir > 0) {
+      to.classList.add('here');
+      from.classList.add('turn-out');
+      setTimeout(() => from.classList.remove('turn-out', 'here'), 620);
+    } else {
+      to.classList.add('here', 'turn-in');
+      setTimeout(() => {
+        to.classList.remove('turn-in');
+        from.classList.remove('here');
+      }, 620);
+    }
+    this.syncLeaves(true);
+  }
+
+  private syncLeaves(_animated: boolean): void {
+    const n = $('journal').querySelectorAll('.leaf').length;
+    $('leaf-count').textContent = `${this.leaf + 1} / ${n}`;
+    ($('leaf-prev') as HTMLButtonElement).disabled = this.leaf === 0;
+    ($('leaf-next') as HTMLButtonElement).disabled = this.leaf === n - 1;
   }
 
   /** One wheel of the lock turns by a letter. The right word opens it. */
@@ -567,7 +645,6 @@ export class App {
     list.replaceChildren();
     const d = this.save.data;
     const done = (id: number) => (d.stars[id - 1] ?? 0) > 0;
-    const colorOf = (l: LevelJSON | undefined) => (l ? BEAM_CSS[levelColor(l)] : 'var(--beam-w)');
     const total = d.stars.reduce((sum, s) => sum + (s || 0), 0);
     $('map-total').textContent = `${total} / ${LEVELS.length * 3}`;
     const just = this.mapJust;
@@ -587,17 +664,16 @@ export class App {
       sec.className = `chapter${secret ? ' prism-ch' : ''}${unlocked ? '' : ' dark'}${complete ? ' complete' : ''}${got === n * 3 ? ' perfect' : ''}${rtl ? ' rtl' : ''}`;
       // Light arriving at this bench, and the delays of the run after a win.
       const inLit = !prev || done(prev.id);
-      const inColor = colorOf(prev);
-      const fromPrev = !!prev && prev.id === just;
+        const fromPrev = !!prev && prev.id === just;
       const side = rtl ? 'right' : 'left';
       let path = '';
       // Into the bench: down the side from the bench above (a mirror turns it), or from the projector.
-      if (prev) path += `<span class="vseg in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--c:${inColor};--delay:1.5s"></span><span class="corner in ${side}"></span>`;
+      if (prev) path += `<span class="vseg in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--delay:1.5s"></span><span class="corner in ${side}"></span>`;
       else path += `<span class="proj"></span>`;
-      let segs = `<span class="seg edge in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--c:${inColor};--delay:1.85s"></span>`;
+      let segs = `<span class="seg edge in ${side}${inLit ? '' : ' dark'}${fromPrev ? ' grow' : ''}" style="--delay:1.85s"></span>`;
       for (let k = 1; k < n; k++) {
         const a = levels[k - 1];
-        segs += segment(k - 1, n, colorOf(a), done(a.id) ? (a.id === just ? 'grow' : '') : 'dark', rtl);
+        segs += segment(k - 1, n, done(a.id) ? (a.id === just ? 'grow' : '') : 'dark', rtl);
       }
       const last = levels[n - 1];
       const outLit = done(last.id);
@@ -605,8 +681,8 @@ export class App {
       const out = rtl ? 'left' : 'right';
       const more = bi < benches.length - 1;
       if (more) {
-        segs += `<span class="seg edge out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--c:${colorOf(last)};--delay:1s"></span>`;
-        path += `<span class="corner out ${out}"></span><span class="vseg out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--c:${colorOf(last)};--delay:1.3s"></span>`;
+        segs += `<span class="seg edge out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--delay:1s"></span>`;
+        path += `<span class="corner out ${out}"></span><span class="vseg out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--delay:1.3s"></span>`;
       }
       sec.innerHTML =
         `<header class="chapter-head"><span class="chapter-kicker">${secret ? '✦' : `${t('chapitre')} ${ci + 1}`}</span>` +
@@ -625,7 +701,7 @@ export class App {
           `lvl${stars > 0 ? ' on' : ''}${locked ? ' locked' : ''}${reached ? ' current' : ''}` +
           `${lvl.id === just ? ' just' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
         b.innerHTML =
-          `<span class="lvl-bulb">${opticSvg(opticOf(lvl.id), colorOf(lvl))}</span>` +
+          `<span class="lvl-bulb">${opticSvg(opticOf(lvl.id))}</span>` +
           `<span class="lvl-num mono">${secret ? i + 1 : pad2(lvl.id)}</span>` +
           `<span class="lvl-stars">${[0, 1, 2].map((k) => `<span class="${k < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
         b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
@@ -720,7 +796,7 @@ export class App {
     $('win-pieces').textContent = String(s.level.pieceCount);
     const starEls = [...$('win-stars').children] as HTMLElement[];
     for (const el of starEls) el.classList.remove('on');
-    $('w-next').hidden = json.id === LEVELS.length || json.id >= LEVELS.length + BONUS.length;
+    $('w-next').hidden = json.id >= LEVELS.length + BONUS.length;
     const story = $('win-story');
     const last = BONUS.length > 0 && json.id === BONUS[BONUS.length - 1].id;
     const lines = [
@@ -790,9 +866,7 @@ export class App {
     const levels = LEVELS.slice(ch.from - 1, ch.to);
     const d = this.save.data;
     const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
-    // This level's iris opens as the strip comes in, then its light runs on to the next element.
     el.innerHTML =
-      miniBench(levels, (l) => l.id !== json.id && (d.stars[l.id - 1] ?? 0) > 0, (l) => (l.id === json.id ? ' this' : ''), json.id) +
       `<p class="wc-text">${justDone ? `<b>${t('chapitre_fini')}</b> · ${t('vies_rechargees')}` : `${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span>`}</p>`;
     if (justDone) el.classList.add('done');
   }
@@ -994,8 +1068,13 @@ export class App {
     });
     $('w-next').addEventListener('click', () => {
       const id = this.game.json?.id ?? 0;
-      // In the secret chapter, on to its next level; otherwise the level in progress.
-      this.play(id > LEVELS.length ? id + 1 : Math.min(this.save.data.current, LEVELS.length));
+      // In the secret chapter, on to its next level. Otherwise back to the workshop: the bench
+      // there shows the iris of this level opening and the light going on to the next one.
+      if (id > LEVELS.length) this.play(id + 1);
+      else {
+        this.close('win');
+        this.show('home');
+      }
     });
     $('w-replay').addEventListener('click', () => this.play(this.game.json?.id ?? 1));
     $('w-map').addEventListener('click', () => {
