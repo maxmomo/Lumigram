@@ -36,15 +36,14 @@ const AXIS = 31;
 
 /**
  * The thread of the home screen: the chapter's six points and the light between them.
- * `on(l)`: lit. `extra(l)`: classes for the point. `run`: the level just won, whose point lights
- * up and whose light runs on to the next one.
+ * `on(l)`: lit. `extra(l)`: classes for the point.
  */
-function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string, run = 0): string {
+function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string): string {
   const n = levels.length;
   let segs = '';
   for (let k = 1; k < n; k++) {
     const a = levels[k - 1];
-    segs += segment(k - 1, n, a.id === run ? 'grow' : on(a) ? '' : 'dark', false);
+    segs += segment(k - 1, n, on(a) ? '' : 'dark', false);
   }
   return (
     `<div class="wc-bulbs">${segs}${levels
@@ -99,8 +98,6 @@ export class App {
   private lockWord = 'AAAAAAA';
   /** The level just won: on the map, its iris opens and the light runs on (once). */
   private mapJust = 0;
-  /** The same, for the bench of the home screen (the player goes back there after a win). */
-  private homeJust = 0;
   /** The page the notebook is open at. */
   private leaf = 0;
   private nightShown = false;
@@ -206,7 +203,6 @@ export class App {
     if (justDone) d.lives = fullLives(Date.now());
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     this.mapJust = coins > 0 ? json.id : 0;
-    this.homeJust = json.id;
     if (json.id === 42) this.foundEgg('answer');
     // The riddle: on some levels the solved light draws a letter. It lingers a moment, every
     // time, and nothing more: no text, nothing recorded. Whoever looks will see it.
@@ -367,24 +363,16 @@ export class App {
   private renderHomeChapter(id: number): void {
     const el = $('home-chapter');
     const d = this.save.data;
-    // Just after a win: the bench of the level won, its iris opening, its light running on.
-    const just = this.homeJust;
-    this.homeJust = 0;
-    const at = just && just <= LEVELS.length ? just : id;
-    const ci = CHAPTERS.findIndex((c) => at >= c.from && at <= c.to);
+    const ci = CHAPTERS.findIndex((c) => id >= c.from && id <= c.to);
     if (ci < 0) return;
     const ch = CHAPTERS[ci];
     const levels = LEVELS.slice(ch.from - 1, ch.to);
     const lit = levels.filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length;
     el.innerHTML =
-      miniBench(
-        levels,
-        (l) => (d.stars[l.id - 1] ?? 0) > 0,
-        (l) => (l.id === just ? ' just' : l.id === id ? ' next' : ''),
-        just,
-      ) + `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
-    if (just) setTimeout(() => sfx.chime(2), 500);
+      miniBench(levels, (l) => (d.stars[l.id - 1] ?? 0) > 0, (l) => (l.id === id ? ' next' : '')) +
+      `<p class="wc-text">${t('chapitre')} ${ci + 1} · ${t(ch.key)} · <span class="mono">${lit}/6</span></p>`;
   }
+
 
 
   /**
@@ -646,6 +634,7 @@ export class App {
     const done = (id: number) => (d.stars[id - 1] ?? 0) > 0;
     const total = d.stars.reduce((sum, s) => sum + (s || 0), 0);
     $('map-total').textContent = `${total} / ${LEVELS.length * 3}`;
+    $('map-level').textContent = `${t('numero')} ${pad2(Math.min(d.current, LEVELS.length))}`;
     const just = this.mapJust;
     this.mapJust = 0;
     // The benches, in the order the light visits them; the Prism follows once the lock is open.
@@ -972,11 +961,13 @@ export class App {
     $('journal-back').addEventListener('click', () => this.show('home'));
     $('home-settings').addEventListener('click', () => this.openSettings());
     $('map-back').addEventListener('click', () => this.show('home'));
+    $('map-continue').addEventListener('click', () => this.play(Math.min(this.save.data.current, LEVELS.length)));
     $('btn-pause').addEventListener('click', () => this.openPause());
     for (const id of ['hud-coins-btn', 'win-why', 's-help']) $(id).addEventListener('click', () => this.openStars());
     $('stars-ok').addEventListener('click', () => this.close('stars'));
+    // The level list is the reference page: out of a level, that is where the player goes.
     $('btn-menu').addEventListener('click', () => {
-      if (!this.overlays.length) this.show('home');
+      if (!this.overlays.length) this.show('map');
     });
 
     $('p-resume').addEventListener('click', () => this.close('pause'));
@@ -1066,27 +1057,23 @@ export class App {
     });
     $('w-next').addEventListener('click', () => {
       const id = this.game.json?.id ?? 0;
-      // In the secret chapter, on to its next level. Otherwise back to the workshop: the bench
-      // there shows the iris of this level opening and the light going on to the next one.
+      // In the secret chapter, on to its next level. Otherwise back to the level list: the point
+      // of this level lights up there and the thread of light runs on to the next one.
       if (id > LEVELS.length) this.play(id + 1);
       else {
         this.close('win');
-        this.show('home');
+        this.show('map');
       }
     });
     $('w-replay').addEventListener('click', () => this.play(this.game.json?.id ?? 1));
-    $('w-map').addEventListener('click', () => {
-      this.close('win');
-      this.show('map');
-    });
 
     $('l-close').addEventListener('click', () => {
       this.close('lives');
-      this.show('home');
+      this.show('map');
     });
     $('l-later').addEventListener('click', () => {
       this.close('lives');
-      this.show('home');
+      this.show('map');
     });
     $('l-ad').addEventListener('click', async () => {
       $('l-note').hidden = true;
@@ -1121,7 +1108,7 @@ export class App {
     }
     if (top === 'lives') {
       this.close('lives');
-      this.show('home');
+      this.show('map');
       return true;
     }
     if (this.screen === 'game') {

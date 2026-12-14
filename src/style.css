@@ -185,7 +185,9 @@ svg { width: 100%; height: 100%; display: block; }
 
 /* ---------- map ---------- */
 .map-total { min-width: 44px; text-align: right; font-size: 14px; font-weight: 700; color: var(--accent); padding-right: 4px; }
-.map-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 calc(24px + var(--sab)); }
+.map-list { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 0 24px; }
+.map-cta { flex: none; padding: 10px 16px calc(12px + var(--sab)); background: linear-gradient(transparent, var(--bg) 30%); margin-top: -24px; position: relative; }
+.map-cta .btn { width: 100%; }
 .chapter { padding: 14px 16px 6px; }
 .chapter + .chapter { border-top: 1px solid var(--line); }
 .chapter-head { display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 12px; padding: 0 4px; }

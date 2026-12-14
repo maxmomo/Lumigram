@@ -35,7 +35,7 @@
           </button>
           <!-- The menu: a table of contents, each entry with where the player stands. -->
           <nav class="menu" data-i18n-aria="menu_titre">
-            <button class="menu-item" id="menu-map"><span class="mi-label" data-i18n="carte"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-map-sub"></span></button>
+            <button class="menu-item" id="menu-map"><span class="mi-label" data-i18n="carte_titre"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-map-sub"></span></button>
             <button class="menu-item" id="menu-journal"><span class="mi-label" data-i18n="carnet"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-journal-sub"></span></button>
             <button class="menu-item" id="menu-trophies"><span class="mi-label" data-i18n="succes_titre"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-trophies-sub"></span></button>
           </nav>
@@ -70,12 +70,14 @@
           <span class="map-total mono" id="map-total" data-i18n-aria="etoiles"></span>
         </div>
         <div class="map-list" id="map-grid"></div>
+        <!-- The level list is the hub: the next level, one tap away. -->
+        <div class="map-cta"><button class="btn btn-primary" id="map-continue"><span data-i18n="continuer"></span><span class="btn-sub mono" id="map-level"></span></button></div>
       </section>
 
       <!-- GAME -->
       <section id="screen-game" class="screen">
         <header class="hud">
-          <button class="menu-btn" id="btn-menu"><span data-icon="back"></span><span data-i18n="menu"></span></button>
+          <button class="menu-btn" id="btn-menu"><span data-icon="back"></span><span data-i18n="carte_titre"></span></button>
           <div class="hud-level">
             <span class="hud-label" data-i18n="niveau"></span>
             <span class="hud-num mono glow" id="hud-level">01</span>
@@ -176,10 +178,7 @@
         </div>
         <div class="win-actions">
           <button class="btn btn-primary btn-big" id="w-next"><span data-i18n="continuer"></span><span data-icon="arrowRight"></span></button>
-          <div class="row">
-            <button class="btn btn-ghost" id="w-replay"><span data-icon="replay"></span><span data-i18n="rejouer"></span></button>
-            <button class="btn btn-ghost" id="w-map"><span data-icon="map"></span><span data-i18n="carte"></span></button>
-          </div>
+          <button class="btn btn-ghost" id="w-replay"><span data-icon="replay"></span><span data-i18n="rejouer"></span></button>
         </div>
       </section>
 
