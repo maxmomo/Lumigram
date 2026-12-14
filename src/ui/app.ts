@@ -62,7 +62,7 @@ const completion = (stars: number[]): number => {
 };
 
 /** Easter eggs, in the order the settings count them. */
-export const EGGS = ['disco', 'fiat', 'answer', 'night', 'party'] as const;
+export const EGGS = ['disco', 'fiat', 'night', 'party'] as const;
 type Egg = (typeof EGGS)[number];
 const THEME_CYCLE: ThemePref[] = ['night', 'day', 'auto'];
 
@@ -203,7 +203,6 @@ export class App {
     if (justDone) d.lives = fullLives(Date.now());
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     this.mapJust = coins > 0 ? json.id : 0;
-    if (json.id === 42) this.foundEgg('answer');
     // The riddle: on some levels the solved light draws a letter. It lingers a moment, every
     // time, and nothing more: no text, nothing recorded. Whoever looks will see it.
     if (LETTER_LEVELS.includes(json.id)) {
@@ -791,7 +790,7 @@ export class App {
     ].filter(Boolean);
     story.innerHTML = lines.join('<br>');
     story.hidden = !lines.length;
-    $('win-title').textContent = json.id === 42 ? t('egg_42') : t('reussi');
+    $('win-title').textContent = t('reussi');
     const w = this.lastWin;
     // What cost the third star.
     const why = [
