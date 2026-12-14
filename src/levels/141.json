@@ -2,9 +2,7 @@
  "id": 141,
  "cols": 7,
  "rows": 10,
- "walls": [
-  [0, 4]
- ],
+ "walls": [],
  "sources": [
   {
    "at": [4, 4],

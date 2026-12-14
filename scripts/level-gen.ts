@@ -38,6 +38,8 @@ export interface Spec {
   portals?: number;
   /** Relays (sensor + projector), same. */
   relays?: number;
+  /** More bulbs allowed at loose beam ends than the two by default (busy boards). */
+  extraTargets?: number;
   /** Bulbs that must stay dark, where the light would spill if a piece were missing. */
   darks?: number;
   /** Rule out alternatives with dark bulbs as well as walls and gates. */
@@ -115,9 +117,22 @@ function beamEnds(L: Level, B: Beams): Set<number> {
     if (!B.out[e]) continue;
     const c = e >> 2;
     const nc = neighbour(L, c, e & 3);
-    if (nc < 0 || L.type[nc] === Cell.Wall || L.type[nc] === Cell.Source) ends.add(c);
+    if (nc < 0 || L.type[nc] === Cell.Wall || L.type[nc] === Cell.Source || L.type[nc] === Cell.Relay) ends.add(c);
   }
   return ends;
+}
+
+/** True when some light of the solution leaves the board or stops against a wall or a projector. */
+export function looseEnd(L: Level): boolean {
+  const B = beamsOf(L);
+  for (let e = 0; e < L.cells * 4; e++) {
+    if (!B.out[e]) continue;
+    const nc = neighbour(L, e >> 2, e & 3);
+    if (nc < 0) return true;
+    const t = L.type[nc];
+    if (t === Cell.Wall || t === Cell.Source || t === Cell.Relay) return true;
+  }
+  return false;
 }
 
 /** Why candidates were rejected (for tuning the specs). */
@@ -434,6 +449,18 @@ export function generate(spec: Spec, seed: number): Generated | null {
     used.add(c);
     json.targets.push({ at: [c % cols, Math.floor(c / cols)], color: 'W' }); // colour set below
   }
+  // Clean light: a beam still running off the board or into a wall gets a bulb at its end (up
+  // to two more than asked, or `extraTargets` more); one that cannot is rejected below.
+  for (let extra = 0; extra < 2 + (spec.extraTargets ?? 0); extra++) {
+    const L = withPieces(json, solution);
+    const B = beamsOf(L);
+    const inc = incoming(L, B);
+    const cands = [...beamEnds(L, B)].filter((c) => L.type[c] === Cell.Empty && !used.has(c) && inc.mask[c] && inc.time[c] >= 2 && targetFits(c, solution, B));
+    if (!cands.length) break;
+    const c = pick(cands);
+    used.add(c);
+    json.targets.push({ at: [c % cols, Math.floor(c / cols)], color: 'W' });
+  }
   // Required colours = what the solution delivers (targets absorb, so compute with all of them).
   {
     const L = withPieces(json, solution);
@@ -545,6 +572,10 @@ export function generate(spec: Spec, seed: number): Generated | null {
   json.inventory = [...inv.values()];
   json.solution = solution;
 
+  // Clean light: in the solution, every beam ends in a bulb (or a relay sensor, or is absorbed by a
+  // piece). None runs off the board, into a wall or against a projector.
+  if (looseEnd(withPieces(json, solution))) return fail('loose beam');
+
   // Walls and crystals added below only fill the board more: reject dead space before solving.
   if (layout(json) === null) return fail('dead space');
 
@@ -617,7 +648,7 @@ export function generate(spec: Spec, seed: number): Generated | null {
 export function best(spec: Spec, log = false): Generated | null {
   let bestG: Generated | null = null;
   let bestScore = -Infinity;
-  const seeds = spec.seeds ?? 120;
+  const seeds = Math.max(spec.seeds ?? 120, Number(process.env.MIN_SEEDS ?? 0));
   for (let seed = 1; seed <= seeds; seed++) {
     const g = generate(spec, seed);
     if (!g) continue;

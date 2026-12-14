@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { LEVELS } from '../src/levels';
+import { LEVELS, BONUS } from '../src/levels';
+import { looseEnd } from '../scripts/level-gen';
 import { compileLevel, cellOf, COLOR_MASK, type LevelJSON } from '../src/engine/level';
 import { Phase, Act, rotate, isCorrect } from '../src/engine/game';
 import { compositions } from '../src/engine/beams';
@@ -144,4 +145,12 @@ describe('levels', () => {
       expect(s.phase, `level ${l.id}`).toBe(Phase.Won);
     }
   });
+
+  it('clean light: in every solution, each beam ends in a bulb (never in a wall, a projector or off the board)', () => {
+    for (const l of [...LEVELS, ...BONUS]) {
+      const L = compileLevel({ ...l, fixed: [...(l.fixed ?? []).filter((p) => !p.turn), ...(l.turned ?? []), ...l.solution], turned: [], inventory: [] });
+      expect(looseEnd(L), `level ${l.id}`).toBe(false);
+    }
+  });
 });
+

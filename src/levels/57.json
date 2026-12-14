@@ -2,49 +2,65 @@
  "id": 57,
  "cols": 7,
  "rows": 10,
- "walls": [
-  [3, 0]
- ],
+ "walls": [],
  "sources": [
   {
-   "at": [1, 1],
-   "dir": "E",
-   "color": "R"
+   "at": [3, 4],
+   "dir": "N",
+   "color": "W"
   },
   {
-   "at": [5, 1],
-   "dir": "W",
-   "color": "B"
+   "at": [3, 5],
+   "dir": "S",
+   "color": "W"
   }
  ],
  "targets": [
   {
+   "at": [1, 1],
+   "color": "R"
+  },
+  {
+   "at": [5, 1],
+   "color": "Y"
+  },
+  {
    "at": [1, 7],
-   "color": "M"
+   "color": "B"
   },
   {
    "at": [5, 7],
-   "color": "B"
+   "color": "W"
   }
  ],
  "crystals": [
   {
    "at": [3, 2],
-   "color": "M"
-  },
-  {
-   "at": [3, 4],
-   "color": "M"
+   "color": "W"
   },
   {
    "at": [3, 6],
-   "color": "M"
+   "color": "W"
+  },
+  {
+   "at": [4, 7],
+   "color": "W"
   }
  ],
  "inventory": [
   {
+   "kind": "filter",
+   "color": "R",
+   "n": 1
+  },
+  {
    "kind": "prism",
    "n": 2
+  },
+  {
+   "kind": "filter",
+   "color": "Y",
+   "n": 1
   },
   {
    "kind": "filter",
@@ -54,17 +70,27 @@
  ],
  "solution": [
   {
-   "at": [3, 1],
-   "kind": "prism"
-  },
-  {
    "at": [3, 7],
    "kind": "prism"
   },
   {
-   "at": [4, 7],
+   "at": [3, 1],
+   "kind": "prism"
+  },
+  {
+   "at": [2, 7],
    "kind": "filter",
    "color": "B"
+  },
+  {
+   "at": [2, 1],
+   "kind": "filter",
+   "color": "R"
+  },
+  {
+   "at": [4, 1],
+   "kind": "filter",
+   "color": "Y"
   }
  ]
 }

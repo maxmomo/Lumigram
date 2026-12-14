@@ -293,3 +293,11 @@ Le joueur trouvait le style néon d'origine trop marqué « généré par IA » 
 ## Vies et chapitres
 
 Chaque nouveau chapitre commence avec toutes ses vies : la première fois qu'on ouvre son premier niveau, les vies reviennent au maximum et un message le dit (« Nouveau chapitre : vies rechargées »). La sauvegarde retient le dernier chapitre rechargé (`chapterRefill`) pour que rejouer un ancien chapitre ne recharge rien. La recharge à la fin d'un chapitre reste aussi.
+
+## Lumière propre
+
+Dans la solution de chaque niveau, toute lumière finit dans une ampoule (ou un capteur de relais, ou absorbée par une pièce). Aucun faisceau ne sort du plateau, ne s'arrête contre un mur ou contre un projecteur : ça faisait brouillon (signalé sur le niveau 36).
+
+- Le générateur pose une ampoule au bout d'un faisceau qui se perdrait (jusqu'à deux de plus que demandé, `extraTargets` pour aller au-delà) et rejette le niveau s'il en reste un (`looseEnd` dans `scripts/level-gen.ts`).
+- 105 niveaux ne respectaient pas la règle : 100 ont été régénérés avec la même spec (clé inchangée, `seeds` noté dans la spec pour rester reproductible ; le 178 a une nouvelle clé), les 5 niveaux-lettres concernés (I, E, L, C, P) ont été redessinés sans mur d'arrêt.
+- `tests/levels.test.ts` vérifie la règle sur les 186 niveaux.

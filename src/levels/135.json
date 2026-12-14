@@ -2,10 +2,7 @@
  "id": 135,
  "cols": 7,
  "rows": 10,
- "walls": [
-  [1, 0],
-  [1, 8]
- ],
+ "walls": [],
  "sources": [
   {
    "at": [5, 1],
@@ -15,7 +12,7 @@
   {
    "at": [5, 7],
    "dir": "W",
-   "color": "W"
+   "color": "B"
   }
  ],
  "targets": [
@@ -36,30 +33,22 @@
   {
    "at": [1, 6],
    "color": "B"
-  },
-  {
-   "at": [3, 7],
-   "color": "W"
   }
  ],
  "darks": [
-  [3, 3],
-  [5, 4],
-  [3, 6]
+  [5, 3],
+  [3, 4],
+  [3, 6],
+  [5, 6]
  ],
  "inventory": [
   {
-   "kind": "prism",
+   "kind": "mirror",
    "n": 2
   },
   {
    "kind": "filter",
    "color": "R",
-   "n": 1
-  },
-  {
-   "kind": "filter",
-   "color": "B",
    "n": 1
   }
  ],
@@ -70,17 +59,14 @@
    "color": "R"
   },
   {
-   "at": [2, 7],
-   "kind": "filter",
-   "color": "B"
-  },
-  {
    "at": [1, 1],
-   "kind": "prism"
+   "kind": "mirror",
+   "o": "/"
   },
   {
    "at": [1, 7],
-   "kind": "prism"
+   "kind": "mirror",
+   "o": "\\"
   }
  ]
 }
