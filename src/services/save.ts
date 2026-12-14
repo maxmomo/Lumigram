@@ -23,8 +23,6 @@ export interface SaveData {
   /** Levels won in a row on the first try (any failed shot breaks it), and the record. */
   streak: number;
   bestStreak: number;
-  /** Secrets found (easter eggs). */
-  eggs: string[];
   /** The lock of the notebook opened with the right word: the secret chapter is there. */
   prismOpen: boolean;
   /** Last chapter whose first level refilled the lives (each new chapter starts with full lives). */
@@ -48,7 +46,6 @@ export function defaultSave(now: number): SaveData {
     seen: [],
     streak: 0,
     bestStreak: 0,
-    eggs: [],
     prismOpen: false,
     chapterRefill: -1,
     pagesRead: 0,
@@ -69,7 +66,6 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (Array.isArray(p.seen)) d.seen = p.seen.filter((x): x is string => typeof x === 'string');
     if (Number.isFinite(p.streak)) d.streak = Math.max(0, p.streak!);
     if (Number.isFinite(p.bestStreak)) d.bestStreak = Math.max(d.streak, p.bestStreak!);
-    if (Array.isArray(p.eggs)) d.eggs = p.eggs.filter((x): x is string => typeof x === 'string');
     d.prismOpen = p.prismOpen === true;
     if (Number.isInteger(p.chapterRefill)) d.chapterRefill = p.chapterRefill!;
     if (Number.isFinite(p.pagesRead)) d.pagesRead = Math.max(0, p.pagesRead!);

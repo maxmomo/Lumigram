@@ -540,16 +540,7 @@ svg { width: 100%; height: 100%; display: block; }
 .secret b { font-size: 15px; font-weight: 800; color: var(--accent); }
 .secret span { font-size: 12px; color: var(--text-dim); }
 .setting-static { cursor: default; }
-/* The home bulb answers a tap with a swing (and five taps start the disco). */
-.scene-bulb { transform-box: fill-box; transform-origin: 50% 0; cursor: pointer; }
-.scene-bulb.poke { animation: swing .5s ease; }
-.logo.fiat { color: var(--accent); }
-.logo.fiat { animation: lit .5s ease both; }
-:root.disco .logo { animation: disco-hue 3s linear infinite; color: var(--beam-m); }
-@keyframes disco-hue { to { filter: hue-rotate(360deg); } }
-.map-list.party .lvl .b-on, .map-list.party .lvl .b-glow { opacity: 1; }
-.map-list.party .lvl .b-fil { opacity: 0; }
-.map-list.party .lvl-bulb { animation: disco-hue 1.6s linear infinite; }
+.scene-bulb { transform-box: fill-box; transform-origin: 50% 0; }
 @media (prefers-reduced-motion: reduce) {
   .star.on, .win-bulb.on, .chapter.perfect .lvl-bulb { animation: none !important; }
 }

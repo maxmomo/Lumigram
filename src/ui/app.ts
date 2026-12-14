@@ -61,9 +61,6 @@ const completion = (stars: number[]): number => {
   return Math.round((100 * all.filter((l) => (stars[l.id - 1] ?? 0) > 0).length) / all.length);
 };
 
-/** Easter eggs, in the order the settings count them. */
-export const EGGS = ['disco', 'fiat', 'night', 'party'] as const;
-type Egg = (typeof EGGS)[number];
 const THEME_CYCLE: ThemePref[] = ['night', 'day', 'auto'];
 
 type ScreenName = 'home' | 'map' | 'game' | 'journal' | 'trophies';
@@ -91,8 +88,6 @@ export class App {
   private heartsTimer: ReturnType<typeof setInterval> | null = null;
   /** What the last win changed, for the result screen. */
   private lastWin: { streak: number; record: boolean; chapterDone: number; coins: number } = { streak: 0, record: false, chapterDone: -1, coins: 0 };
-  /** Quick taps counted for the easter eggs. */
-  private taps: Record<string, number[]> = {};
   private secretTimer: ReturnType<typeof setTimeout> | null = null;
   /** The letters on the wheels of the lock (kept while the app runs). */
   private lockWord = 'AAAAAAA';
@@ -100,7 +95,6 @@ export class App {
   private mapJust = 0;
   /** The page the notebook is open at. */
   private leaf = 0;
-  private nightShown = false;
 
   constructor(
     private readonly save: SaveStore,
@@ -333,15 +327,6 @@ export class App {
     const id = Math.min(this.save.data.current, LEVELS.length);
     $('home-level').textContent = `${t('numero')} ${pad2(id)}`;
     if (!$('home-glyph').firstChild) $('home-glyph').innerHTML = homeSceneSvg();
-    // Up late: the bulbs keep you company (once per launch).
-    const h = new Date().getHours();
-    if (!this.nightShown && h >= 0 && h < 5) {
-      this.nightShown = true;
-      setTimeout(() => {
-        if (this.screen === 'home' && !this.overlays.length) this.foundEgg('night');
-        else this.nightShown = false;
-      }, 1600);
-    }
     this.renderHearts($('home-hearts'));
     this.renderHomeChapter(id);
     this.renderSky();
@@ -770,9 +755,6 @@ export class App {
     set('s-haptics-v', s.haptics);
     $('s-lang-v').textContent = getLang() === 'fr' ? 'Français' : 'English';
     $('s-theme-v').textContent = t(s.theme === 'day' ? 'theme_jour' : s.theme === 'auto' ? 'theme_auto' : 'theme_nuit');
-    const found = this.save.data.eggs.filter((e) => (EGGS as readonly string[]).includes(e)).length;
-    $('s-eggs').hidden = found === 0;
-    $('s-eggs-v').textContent = `${found} / ${EGGS.length}`;
     $('s-ads').hidden = !this.ads.hasPrivacyOptions;
   }
 
@@ -857,21 +839,7 @@ export class App {
     if (justDone) el.classList.add('done');
   }
 
-  // ------------------------------------------------------------------ easter eggs
-
-  /** n taps on `key` within `ms`: true once reached (and the count starts again). */
-  private tapped(key: string, n: number, ms: number): boolean {
-    const now = Date.now();
-    const list = (this.taps[key] ?? []).filter((x) => now - x < ms);
-    list.push(now);
-    this.taps[key] = list;
-    if (list.length < n) return false;
-    this.taps[key] = [];
-    return true;
-  }
-
-  /** A secret found: a sparkle of sound, a short note, counted in the settings. */
-  /** A short message at the top of the screen (the same card as the secrets). */
+  /** A short message at the top of the screen. */
   private toast(title: string, line: string): void {
     const el = $('secret');
     el.innerHTML = `<b>${title}</b><span>${line}</span>`;
@@ -883,25 +851,6 @@ export class App {
     this.secretTimer = setTimeout(() => (el.hidden = true), 3200);
   }
 
-  private foundEgg(egg: Egg): void {
-    const d = this.save.data;
-    const first = !d.eggs.includes(egg);
-    if (first) {
-      d.eggs.push(egg);
-      this.save.save();
-    }
-    sfx.secret();
-    haptics.success();
-    const el = $('secret');
-    const found = d.eggs.filter((e) => (EGGS as readonly string[]).includes(e)).length;
-    el.innerHTML = `<b>${t(('egg_' + egg) as Key)}</b><span>${first ? t('secret_trouve') : t('secret_deja')} · ${found}/${EGGS.length}</span>`;
-    el.hidden = false;
-    el.classList.remove('in');
-    void el.offsetWidth;
-    el.classList.add('in');
-    if (this.secretTimer) clearTimeout(this.secretTimer);
-    this.secretTimer = setTimeout(() => (el.hidden = true), 3200);
-  }
 
   private openLives(): void {
     if (!$('l-bulb').firstChild) $('l-bulb').innerHTML = bulbSvg('var(--accent)');
@@ -1003,39 +952,6 @@ export class App {
       this.refreshSettings();
     });
 
-    // ---- easter eggs
-    $('home-glyph').addEventListener('click', () => {
-      const bulb = $('home-glyph').querySelector('.scene-bulb');
-      bulb?.classList.remove('poke');
-      void (bulb as HTMLElement | null)?.getBoundingClientRect();
-      bulb?.classList.add('poke');
-      sfx.chime((this.taps.disco?.length ?? 0) % 5);
-      if (this.tapped('disco', 5, 2500)) {
-        this.board.disco = !this.board.disco;
-        document.documentElement.classList.toggle('disco', this.board.disco);
-        this.foundEgg('disco');
-      }
-    });
-    document.querySelector('.logo')!.addEventListener('click', () => {
-      if (!this.tapped('fiat', 7, 3000)) return;
-      const logo = document.querySelector('.logo') as HTMLElement;
-      logo.textContent = 'Fiat lux';
-      logo.classList.add('fiat');
-      this.foundEgg('fiat');
-      setTimeout(() => {
-        logo.textContent = 'Lumigram';
-        logo.classList.remove('fiat');
-      }, 2600);
-    });
-    $('map-total').addEventListener('click', () => {
-      if (!this.tapped('party', 3, 1500)) return;
-      const list = $('map-grid');
-      list.classList.remove('party');
-      void list.offsetWidth;
-      list.classList.add('party');
-      setTimeout(() => list.classList.remove('party'), 3200);
-      this.foundEgg('party');
-    });
     $('s-lang').addEventListener('click', () => {
       const next = getLang() === 'fr' ? 'en' : 'fr';
       setLang(next);

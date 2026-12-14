@@ -185,12 +185,7 @@ Demande du joueur : un jeu plus satisfaisant et plus marquant visuellement, sans
 - **Envie de revenir :**
   - *Série parfaite :* niveaux gagnés au premier essai sans aide d'affilée. Un tir raté la casse. Elle est affichée sur l'écran de victoire, avec son record.
   - *Chapitre :* sur l'accueil et à la victoire, la guirlande des six ampoules du chapitre en cours (« plus qu'une »). Finir un chapitre pour la première fois **recharge les vies**. Sur la carte, un chapitre fini a ses étoiles en or, et les ampoules d'un chapitre à 18/18 respirent.
-- **Secrets** (compteur dans les réglages dès le premier trouvé, 4 au total). Les révéler ici gâcherait un peu la surprise :
-  - accueil : toucher 5 fois l'ampoule → mode disco (les faisceaux changent de teinte) ;
-  - accueil : toucher 7 fois le titre → « Fiat lux » ;
-  - ouvrir le jeu entre minuit et 5 h ;
-  - carte : toucher 3 fois le total d'étoiles → fête des lumières.
-  - (Le clin d'œil du niveau 42, « la réponse était la lumière », a été retiré : il cassait l'ambiance du carnet.)
+- **Secrets** : retirés (mode disco, « Fiat lux », message de nuit, fête des lumières, clin d'œil du niveau 42). Ils cassaient l'ambiance ; le seul mystère du jeu est l'énigme du carnet.
 
 ## Rendu : PixiJS v8 plutôt que Canvas 2D
 

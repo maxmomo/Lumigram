@@ -73,23 +73,6 @@ interface Ripple {
 
 const RIPPLES = 24;
 
-/** Rotate the hue of a colour (disco mode). White stays white. */
-function hueShift(c: number, turns: number): number {
-  const r = (c >> 16) & 255;
-  const g = (c >> 8) & 255;
-  const b = c & 255;
-  const max = Math.max(r, g, b);
-  const min = Math.min(r, g, b);
-  if (max - min < 24) return c;
-  let h = max === r ? (g - b) / (max - min) : max === g ? 2 + (b - r) / (max - min) : 4 + (r - g) / (max - min);
-  h = (((h / 6 + turns) % 1) + 1) % 1;
-  const sat = (max - min) / max;
-  const f = (n: number) => {
-    const k = (n + h * 6) % 6;
-    return Math.round(max * (1 - sat * Math.max(0, Math.min(k, 4 - k, 1))));
-  };
-  return (f(5) << 16) | (f(3) << 8) | f(1);
-}
 
 /** Lit state of a receiver or a gate: glow, filled bowl, one dot per primary received. */
 interface Socket {
@@ -146,8 +129,6 @@ export class BoardRenderer {
   private moteAcc = 0;
   /** Cell of the last piece set down: its view bounces once assigned. */
   private popCell = -1;
-  /** Easter egg: every beam slowly cycles through the rainbow. */
-  disco = false;
   /** The light lingering after the win (letter levels): seconds since it began. */
   private lingerT = 0;
   private lingerDur = 0;
@@ -895,7 +876,6 @@ export class BoardRenderer {
     const lineW = Math.max(3, c * 0.075);
     const coreW = Math.max(1.4, c * 0.028);
     const k = (c * 0.55) / 64;
-    if (this.disco) color = hueShift(color, this.time * 0.25 + (x + y) / (this.cell * 24));
     const glow = this.glowSeg[slot];
     glow.position.set(x, y);
     glow.rotation = angle;
@@ -1126,7 +1106,7 @@ export class BoardRenderer {
       const e = 1 - (1 - k) * (1 - k) * (1 - k);
       r.s.position.set(r.x, r.y);
       r.s.width = r.s.height = r.size * (0.25 + 0.75 * e);
-      r.s.tint = this.disco ? hueShift(r.color, this.time * 0.25) : r.color;
+      r.s.tint = r.color;
       r.s.alpha = k >= 1 ? 0 : (1 - k) * (theme.additive ? 0.9 : 0.7);
     }
 
@@ -1139,7 +1119,7 @@ export class BoardRenderer {
         const r2 = this.particles.rand();
         const r3 = this.particles.rand();
         const src = Math.floor(r3 * L.sourceCell.length) % L.sourceCell.length;
-        const col = this.disco ? hueShift(0xff3b5c, r3) : theme.additive ? theme.beam[L.sourceColor[src]] : theme.chalk;
+        const col = theme.additive ? theme.beam[L.sourceColor[src]] : theme.chalk;
         const c = this.cell;
         this.particles.mote(
           this.ox + r1 * L.cols * c, this.oy + r2 * L.rows * c, col,
