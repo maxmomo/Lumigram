@@ -190,7 +190,7 @@
   "ciel_inconnu": "Une constellation encore éteinte",
   "carnet": "Carnet",
   "carnet_titre": "Le carnet de l'inventeur",
-  "carnet_intro": "Trouvé sur l'établi, ouvert. Certaines pages sont encore illisibles.",
+  "carnet_intro": "Trouvé sur l'établi, ouvert à la première page.",
   "page_fermee": "Page encore illisible.",
   "nouvelle_page": "Une page du carnet s'est éclaircie",
   "prisme_titre": "Le Prisme",
@@ -256,5 +256,6 @@
   "menu_nouveau": "Nouveau",
   "menu_pages": "{n} pages",
   "menu_etoiles": "{n} étoiles",
-  "menu_titre": "Menu"
+  "menu_titre": "Menu",
+  "vies_nouveau_chapitre": "Nouveau chapitre : vies rechargées"
 }

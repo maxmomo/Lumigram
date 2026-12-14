@@ -27,6 +27,8 @@ export interface SaveData {
   eggs: string[];
   /** The lock of the notebook opened with the right word: the secret chapter is there. */
   prismOpen: boolean;
+  /** Last chapter whose first level refilled the lives (each new chapter starts with full lives). */
+  chapterRefill: number;
   /** Notebook entries already read (pages, then the lock): the notebook shows a dot while something is new. */
   pagesRead: number;
   /** Spent on extra hints. */
@@ -48,6 +50,7 @@ export function defaultSave(now: number): SaveData {
     bestStreak: 0,
     eggs: [],
     prismOpen: false,
+    chapterRefill: -1,
     pagesRead: 0,
     coins: 0,
   };
@@ -68,6 +71,7 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (Number.isFinite(p.bestStreak)) d.bestStreak = Math.max(d.streak, p.bestStreak!);
     if (Array.isArray(p.eggs)) d.eggs = p.eggs.filter((x): x is string => typeof x === 'string');
     d.prismOpen = p.prismOpen === true;
+    if (Number.isInteger(p.chapterRefill)) d.chapterRefill = p.chapterRefill!;
     if (Number.isFinite(p.pagesRead)) d.pagesRead = Math.max(0, p.pagesRead!);
     // A save from before coins existed is paid for the levels already finished.
     d.coins = Number.isFinite(p.coins) ? Math.max(0, p.coins!) : d.stars.filter((n) => n > 0).length * LEVEL_REWARD;

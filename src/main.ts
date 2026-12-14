@@ -4,9 +4,6 @@
  */
 import '@fontsource/manrope/latin-500.css';
 import '@fontsource/manrope/latin-600.css';
-// The inventor's hand, in the notebook (OFL).
-import '@fontsource/caveat/latin-400.css';
-import '@fontsource/caveat/latin-700.css';
 import '@fontsource/manrope/latin-700.css';
 import '@fontsource/manrope/latin-800.css';
 import './style.css';
