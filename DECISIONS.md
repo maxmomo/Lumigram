@@ -300,4 +300,5 @@ Dans la solution de chaque niveau, toute lumière finit dans une ampoule (ou un 
 
 - Le générateur pose une ampoule au bout d'un faisceau qui se perdrait (jusqu'à deux de plus que demandé, `extraTargets` pour aller au-delà) et rejette le niveau s'il en reste un (`looseEnd` dans `scripts/level-gen.ts`).
 - 105 niveaux ne respectaient pas la règle : 100 ont été régénérés avec la même spec (clé inchangée, `seeds` noté dans la spec pour rester reproductible ; le 178 a une nouvelle clé), les 5 niveaux-lettres concernés (I, E, L, C, P) ont été redessinés sans mur d'arrêt.
-- `tests/levels.test.ts` vérifie la règle sur les 186 niveaux.
+- Couleurs claires : chaque faisceau qui entre dans une ampoule est nécessaire à sa couleur. Pas de vert envoyé dans une ampoule déjà blanche (signalé sur le niveau 22), pas de rouge dans une ampoule déjà jaune (`extraBeam`). 14 niveaux régénérés pour ça (le 178 a encore changé de clé).
+- `tests/levels.test.ts` vérifie les deux règles sur les 186 niveaux.

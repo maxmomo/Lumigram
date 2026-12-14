@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS, BONUS } from '../src/levels';
-import { looseEnd } from '../scripts/level-gen';
+import { extraBeam, looseEnd } from '../scripts/level-gen';
 import { compileLevel, cellOf, COLOR_MASK, type LevelJSON } from '../src/engine/level';
 import { Phase, Act, rotate, isCorrect } from '../src/engine/game';
 import { compositions } from '../src/engine/beams';
@@ -150,6 +150,8 @@ describe('levels', () => {
     for (const l of [...LEVELS, ...BONUS]) {
       const L = compileLevel({ ...l, fixed: [...(l.fixed ?? []).filter((p) => !p.turn), ...(l.turned ?? []), ...l.solution], turned: [], inventory: [] });
       expect(looseEnd(L), `level ${l.id}`).toBe(false);
+      // And every beam that enters a bulb is needed for its colour.
+      expect(extraBeam(L), `level ${l.id}`).toBe(false);
     }
   });
 });

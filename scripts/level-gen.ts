@@ -135,6 +135,26 @@ export function looseEnd(L: Level): boolean {
   return false;
 }
 
+/** True when a bulb gets a beam it does not need: the others already make its colour. */
+export function extraBeam(L: Level): boolean {
+  const B = beamsOf(L);
+  for (let ti = 0; ti < L.targetCell.length; ti++) {
+    const tc = L.targetCell[ti];
+    const ins: number[] = [];
+    for (let d = 0; d < 4; d++) {
+      const from = neighbour(L, tc, (d + 2) & 3);
+      if (from >= 0 && B.out[from * 4 + d]) ins.push(B.out[from * 4 + d]);
+    }
+    if (ins.length < 2) continue;
+    const want = L.targetColor[ti];
+    for (let i = 0; i < ins.length; i++) {
+      const others = ins.reduce((acc, m, j) => (j === i ? acc : acc | m), 0);
+      if ((others & want) === want) return true;
+    }
+  }
+  return false;
+}
+
 /** Why candidates were rejected (for tuning the specs). */
 export const failStats = new Map<string, number>();
 const fail = (why: string): null => {
@@ -575,6 +595,9 @@ export function generate(spec: Spec, seed: number): Generated | null {
   // Clean light: in the solution, every beam ends in a bulb (or a relay sensor, or is absorbed by a
   // piece). None runs off the board, into a wall or against a projector.
   if (looseEnd(withPieces(json, solution))) return fail('loose beam');
+  // Clear colours: every beam that enters a bulb is needed for its colour (no green thrown into a
+  // bulb already white, no red into a bulb already yellow).
+  if (extraBeam(withPieces(json, solution))) return fail('extra beam into a bulb');
 
   // Walls and crystals added below only fill the board more: reject dead space before solving.
   if (layout(json) === null) return fail('dead space');

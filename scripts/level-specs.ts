@@ -194,14 +194,14 @@ export const SPECS: Spec[] = [
   { id: 108, key: 915004, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 4, prisms: 2, mirrors: 6, filters: ['G'], mix: true, crystals: 1, walls: 4, fixed: 3, minTargets: 2, seeds: 200, maxNodes: 3_000_000 },
   // ---- 109-114: Optical fibres
   { id: 109, key: 69007, cols: 7, rows: 10, sources: ['G'], targets: 3, prisms: 3, mirrors: 4, crystals: 1, walls: 4, fixed: 2, portals: 2, minTargets: 2, seeds: 200, maxNodes: 3_000_000 },
-  { id: 110, key: 69004, cols: 7, rows: 10, sources: ['W', 'B'], targets: 3, prisms: 2, mirrors: 4, filters: ['Y'], mix: true, crystals: 1, walls: 4, fixed: 2, portals: 1, minTargets: 2, seeds: 200, maxNodes: 3_000_000 },
+  { id: 110, key: 69004, cols: 7, rows: 10, sources: ['W', 'B'], targets: 3, prisms: 2, mirrors: 4, filters: ['Y'], mix: true, crystals: 1, walls: 4, fixed: 2, portals: 1, minTargets: 2, seeds: 1500, maxNodes: 3_000_000 },
   { id: 111, key: 69010, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 4, fixed: 2, portals: 1, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
   { id: 112, key: 69014, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 4, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 4, fixed: 2, portals: 1, minTargets: 2, seeds: 200, maxNodes: 3_000_000 },
   { id: 113, key: 69013, cols: 7, rows: 10, sources: ['R', 'B'], targets: 3, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 4, fixed: 1, portals: 1, minTargets: 2, seeds: 50, maxNodes: 3_000_000 },
   { id: 114, key: 69009, cols: 7, rows: 10, sources: ['R', 'B'], targets: 3, prisms: 2, mirrors: 4, mix: true, crystals: 1, walls: 4, fixed: 1, portals: 1, minTargets: 2, seeds: 200, maxNodes: 3_000_000 },
   // ---- 115-120: Clues
   { id: 115, key: 70013, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 4, turn: 2, minTargets: 4, seeds: 200, maxNodes: 1_500_000 },
-  { id: 116, key: 970015, cols: 7, rows: 10, sources: ['R', 'W', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R'], mix: true, crystals: 2, walls: 5, fixed: 4, turn: 2, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
+  { id: 116, key: 970015, cols: 7, rows: 10, sources: ['R', 'W', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R'], mix: true, crystals: 2, walls: 5, fixed: 4, turn: 2, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   { id: 117, key: 70009, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 4, turn: 2, minTargets: 4, seeds: 200, maxNodes: 1_500_000 },
   { id: 118, key: 970011, cols: 7, rows: 10, sources: ['R', 'W', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R'], mix: true, crystals: 2, walls: 5, fixed: 4, turn: 2, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   { id: 119, key: 70006, cols: 7, rows: 10, sources: ['W', 'B'], targets: 4, prisms: 3, mirrors: 5, filters: ['R', 'G'], mix: true, crystals: 2, walls: 5, fixed: 4, turn: 2, minTargets: 2, seeds: 25, maxNodes: 1_500_000 },
@@ -256,7 +256,7 @@ export const SPECS: Spec[] = [
   { id: 161, key: 77105, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 7, mix: true, crystals: 1, walls: 5, fixed: 2, portals: 1, relays: 1, minTargets: 3, seeds: 40, maxNodes: 2_000_000 },
   { id: 162, key: 77101, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 7, mix: true, crystals: 1, walls: 5, fixed: 2, portals: 1, relays: 1, minTargets: 3, seeds: 200, maxNodes: 2_000_000 },
   // ---- 163-168: Mastery
-  { id: 163, key: 78016, cols: 7, rows: 10, sources: ['W', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'M'], mix: true, crystals: 2, walls: 5, fixed: 4, relays: 1, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
+  { id: 163, key: 78016, cols: 7, rows: 10, sources: ['W', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'M'], mix: true, crystals: 2, walls: 5, fixed: 4, relays: 1, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   { id: 164, key: 78004, cols: 7, rows: 10, sources: ['W', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, filters: ['R', 'M'], mix: true, crystals: 2, walls: 5, fixed: 4, relays: 1, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
   { id: 165, key: 78002, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'W'], targets: 5, prisms: 3, mirrors: 6, filters: ['R'], dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 4, minTargets: 3, seeds: 200, maxNodes: 1_500_000 },
   { id: 166, key: 78009, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 6, prisms: 4, mirrors: 7, mix: true, crystals: 2, walls: 5, fixed: 4, turn: 1, darks: 1, minTargets: 4, seeds: 25, maxNodes: 1_500_000 },
@@ -266,14 +266,14 @@ export const SPECS: Spec[] = [
   { id: 169, key: 979004, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['R'], mix: true, crystals: 1, walls: 5, fixed: 3, darks: 2, relays: 2, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
   { id: 170, key: 979008, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['R'], mix: true, crystals: 1, walls: 5, fixed: 3, darks: 2, relays: 2, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   { id: 171, key: 79003, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['G'], mix: true, crystals: 1, walls: 5, fixed: 3, turn: 1, darks: 1, portals: 1, minTargets: 3, seeds: 200, maxNodes: 1_500_000 },
-  { id: 172, key: 979012, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['R'], mix: true, crystals: 1, walls: 5, fixed: 3, darks: 2, relays: 2, minTargets: 3, seeds: 200, maxNodes: 1_500_000 },
+  { id: 172, key: 979012, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['R'], mix: true, crystals: 1, walls: 5, fixed: 3, darks: 2, relays: 2, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   { id: 173, key: 79013, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['R'], mix: true, crystals: 1, walls: 5, fixed: 3, turn: 1, darks: 2, refineDarks: true, portals: 1, relays: 1, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   { id: 174, key: 79007, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 5, prisms: 3, mirrors: 5, dichroics: ['G'], mix: true, crystals: 1, walls: 5, fixed: 3, turn: 1, darks: 1, portals: 1, minTargets: 3, seeds: 1500, maxNodes: 1_500_000 },
   // ---- 175-180: Total light
   { id: 175, key: 80106, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 3, darks: 1, portals: 1, relays: 1, minTargets: 3, seeds: 200, maxNodes: 1_500_000 },
   { id: 176, key: 80108, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 3, turn: 1, darks: 1, portals: 1, relays: 1, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
   { id: 177, key: 80104, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, mix: true, crystals: 1, walls: 5, fixed: 3, turn: 1, darks: 1, portals: 1, relays: 1, minTargets: 3, seeds: 25, maxNodes: 1_500_000 },
-  { id: 178, key: 80155, extraTargets: 2, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 6, prisms: 4, mirrors: 7, dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 4, turn: 1, darks: 1, relays: 1, minTargets: 4, seeds: 60, maxNodes: 1_500_000 },
+  { id: 178, key: 80163, extraTargets: 2, cols: 7, rows: 10, sources: ['R', 'G', 'B', 'R'], targets: 6, prisms: 4, mirrors: 7, dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 4, turn: 1, darks: 1, relays: 1, minTargets: 4, seeds: 60, maxNodes: 1_500_000 },
   { id: 179, key: 80101, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 3, turn: 1, darks: 1, relays: 1, minTargets: 3, seeds: 200, maxNodes: 1_500_000 },
   { id: 180, key: 80105, cols: 7, rows: 10, sources: ['R', 'G', 'B'], targets: 5, prisms: 3, mirrors: 6, dichroics: ['B'], mix: true, crystals: 2, walls: 5, fixed: 3, turn: 1, darks: 1, relays: 1, minTargets: 3, seeds: 200, maxNodes: 1_500_000 },
 ];
