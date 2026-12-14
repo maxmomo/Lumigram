@@ -625,6 +625,8 @@ svg { width: 100%; height: 100%; display: block; }
 .book::after { inset: 6px -6px -6px 6px; background: #bdb293; z-index: -1; }
 .leaf { position: absolute; inset: 0; visibility: hidden; transform-origin: 0 50%; z-index: 1; }
 .leaf.here { visibility: visible; }
+/* A page set visible must not outlive its screen: it would sit, invisible, over the next one and catch every tap. */
+.screen:not(.on) .leaf { visibility: hidden !important; }
 .leaf-in { position: relative; height: 100%; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 22px 16px 34px 50px; }
 .folio { position: absolute; right: 16px; bottom: 9px; font: 700 18px var(--hand); color: var(--pencil); }
 .leaf.turn-out { visibility: visible; z-index: 50 !important; animation: leaf-out .62s cubic-bezier(.45, .05, .3, 1) both; }
