@@ -31,6 +31,56 @@ const LINGER = 2.4;
 
 /** Bit i: page i (all legible from the start); the bit after the pages: the lock is there. */
 const journalBits = (stars: number[]): number => ((1 << PAGES.length) - 1) | (allLit(stars) ? 1 << PAGES.length : 0);
+/**
+ * Menu drawings. The map: the path of light snaking down four benches, lit as far as the player
+ * has come. The notebook: a scrap of its page. Achievements: a row of medals, gold once earned.
+ */
+function mapArt(progress: number): string {
+  const rows = [10, 22, 34, 46];
+  const pts: [number, number][] = [];
+  rows.forEach((y, i) => {
+    const [x0, x1] = i % 2 ? [62, 10] : [10, 62];
+    pts.push([x0, y], [x1, y]);
+  });
+  const path = pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
+  // Length of the path, to light it up to `progress`.
+  let len = 0;
+  for (let i = 1; i < pts.length; i++) len += Math.abs(pts[i][0] - pts[i - 1][0]) + Math.abs(pts[i][1] - pts[i - 1][1]);
+  const on = Math.max(0.04, Math.min(1, progress)) * len;
+  let nodes = '';
+  rows.forEach((y) => {
+    for (const x of [18, 30, 42, 54]) nodes += `<circle cx="${x}" cy="${y}" r="2.6"/>`;
+  });
+  return (
+    `<svg viewBox="0 0 72 56" aria-hidden="true" class="art-map">` +
+    `<path d="${path}" class="am-axis"/>` +
+    `<path d="${path}" class="am-beam" stroke-dasharray="${on.toFixed(1)} ${len}"/>` +
+    `<g class="am-nodes">${nodes}</g></svg>`
+  );
+}
+
+function journalArt(): string {
+  return (
+    `<svg viewBox="0 0 72 56" aria-hidden="true" class="art-journal">` +
+    `<path d="M4 9h64M4 19h64M4 29h64M4 39h64M4 49h64" class="aj-rule"/>` +
+    `<path d="M14 2v54" class="aj-margin"/>` +
+    `<path d="M19 16c5-2 9 1 13-1s7-1 10 0 6-2 9 0M19 26c4 1 8-2 12 0s6 1 9-1M19 36c6-1 10 1 15-1s5 1 8 0" class="aj-ink"/>` +
+    `<path d="M44 44l6 5 11-12" class="aj-red"/>` +
+    `<rect x="40" y="-2" width="22" height="8" class="aj-tape" transform="rotate(8 51 2)"/>` +
+    `</svg>`
+  );
+}
+
+function medalsArt(earned: boolean[]): string {
+  let s = '';
+  earned.forEach((on, i) => {
+    const x = 10 + (i % 6) * 10.4;
+    const y = i < 6 ? 18 : 38;
+    s += `<g class="medal${on ? ' on' : ''}"><path d="M${x - 2.5} ${y - 9}l2.5 5 2.5-5"/><circle cx="${x}" cy="${y}" r="4.3"/></g>`;
+  });
+  return `<svg viewBox="0 0 72 56" aria-hidden="true" class="art-medals">${s}</svg>`;
+}
+
 /** Height of the optical axis in a bench row (px from the top of the row): see .lvl in style.css. */
 const AXIS = 31;
 
@@ -344,8 +394,13 @@ export class App {
     const unread = journalBits(d.stars) & ~d.pagesRead;
     $('menu-journal-sub').textContent = unread ? t('menu_nouveau') : t('menu_pages', { n: PAGES.length });
     $('menu-journal').classList.toggle('new', unread !== 0);
-    const earned = earnedAchievements(d.stars, LEVELS.length, { prismOpen: d.prismOpen }).length;
-    $('menu-trophies-sub').textContent = `${earned} / ${ACHIEVEMENTS.length}`;
+    const earnedKeys = earnedAchievements(d.stars, LEVELS.length, { prismOpen: d.prismOpen });
+    $('menu-trophies-sub').textContent = `${earnedKeys.length} / ${ACHIEVEMENTS.length}`;
+    // Small drawings of the game itself, in place of icons.
+    const lit = d.stars.slice(0, LEVELS.length).filter((x) => x > 0).length;
+    $('menu-map-art').innerHTML = mapArt(lit / LEVELS.length);
+    $('menu-journal-art').innerHTML = journalArt();
+    $('menu-trophies-art').innerHTML = medalsArt(ACHIEVEMENTS.map((a) => earnedKeys.includes(a.key)));
   }
 
   /** Home: the chapter in progress, as its string of bulbs ("one more to finish it"). */

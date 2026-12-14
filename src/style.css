@@ -703,8 +703,29 @@ svg { width: 100%; height: 100%; display: block; }
 .menu-item { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
   padding: 12px 6px 11px; border-radius: 14px; border: 1px solid var(--line); background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--text); font: inherit; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
 .menu-item:active { transform: scale(.98); background: var(--surface-2, var(--surface)); }
-.mi-icon { width: 34px; height: 34px; margin-bottom: 4px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
-.mi-icon svg { width: 19px; height: 19px; }
+.mi-art { display: block; width: 64px; height: 50px; margin-bottom: 6px; }
+.mi-art svg { display: block; width: 100%; height: 100%; }
+/* The map: the snaking path of light, lit as far as the player has come. */
+.am-axis { fill: none; stroke: var(--wire); stroke-width: 1; stroke-dasharray: 2 2.5; }
+.am-beam { fill: none; stroke: var(--accent); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 2px var(--accent)); }
+.am-nodes circle { fill: var(--surface); stroke: var(--mount); stroke-width: 1.2; }
+/* The notebook: a scrap of its page, in the menu. */
+.menu-item.paper { background: #e9e1cb; border-color: #d4c9ab; color: #1f2d55; }
+:root:not(.day) .menu-item.paper { background: #d6cdb5; border-color: transparent; }
+.menu-item.paper .mi-label { font-family: 'Caveat', 'Noteworthy', 'Bradley Hand', cursive; font-size: 22px; line-height: .9; }
+.menu-item.paper .mi-sub { color: rgba(31, 45, 85, .65); }
+.menu-item.paper.new .mi-sub { color: #b8342e; }
+.menu-item.paper.new::after { background: #b8342e; box-shadow: none; }
+.aj-rule { stroke: rgba(64, 104, 150, .28); stroke-width: .7; }
+.aj-margin { stroke: rgba(190, 52, 46, .55); stroke-width: 1; }
+.aj-ink { fill: none; stroke: #1f2d55; stroke-width: 1.3; stroke-linecap: round; opacity: .8; }
+.aj-red { fill: none; stroke: #b8342e; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.aj-tape { fill: rgba(226, 214, 168, .85); }
+/* Achievements: a row of medals on their ribbons, gold once earned. */
+.medal path { fill: none; stroke: var(--wire); stroke-width: 1.4; }
+.medal circle { fill: none; stroke: var(--wire); stroke-width: 1.2; }
+.medal.on path { stroke: color-mix(in srgb, var(--accent) 70%, var(--text)); }
+.medal.on circle { fill: var(--accent); stroke: var(--accent); filter: drop-shadow(0 0 2px color-mix(in srgb, var(--accent) 70%, transparent)); }
 .mi-label { font-weight: 700; font-size: 15px; line-height: 1.1; }
 .mi-sub { font-size: 11.5px; color: var(--text-dim); line-height: 1.2; margin-top: 3px; }
 .menu-item.new::after { content: ''; position: absolute; top: 9px; right: 9px; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 8px var(--accent); }
