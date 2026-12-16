@@ -292,7 +292,7 @@ export class App {
     if (this.game.json?.id === id && this.game.state && this.game.state.phase !== Phase.Won) this.game.refreshHud();
     else this.game.start(json);
     // The level's bulbs, prepared now: opening the result screen stays cheap.
-    $('win-figure').innerHTML = json.targets.map((t) => `<span class="win-bulb">${bulbSvg(BEAM_CSS[COLOR_MASK[t.color]])}</span>`).join('');
+    $('win-figure').innerHTML = json.targets.map((t) => `<span class="win-bulb" style="--c:${BEAM_CSS[COLOR_MASK[t.color]]}">${bulbSvg(BEAM_CSS[COLOR_MASK[t.color]])}</span>`).join('');
     this.renderHearts($('hud-hearts'));
     this.relayout();
     if (this.lives() <= 0 && !isTutorial(json)) this.openLives();

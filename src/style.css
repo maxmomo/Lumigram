@@ -946,3 +946,22 @@ svg { width: 100%; height: 100%; display: block; }
 .vseg.in.left::after, .vseg.out.right::before { transform: rotate(-45deg); }
 .vseg.in.right::after, .vseg.out.left::before { transform: rotate(45deg); }
 .vseg.dark::after, .vseg.dark::before { background: var(--engraved); box-shadow: none; }
+
+/* ---------- level complete ---------- */
+.win-kicker { font: 600 11px/1 var(--font-sc); letter-spacing: .14em; text-transform: uppercase; color: var(--engraved); }
+.win-bulb { position: relative; }
+/* Four diffraction rings around the lit bulb, drawn outward. */
+.win-bulb::before {
+  content: ''; position: absolute; left: 50%; top: 40%; width: 220%; aspect-ratio: 1; margin: -110% 0 0 -110%; border-radius: 50%; pointer-events: none; opacity: 0; transform: scale(.4);
+  background: radial-gradient(circle, transparent 0 17%, color-mix(in srgb, var(--c) 45%, transparent) 17% 18%, transparent 18% 27%, color-mix(in srgb, var(--c) 28%, transparent) 27% 28%, transparent 28% 37%, color-mix(in srgb, var(--c) 16%, transparent) 37% 38%, transparent 38% 47%, color-mix(in srgb, var(--c) 9%, transparent) 47% 48%, transparent 48%);
+}
+.win-bulb.on::before { opacity: 1; transform: none; transition: opacity .6s ease .15s, transform .7s cubic-bezier(.2,.8,.3,1) .1s; }
+.stars { gap: 14px; }
+
+.star svg { width: 100%; height: 100%; fill: none; stroke: var(--engraved); stroke-width: .9; stroke-linejoin: round; overflow: visible; }
+.star.on svg { fill: var(--light); stroke: var(--light); filter: drop-shadow(0 0 6px color-mix(in srgb, var(--light) 60%, transparent)); }
+.win-streak { border-radius: 3px; background: var(--brass); color: var(--on-brass); font: 600 12px/1 var(--font-sc); letter-spacing: .12em; text-transform: uppercase; padding: 7px 12px; box-shadow: inset 0 1px 0 var(--brass-hi), 0 0 0 1px var(--brass-dk); }
+.stat-cards { position: relative; border-bottom: 0; padding-bottom: 8px; }
+.stat-cards::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: repeating-linear-gradient(90deg, var(--engraved) 0 1px, transparent 1px 8px) bottom/100% 4px no-repeat, linear-gradient(var(--edge), var(--edge)) bottom/100% 1px no-repeat; }
+.stat { color: var(--engraved); }
+.stat-num { color: var(--text); }
