@@ -478,7 +478,7 @@ export class App {
       const head =
         i === 0
           ? `<header class="nb-head"><span class="nb-label">${t('carnet_label')}</span>` +
-            `<h3 class="nb-title">${t('carnet_titre')}</h3><p class="nb-intro">${t('carnet_intro')}</p>` +
+            `<h3 class="nb-title">${t('carnet')}</h3><p class="nb-intro">${t('carnet_intro')}</p>` +
             `<span class="nb-stamp mono">${t('completion', { n: completion(d.stars) })}</span></header>`
           : '';
       leaves.push(
@@ -493,7 +493,7 @@ export class App {
     if (allLit(d.stars)) {
       const word = d.prismOpen ? CODE : this.lockWord;
       leaves.push(
-        `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="entry-meta">${t('carnet_exp')} ${num(clue + 1)}</span><h3>${t('serrure_titre')}</h3>` +
+        `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="seal"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><path d="M20 6v28M6 20h28"/></svg></span><span class="entry-meta">${t('carnet_exp')} ${num(clue + 1)}</span><h3>${t('serrure_titre')}</h3>` +
           `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
           `<div class="wheels">${[...word]
             .map(
@@ -521,7 +521,7 @@ export class App {
         .map((h, i) => `<div class="leaf${i === this.leaf ? ' here' : ''}" data-i="${i}" style="z-index:${n - i}"><div class="leaf-in">${h}</div><span class="folio">${i + 1}</span></div>`)
         .join('')}</div>` +
       `<div class="book-nav"><button class="icon-btn" id="leaf-prev" data-dir="-1" aria-label="&lt;"></button>` +
-      `<span class="book-count mono" id="leaf-count">${this.leaf + 1} / ${n}</span>` +
+      `<span class="book-dots" id="leaf-dots">${leaves.map(() => '<i></i>').join('')}</span>` +
       `<button class="icon-btn" id="leaf-next" data-dir="1" aria-label="&gt;"></button></div>`;
     $('leaf-prev').innerHTML = ICONS.back;
     $('leaf-next').innerHTML = ICONS.back;
@@ -575,7 +575,8 @@ export class App {
 
   private syncLeaves(_animated: boolean): void {
     const n = $('journal').querySelectorAll('.leaf').length;
-    $('leaf-count').textContent = `${this.leaf + 1} / ${n}`;
+    $('journal-page').textContent = `${t('page_maj')} ${this.leaf + 1} / ${n}`;
+    $('leaf-dots').querySelectorAll('i').forEach((el, i) => el.classList.toggle('on', i === this.leaf));
     ($('leaf-prev') as HTMLButtonElement).disabled = this.leaf === 0;
     ($('leaf-next') as HTMLButtonElement).disabled = this.leaf === n - 1;
   }
