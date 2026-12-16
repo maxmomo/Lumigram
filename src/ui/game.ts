@@ -83,6 +83,7 @@ export class GameController {
     hint: $('b-hint'),
     hintN: $('b-hint-n'),
     coins: $('hud-coins'),
+    lensCase: $('hint-case'),
     preview: $('b-preview'),
     slot: $('board-slot'),
     tray: $('tray'),
@@ -113,7 +114,7 @@ export class GameController {
     const bonus = json.id > LEVELS.length;
     this.el.level.textContent = bonus ? `✦ ${json.id - LEVELS.length}` : pad2(json.id);
     const label = this.el.level.previousElementSibling as HTMLElement | null;
-    if (label) label.textContent = bonus ? t('chap_secret') : t('niveau');
+    if (label) label.textContent = bonus ? t('chap_secret') : t('numero_court');
     this.hintLeft = 1;
     this.buildTray();
     this.newRound();
@@ -491,6 +492,7 @@ export class GameController {
     this.el.launch.classList.toggle('ready', planning && placedCount(s) === s.level.pieceCount);
     const coins = this.hooks.coins();
     this.el.coins.textContent = String(coins);
+    this.el.lensCase.classList.toggle('empty', this.hintLeft <= 0);
     // Badge: what the next hint costs (free, coins, or an ad).
     const free = this.hintLeft > 0;
     const paid = !free && coins >= HINT_COST;

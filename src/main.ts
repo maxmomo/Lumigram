@@ -41,6 +41,11 @@ async function boot(): Promise<void> {
     el.innerHTML = ICONS[el.dataset.icon as keyof typeof ICONS] ?? '';
   });
   translateDom();
+  // The board draws its graduations with canvas text: the fonts must be ready.
+  await Promise.race([
+    Promise.all(["500 9px 'IBM Plex Mono'", "500 16px 'IBM Plex Sans'", "500 16px 'Cormorant Garamond'"].map((f) => document.fonts.load(f))),
+    new Promise((r) => setTimeout(r, 1500)),
+  ]);
 
   const canvas = document.getElementById('stage') as HTMLCanvasElement;
   const pixi = new Application();

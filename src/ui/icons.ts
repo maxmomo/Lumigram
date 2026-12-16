@@ -3,11 +3,13 @@ const svg = (body: string, vb = 24) =>
   `<svg viewBox="0 0 ${vb} ${vb}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
 
 export const ICONS = {
+  /** Aperture: six blades round an opening. Launch, Continue. */
+  diaphragm: svg('<circle cx="12" cy="12" r="9.2"/><path d="M12.0 2.8L15.1 10.2M20.0 7.4L15.1 13.8M20.0 16.6L12.0 15.6M12.0 21.2L8.9 13.8M4.0 16.6L8.9 10.2M4.0 7.4L12.0 8.4"/><path d="M15.1 10.2L15.1 13.8L12.0 15.6L8.9 13.8L8.9 10.2L12.0 8.4Z"/>'),
   pause: svg('<path d="M9 6v12M15 6v12"/>'),
   play: svg('<path d="M8 5.5v13l10-6.5z"/>'),
   undo: svg('<path d="M9 7 4.5 11.5 9 16"/><path d="M5 11.5h9.5a5 5 0 0 1 0 10H11"/>'),
-  hint: svg('<path d="M12 3v2M5.6 5.6 7 7M3 12h2M19 12h2M17 7l1.4-1.4"/><path d="M9 17h6M10 20h4"/><path d="M8.5 14.5a5 5 0 1 1 7 0c-.8.8-1.2 1.5-1.2 2.5H9.7c0-1-.4-1.7-1.2-2.5z"/>'),
-  eye: svg('<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>'),
+  hint: svg('<circle cx="10.2" cy="10.2" r="6.2"/><path d="M14.8 14.8 20.5 20.5"/><path d="M7.6 8.6a3.2 3.2 0 0 1 2.4-2"/>'),
+  eye: svg('<path d="M9.5 3h5v4h-5z"/><path d="M8.5 7h7l-.6 9h-5.8z"/><path d="M10 16v2.5h4V16"/><path d="M7 21h10"/><path d="M12 18.5V21"/>'),
   heart: svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'),
   heartCracked: svg('<path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/><path d="m12 7.3-1.6 4 2.6 2-1.8 3.4"/>'),
   star: svg('<path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.8z"/>'),

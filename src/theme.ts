@@ -51,6 +51,15 @@ export interface Theme {
   bulbBase: number;
   bulbBaseLine: number;
   bulbCap: number;
+  /** Optical table: plate, its edge and top highlight, threaded holes and the ring round them, engraved marks. */
+  table: number;
+  tableEdge: number;
+  tableHi: number;
+  hole: number;
+  holeRing: number;
+  engraved: number;
+  /** Brass, for what the player placed. */
+  brass: number;
   /** Plate under pre-placed pieces, and its rivets. */
   plate: number;
   plateAlpha: number;
@@ -90,6 +99,13 @@ export const NIGHT: Theme = {
   bulbBase: 0xc9a15b,
   bulbBaseLine: 0x7a5c2a,
   bulbCap: 0xa8823f,
+  table: 0x121417,
+  tableEdge: 0x262a30,
+  tableHi: 0x24272d,
+  hole: 0x030405,
+  holeRing: 0x1e2126,
+  engraved: 0xa8936a,
+  brass: 0xc9a15b,
   plate: 0xffffff,
   plateAlpha: 0.05,
   rivetAlpha: 0.35,
@@ -125,6 +141,13 @@ export const DAY: Theme = {
   bulbBase: 0xc9a15b,
   bulbBaseLine: 0x7a5c2a,
   bulbCap: 0xa8823f,
+  table: 0xf8f4eb,
+  tableEdge: 0xd6ccb8,
+  tableHi: 0xffffff,
+  hole: 0x2b2620,
+  holeRing: 0xd3c9b4,
+  engraved: 0x715e3a,
+  brass: 0xc9a15b,
   plate: 0x1e1a14,
   plateAlpha: 0.05,
   rivetAlpha: 0.28,

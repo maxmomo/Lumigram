@@ -77,38 +77,45 @@
       <!-- GAME -->
       <section id="screen-game" class="screen">
         <header class="hud">
-          <button class="menu-btn" id="btn-menu"><span data-icon="back"></span><span data-i18n="carte_titre"></span></button>
-          <div class="hud-level">
-            <span class="hud-label" data-i18n="niveau"></span>
-            <span class="hud-num mono glow" id="hud-level">01</span>
+          <button class="key menu-btn" id="btn-menu"><span data-icon="back"></span><span data-i18n="carte_titre"></span></button>
+          <div class="medal" aria-live="polite">
+            <span class="medal-n" data-i18n="numero_court"></span>
+            <span class="medal-num" id="hud-level">01</span>
           </div>
           <div class="hud-right">
-            <div class="hud-moves" id="hud-try-box">
-              <span class="hud-num-sm mono" id="hud-try">1</span>
-              <span class="hud-label" data-i18n="essai"></span>
-            </div>
-            <button class="icon-btn" id="btn-pause" data-icon="gear" data-i18n-aria="pause"></button>
+            <button class="key icon-btn" id="btn-pause" data-icon="gear" data-i18n-aria="pause"></button>
           </div>
         </header>
         <div class="hud-row">
+          <!-- The free hint: a trial lens in a velvet case. -->
+          <div class="lens-case" id="hint-case" role="img" data-i18n-aria="indice"><span class="lens" id="hint-lens"></span></div>
           <div class="hearts" id="hud-hearts" data-i18n-aria="vies"></div>
-          <button class="coins mono" id="hud-coins-btn" data-i18n-aria="aide_titre"><span class="coin"></span><span id="hud-coins">0</span></button>
+          <div class="hud-stats">
+            <div class="hud-moves" id="hud-try-box">
+              <span class="etch" data-i18n="essai"></span>
+              <span class="hud-num-sm mono" id="hud-try">1</span>
+            </div>
+            <button class="coins mono" id="hud-coins-btn" data-i18n-aria="aide_titre"><span class="coin"></span><span id="hud-coins">0</span></button>
+          </div>
         </div>
         <div class="objective"><p data-i18n="objectif"></p></div>
         <div id="board-slot">
           <div id="toast" class="toast" hidden></div>
         </div>
-        <div class="tray" id="tray" data-i18n-aria="pieces"></div>
+        <div class="glassbox">
+          <span class="gb-label" data-i18n="verres"></span>
+          <div class="tray" id="tray" data-i18n-aria="pieces"></div>
+        </div>
         <nav class="actions">
-          <button class="booster" id="b-undo" data-i18n-aria="annuler">
+          <button class="key booster" id="b-undo" data-i18n-aria="annuler">
             <span class="booster-icon" data-icon="undo"></span><span class="booster-label" data-i18n="annuler"></span>
           </button>
-          <button class="btn-launch" id="btn-launch"><span data-icon="play"></span><span data-i18n="lancer"></span></button>
-          <button class="booster" id="b-hint" data-i18n-aria="indice">
+          <button class="btn-brass btn-launch" id="btn-launch"><span class="diaphragm" data-icon="diaphragm"></span><span data-i18n="lancer"></span></button>
+          <button class="key booster" id="b-hint" data-i18n-aria="indice">
             <span class="booster-icon" data-icon="hint"></span><span class="booster-label" data-i18n="indice"></span>
             <span class="badge mono" id="b-hint-n">1</span>
           </button>
-          <button class="booster" id="b-preview" data-i18n-aria="apercu">
+          <button class="key booster" id="b-preview" data-i18n-aria="apercu">
             <span class="booster-icon" data-icon="eye"></span><span class="booster-label" data-i18n="apercu"></span>
             <span class="badge badge-ad" data-i18n="pub"></span>
           </button>

@@ -8,7 +8,7 @@
  * - Hiding is done with alpha, never `visible` (in Pixi v8 toggling `visible` rebuilds the
  *   render instructions). No allocation in render().
  */
-import { Container, Graphics, NineSliceSprite, Sprite, Texture } from 'pixi.js';
+import { Container, Graphics, NineSliceSprite, Sprite, Text, Texture } from 'pixi.js';
 import { Cell, MIRROR1, DX, DY, isPieceCell, orientOf, colorOf, makeParam, type Level } from '../engine/level';
 import { BULB_DY, BULB_R, DOT_R } from '../ui/elements';
 import { type GameState, Phase } from '../engine/game';
@@ -88,6 +88,11 @@ interface Socket {
   fault: Sprite;
   pop: number;
 }
+
+/** Margins of the optical table (CSS px): left (graduations), top (graduations), the other sides. */
+const TABLE_PAD_L = 22;
+const TABLE_PAD_T = 20;
+const TABLE_PAD = 9;
 
 /** Radius of the back of a single-sided mirror, in cells. */
 const MIRROR1_BACK = 0.38;
@@ -344,9 +349,12 @@ export class BoardRenderer {
     const L = this.level;
     if (!L) return;
     const { x, y, w, h } = this.rect;
-    this.cell = Math.floor(Math.min(w / L.cols, h / L.rows, 96));
-    this.ox = Math.round(x + (w - this.cell * L.cols) / 2);
-    this.oy = Math.round(y + (h - this.cell * L.rows) / 2);
+    // The optical table: the grid, a margin of holes all round, and the graduations on the top and left edges.
+    const mw = TABLE_PAD_L + TABLE_PAD;
+    const mh = TABLE_PAD_T + TABLE_PAD;
+    this.cell = Math.floor(Math.min((w - mw) / L.cols, (h - mh) / L.rows, 96));
+    this.ox = Math.round(x + (w - mw - this.cell * L.cols) / 2 + TABLE_PAD_L);
+    this.oy = Math.round(y + (h - mh - this.cell * L.rows) / 2 + TABLE_PAD_T);
     this.buildStatic();
     for (const v of this.pieces) this.drawPiece(v);
     for (const v of this.dragViews) this.drawPiece(v);
@@ -422,28 +430,50 @@ export class BoardRenderer {
     const k = c / 40;
     const g = new Graphics();
 
-    // The board: one tile per cell, so it reads as "slots where pieces go".
-    for (let i = 0; i < L.cells; i++) {
-      if (L.type[i] === Cell.Wall) continue;
-      g.roundRect(this.cx(i) - c / 2 + 1.5, this.cy(i) - c / 2 + 1.5, c - 3, c - 3, c * 0.12);
+    // The optical table: a plate with threaded holes at the corners of the cells (never at their centres),
+    // so beams run along the corridors between rows of holes. Graduations in millimetres on the top and left.
+    const tx = this.ox - TABLE_PAD_L;
+    const ty = this.oy - TABLE_PAD_T;
+    const tw = TABLE_PAD_L + L.cols * c + TABLE_PAD;
+    const th = TABLE_PAD_T + L.rows * c + TABLE_PAD;
+    for (const [grow, a2] of [[8, 0.1], [4, 0.14], [1, 0.2]] as const) {
+      g.roundRect(tx - grow, ty - grow + 7, tw + grow * 2, th + grow * 2, 6 + grow).fill({ color: 0x000000, alpha: theme.additive ? a2 * 1.3 : a2 * 0.35 });
     }
-    g.fill({ color: theme.chalk, alpha: theme.tileAlpha });
+    g.roundRect(tx, ty, tw, th, 6).fill({ color: theme.table, alpha: 1 }).stroke({ width: 1, color: theme.tableEdge, alpha: 1, alignment: 1 });
+    g.moveTo(tx + 6, ty + 1.5).lineTo(tx + tw - 6, ty + 1.5).stroke({ width: 1, color: theme.tableHi, alpha: 1 });
+    const holeR = Math.max(2.4, c * 0.065);
+    for (let j = 0; j <= L.rows; j++) {
+      for (let i = 0; i <= L.cols; i++) g.circle(this.ox + i * c, this.oy + j * c, holeR).fill({ color: theme.hole, alpha: 1 }).stroke({ width: 1.5, color: theme.holeRing, alpha: 1 });
+    }
+    const tick = { fontFamily: "'IBM Plex Mono', ui-monospace, monospace", fontSize: 9, fontWeight: '500', fill: theme.engraved, letterSpacing: 0.4 } as const;
+    const labels: Text[] = [];
+    const label = (text: string, x: number, y: number, anchorX: number) => {
+      const t = new Text({ text, style: tick, resolution: Math.min(window.devicePixelRatio || 1, 2) });
+      t.anchor.set(anchorX, 0.5);
+      t.position.set(x, y);
+      labels.push(t);
+    };
+    label('mm', tx + 7, ty + 9, 0);
+    for (let i = 0; i < L.cols; i++) label(String(i * 25), this.ox + (i + 0.5) * c, ty + 9, 0.5);
+    for (let j = 0; j < L.rows; j++) label(String(j * 25), this.ox - 5, this.oy + (j + 0.5) * c, 1);
 
-    // Walls: brick blocks (light stops there).
+    // Walls: opaque screens, set 3 px into the cell, hatched at 135 degrees (light stops there).
     for (let i = 0; i < L.cells; i++) {
       if (L.type[i] !== Cell.Wall) continue;
-      const s = c - 3;
+      const s = c - 6;
       const x0 = this.cx(i) - s / 2;
       const y0 = this.cy(i) - s / 2;
-      const h = s / 3;
-      g.roundRect(x0, y0, s, s, c * 0.06).fill({ color: theme.wall, alpha: 1 });
-      for (let r = 1; r < 3; r++) g.moveTo(x0, y0 + r * h).lineTo(x0 + s, y0 + r * h);
-      for (let r = 0; r < 3; r++) {
-        for (const f of r === 1 ? [0.25, 0.75] : [0.5]) g.moveTo(x0 + s * f, y0 + r * h).lineTo(x0 + s * f, y0 + (r + 1) * h);
+      g.roundRect(x0 + 1, y0 + 2, s, s, 3).fill({ color: 0x000000, alpha: theme.additive ? 0.45 : 0.12 });
+      g.roundRect(x0, y0, s, s, 3).fill({ color: theme.wall, alpha: 1 }).stroke({ width: 1, color: theme.additive ? 0x3a3f47 : 0x9a8e75, alpha: 1 });
+      // Hatching: lines running from top-right to bottom-left, clipped to the square.
+      const step = 6 * Math.max(1, k * 0.9);
+      for (let d = step; d < 2 * s; d += step) {
+        const ax = Math.max(0, d - s);
+        const bx = Math.min(s, d);
+        g.moveTo(x0 + bx, y0 + d - bx).lineTo(x0 + ax, y0 + d - ax);
       }
-      g.stroke({ width: Math.max(1.5, 1.8 * k), color: theme.bg, alpha: 1 });
-      for (let r = 0; r < 3; r++) g.moveTo(x0 + 2 * k, y0 + r * h + 2.2 * k).lineTo(x0 + s - 2 * k, y0 + r * h + 2.2 * k);
-      g.stroke({ width: Math.max(1, 1.2 * k), color: theme.wallHi, alpha: theme.wallHiAlpha });
+      g.stroke({ width: 2, color: 0xffffff, alpha: theme.additive ? 0.025 : 0.2 });
+      g.moveTo(x0 + 3, y0 + 0.5).lineTo(x0 + s - 3, y0 + 0.5).stroke({ width: 1, color: theme.wallHi, alpha: Math.max(theme.wallHiAlpha, 0.1) });
     }
 
     // Emitters: a projector aimed where the beam goes; its lens sits at the cell centre, where
@@ -584,7 +614,7 @@ export class BoardRenderer {
       this.pieceShape(g, x, y, t, L.param[i], pieceAngle(t, orientOf(t, L.param[i])));
     }
 
-    layer.addChild(g);
+    layer.addChild(g, ...labels);
     this.stage.addChildAt(layer, this.stage.getChildIndex(old));
     this.stage.removeChild(old);
     old.destroy({ children: true, context: true });
@@ -696,6 +726,9 @@ export class BoardRenderer {
     for (const ch of v.body.removeChildren()) ch.destroy({ context: true });
     const g = new Graphics();
     if (v.item >= 0) {
+      // Placed by the player: a thin brass outline and a faint brass glow inside the cell.
+      const c = this.cell;
+      g.roundRect(-c / 2 + 3, -c / 2 + 3, c - 6, c - 6, 4).fill({ color: theme.brass, alpha: 0.18 }).stroke({ width: 1, color: theme.brass, alpha: 1 });
       const it = L.items[v.item];
       this.pieceShape(g, 0, 0, it.cell, makeParam(it.cell, 0, it.color), 0);
     } else {
@@ -887,7 +920,7 @@ export class BoardRenderer {
     const ca = Math.cos(angle);
     const sa = Math.sin(angle);
     const line = this.lineSeg[slot];
-    line.alpha = alpha;
+    line.alpha = 0.7 * alpha;
     line.position.set(x - ca * lineW * 0.5, y - sa * lineW * 0.5);
     line.rotation = angle;
     line.width = len + lineW;
