@@ -1,6 +1,7 @@
 /**
- * Design tokens. "Sobre et net": one typeface (Manrope), thin rules, sentence case. Only the
- * light glows; the interface stays matte and quiet.
+ * Design tokens, "L'atelier de l'opticien": black anodised metal, brass, glass, velvet, paper.
+ * Only the light (beams, bulbs) glows; the interface stays matte. The interface colours and fonts
+ * live in style.css; this file keeps what the canvas needs as numbers (and the beam colours).
  * Two themes share every shape: Night (matte black, the original) and Day (warm paper, deeper
  * beam colours so they read on a light page, glows blended normally instead of added).
  * The canvas renderer reads the numeric colours, the HTML UI reads the CSS variables written
@@ -60,97 +61,77 @@ export interface Theme {
   /** Optical fibre ends, relays (sensor and projector): colours that are not light colours. */
   fibre: number;
   relay: number;
-  text: string;
-  textDim: string;
-  paper: string;
-  inkText: string;
-  fontTitle: string;
-  fontBody: string;
 }
-
-const FONT = "'Manrope', system-ui, sans-serif";
 
 export const NIGHT: Theme = {
   name: 'night',
-  bg: 0x0b0b0d,
-  ink: 0x16161a,
-  chalk: 0xf2f1ec,
+  bg: 0x0a0b0d,
+  ink: 0x0d0f12,
+  chalk: 0xede4cf,
   tileAlpha: 0.045,
   //      -   R         G         Y=R+G     B         M=R+B     C=G+B     W
-  beam: [0x000000, 0xff3b5c, 0x3dff8b, 0xffe03d, 0x4d7bff, 0xff4dff, 0x2ee6ff, 0xffffff],
+  beam: [0x000000, 0xff4a3d, 0x43e08a, 0xffd24a, 0x4e8cff, 0xff3fa4, 0x35d4f0, 0xf4efe4],
   glowAlpha: 0.75,
-  accent: 0xf5c451,
+  accent: 0xc9a15b,
   danger: 0xff5a6a,
-  fault: 0xffffff,
+  fault: 0xf4efe4,
   additive: true,
-  wall: 0x3a3236,
+  wall: 0x1d2025,
   wallHi: 0xffffff,
   wallHiAlpha: 0.07,
-  mirrorFrame: 0x50606c,
-  mirrorBlade: 0xcde6f0,
+  mirrorFrame: 0x5a6170,
+  mirrorBlade: 0xd8e0ea,
   mirrorShine: 0xffffff,
-  glass: 0xbfe6ff,
-  glassEdge: 0xe6f7ff,
+  glass: 0xc9d3e3,
+  glassEdge: 0xdfe6f0,
   glassMark: 0xffffff,
-  filterFrame: 0x2e2e36,
-  filterFrameLine: 0x6a6a76,
-  bulbBase: 0x77777f,
-  bulbBaseLine: 0x2e2e34,
-  bulbCap: 0x55555d,
+  filterFrame: 0x16181c,
+  filterFrameLine: 0xc9a15b,
+  bulbBase: 0xc9a15b,
+  bulbBaseLine: 0x7a5c2a,
+  bulbCap: 0xa8823f,
   plate: 0xffffff,
   plateAlpha: 0.05,
   rivetAlpha: 0.35,
-  night: 0x030304,
-  moon: 0xd9def5,
+  night: 0x030405,
+  moon: 0xede4cf,
   fibre: 0xd08a4c,
   relay: 0x9aa8b8,
-  text: '#f2f1ec',
-  textDim: '#8c8c94',
-  paper: '#f2f1ec',
-  inkText: '#0b0b0d',
-  fontTitle: FONT,
-  fontBody: FONT,
 };
 
 export const DAY: Theme = {
   name: 'day',
-  bg: 0xf3efe6,
-  ink: 0xfbf9f4,
-  chalk: 0x1d1c22,
+  bg: 0xefe9dd,
+  ink: 0xfbf8f1,
+  chalk: 0x1e1a14,
   tileAlpha: 0.055,
-  beam: [0x000000, 0xf0284a, 0x10b862, 0xf0ad00, 0x2f62ff, 0xd631d6, 0x08b2d4, 0xa49eb8],
+  beam: [0x000000, 0xe03a2e, 0x10a85a, 0xe3a400, 0x3a6fe8, 0xe3328f, 0x08b2d4, 0x7a8594],
   glowAlpha: 0.32,
-  accent: 0xd9940b,
+  accent: 0x87601f,
   danger: 0xe0364a,
-  fault: 0x1d1c22,
+  fault: 0x1e1a14,
   additive: false,
-  wall: 0xcfc3b6,
+  wall: 0xb4a88f,
   wallHi: 0xffffff,
   wallHiAlpha: 0.45,
-  mirrorFrame: 0x71838f,
-  mirrorBlade: 0xdcedf4,
+  mirrorFrame: 0x9aa3b0,
+  mirrorBlade: 0x5f6e84,
   mirrorShine: 0xffffff,
-  glass: 0x8ccbea,
-  glassEdge: 0x4f7a91,
-  glassMark: 0x2f4b5b,
-  filterFrame: 0xe6e0d6,
-  filterFrameLine: 0xa69f94,
-  bulbBase: 0xa9a9b1,
-  bulbBaseLine: 0x6c6c74,
-  bulbCap: 0x8a8a92,
-  plate: 0x1d1c22,
+  glass: 0x8aa0bd,
+  glassEdge: 0x5f6e84,
+  glassMark: 0x3b4658,
+  filterFrame: 0xfbf8f1,
+  filterFrameLine: 0x87601f,
+  bulbBase: 0xc9a15b,
+  bulbBaseLine: 0x7a5c2a,
+  bulbCap: 0xa8823f,
+  plate: 0x1e1a14,
   plateAlpha: 0.05,
   rivetAlpha: 0.28,
-  night: 0x2b2a33,
-  moon: 0xf3efe6,
+  night: 0x2b2620,
+  moon: 0xefe9dd,
   fibre: 0xa8622a,
   relay: 0x5c6b7c,
-  text: '#1d1c22',
-  textDim: '#6c6976',
-  paper: '#1d1c22',
-  inkText: '#f6f3ec',
-  fontTitle: FONT,
-  fontBody: FONT,
 };
 
 /** The theme in use (a live binding: importers always see the current one). */
@@ -176,18 +157,11 @@ export function applyTheme(t: Theme = theme): void {
   const s = root.style;
   s.setProperty('--bg', hex(t.bg));
   s.setProperty('--ink', hex(t.ink));
-  s.setProperty('--accent', hex(t.accent));
   ['', 'r', 'g', 'y', 'b', 'm', 'c', 'w'].forEach((n, i) => i && s.setProperty(`--beam-${n}`, hex(t.beam[i])));
   s.setProperty('--danger', hex(t.danger));
   s.setProperty('--fibre', hex(t.fibre));
   s.setProperty('--relay', hex(t.relay));
   s.setProperty('--moon', hex(t.moon));
   s.setProperty('--night-glass', hex(t.night));
-  s.setProperty('--text', t.text);
-  s.setProperty('--text-dim', t.textDim);
-  s.setProperty('--paper', t.paper);
-  s.setProperty('--ink-text', t.inkText);
-  s.setProperty('--font-title', t.fontTitle);
-  s.setProperty('--font-body', t.fontBody);
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', hex(t.bg));
 }

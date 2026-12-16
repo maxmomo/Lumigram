@@ -1,46 +1,77 @@
 /*
- * Lumigram · "Sobre et net": matte black, one typeface (Manrope), sentence case, thin rules,
- * flat filled or outlined buttons. Only the light beams glow; the interface stays quiet.
+ * Lumigram · "L'atelier de l'opticien": black anodised metal, brass, glass, velvet, paper.
+ * Only the light (beams, bulbs) glows; the interface stays matte. Colours live here (tokens) and in
+ * theme.ts (what the canvas needs as numbers). No colour is written outside these two places,
+ * except the notebook's paper, ink, wax and leather, which are materials and do not change with the theme.
  * CSS animations only touch transform and opacity.
  */
 :root {
-  --bg: #0b0b0d;
-  --ink: #16161a;
-  --surface: #141417;
-  --accent: #f5c451;
-  --danger: #ff5a6a;
-  --text: #f2f1ec;
-  --text-dim: #8c8c94;
-  --paper: #f2f1ec;
-  --ink-text: #0b0b0d;
-  --line: rgba(242, 241, 236, 0.14);
-  --line-strong: rgba(242, 241, 236, 0.28);
-  /* Off things (stars not won, empty rings) and shadows, per theme. */
-  --faint: rgba(242, 241, 236, .2);
-  --overlay: rgba(5, 5, 6, .8);
+  /* Surfaces */
+  --bg: #0a0b0d;
+  --surface: #121417;          /* plate: sheets, cards, the optical table */
+  --plate-hi: #24272d;         /* highlight along the top of a plate */
+  --edge: #262a30;
+  --sep: #1e2126;              /* list separators, rings around the holes */
+  --hole: #030405;
+  --ink: #0d0f12;              /* inside of bulbs and sources */
+  --line: #262a30;
+  --line-strong: #34383f;
+  /* Text */
+  --text: #ede4cf;
+  --title: #f3e9d2;
+  --text-2: #c9bfa9;           /* instructions, subtitles */
+  --text-dim: #8c9098;         /* secondary labels */
+  --engraved: #a8936a;         /* graduations and engraved labels */
+  /* Brass: fills (buttons, tags) and, as --accent, text, icons and outlines */
+  --brass: #c9a15b;
+  --brass-hi: #ead29b;
+  --brass-mid: #a8823f;
+  --brass-dk: #7a5c2a;
+  --on-brass: #1a1206;
+  --accent: #c9a15b;
+  --paper: var(--brass);       /* primary buttons */
+  --ink-text: var(--on-brass);
+  --light: #ffe6b0;            /* warm white light: bench beams, lit glass, stars */
+  /* Keys (secondary buttons) */
+  --key: #16181c;
+  --key-top: #34383f;
+  --key-shadow: #050607;
+  /* Off things, shadows, overlays */
+  --faint: #4a4e56;
+  --overlay: rgba(5, 6, 7, .84);
   --shadow: rgba(0, 0, 0, .6);
-  /* Unlit bulb glass, its rim and filament; element bodies in the icons; the garland wire. */
-  --bulb-glass: #16161a;
-  --bulb-rim: rgba(242, 241, 236, .3);
-  --bulb-fil: rgba(242, 241, 236, .4);
-  --el-ink: #16161a;
-  --wire: rgba(242, 241, 236, .22);
-  --rail: #2a2a30;
-  --mount: #55555e;
-  --line-art: rgba(242, 241, 236, .62);
-  --beam-line: #ffe7b0;
-  /* Element icons (tray, info): same colours as the board in each theme. */
-  --el-wall: #3a3236;
-  --el-mirror-frame: #50606c;
-  --el-glass: #bfe6ff;
-  --el-glass-a: .2;
-  --el-glass-edge: #e6f7ff;
+  --danger: #ff5a6a;
+  /* Bulb glass (unlit), its rim and filament; element bodies in the icons; the wire */
+  --bulb-glass: #0d0f12;
+  --bulb-rim: rgba(201, 211, 227, .5);
+  --bulb-fil: rgba(201, 211, 227, .45);
+  --el-ink: #0d0f12;
+  --wire: rgba(168, 147, 106, .35);
+  /* Element icons (tray, info): the same colours as the board */
+  --el-wall: #1d2025;
+  --el-mirror-frame: #5a6170;
+  --el-mirror: #d8e0ea;
+  --el-glass: #c9d3e3;
+  --el-glass-a: .22;
+  --el-glass-edge: #dfe6f0;
   --el-glass-mark: #fff;
-  --el-filter: #2e2e36;
-  --el-filter-line: #6a6a76;
-  --font-title: 'Manrope', system-ui, sans-serif;
-  --font-body: 'Manrope', system-ui, sans-serif;
-  --r: 12px;
+  --el-filter: #16181c;
+  --el-filter-line: #c9a15b;
+  /* Velvet of the glass box */
+  --velvet: #24090e;
+  --velvet-edge: #4a1a22;
+  --velvet-cell: #3c1118;
+  --velvet-case: #2a0d12;
+  /* Invisible ink */
+  --uv: #7c5cff;
+  --uv-icon: #a994ff;
+  /* Type: Cormorant for titles, IBM Plex for the interface and the graduations, Kalam for the notebook only */
+  --font-title: 'Cormorant Garamond', 'Iowan Old Style', Georgia, serif;
+  --font-sc: 'Cormorant SC', 'Cormorant Garamond', Georgia, serif;
+  --font-body: 'IBM Plex Sans', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, Menlo, monospace;
+  --font-hand: 'Kalam', 'Noteworthy', 'Bradley Hand', cursive;
+  --r: 8px;
   /* Safe areas: notch, Dynamic Island, Android gesture bar. --safe-area-inset-* is injected by
      Capacitor SystemBars on older Android WebViews; env() everywhere else. */
   --sat: var(--safe-area-inset-top, env(safe-area-inset-top, 0px));
@@ -49,31 +80,45 @@
   --sar: var(--safe-area-inset-right, env(safe-area-inset-right, 0px));
 }
 
-/* Day: warm paper, same shapes. Only the colours of the page and the off things change. */
+/* Day: the same structure, in daylight. Velvet, leather, paper and wax do not change (they are materials). */
 :root.day {
-  --surface: #fffdf8;
-  --line: rgba(29, 28, 34, .12);
-  --line-strong: rgba(29, 28, 34, .26);
-  --faint: rgba(29, 28, 34, .16);
-  --overlay: rgba(243, 239, 230, .88);
-  --shadow: rgba(70, 50, 20, .16);
-  --bulb-glass: #e9e3d8;
-  --bulb-rim: rgba(29, 28, 34, .28);
-  --bulb-fil: rgba(29, 28, 34, .38);
-  --el-ink: #fbf9f4;
-  --wire: rgba(29, 28, 34, .25);
-  --rail: #cfc8bb;
-  --mount: #9c968b;
-  --line-art: rgba(29, 28, 34, .7);
-  --beam-line: #d08a0a;
-  --el-wall: #cfc3b6;
-  --el-mirror-frame: #71838f;
-  --el-glass: #8ccbea;
+  --bg: #efe9dd;
+  --surface: #f8f4eb;
+  --plate-hi: #ffffff;
+  --edge: #d6ccb8;
+  --sep: #d3c9b4;
+  --hole: #2b2620;
+  --ink: #fbf8f1;
+  --line: #d6ccb8;
+  --line-strong: #bfb398;
+  --text: #1e1a14;
+  --title: #1e1a14;
+  --text-2: #4a4236;
+  --text-dim: #686155;
+  --engraved: #715e3a;
+  --accent: #87601f;           /* brass as text, icon or outline: darker, for contrast */
+  --light: #d9861a;
+  --key: #ffffff;
+  --key-top: #e6decd;
+  --key-shadow: #cbc1ac;
+  --faint: #a89f8a;
+  --overlay: rgba(239, 233, 221, .88);
+  --shadow: rgba(70, 50, 20, .18);
+  --bulb-glass: #fbf8f1;
+  --bulb-rim: rgba(95, 110, 132, .55);
+  --bulb-fil: rgba(95, 110, 132, .5);
+  --el-ink: #fbf8f1;
+  --wire: rgba(113, 94, 58, .35);
+  --el-wall: #b4a88f;
+  --el-mirror-frame: #9aa3b0;
+  --el-mirror: #5f6e84;
+  --el-glass: #8aa0bd;
   --el-glass-a: .35;
-  --el-glass-edge: #4f7a91;
-  --el-glass-mark: #2f4b5b;
-  --el-filter: #e6e0d6;
-  --el-filter-line: #a69f94;
+  --el-glass-edge: #5f6e84;
+  --el-glass-mark: #3b4658;
+  --el-filter: #fbf8f1;
+  --el-filter-line: #87601f;
+  --uv-icon: #5b3fe0;
 }
 html { transition: background-color .3s ease; }
 
@@ -87,7 +132,7 @@ html, body {
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 [hidden] { display: none !important; }
-.mono { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 svg { width: 100%; height: 100%; display: block; }
 
 #stage { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; display: block; }
@@ -635,11 +680,11 @@ svg { width: 100%; height: 100%; display: block; }
 #leaf-next svg { transform: scaleX(-1); }
 .book-count { font-size: 13px; color: var(--text-dim); min-width: 48px; text-align: center; }
 .nb-head { position: relative; padding: 0 64px 14px 0; }
-.nb-label { font: 700 10px/1 Manrope, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
+.nb-label { font: 600 10px/1 var(--font-mono); letter-spacing: .16em; text-transform: uppercase; color: var(--ink-dim); }
 .nb-title { margin: 6px 0 6px; font-size: 30px; font-weight: 700; line-height: 1.15; transform: rotate(-.8deg); transform-origin: 0 50%; }
 .nb-intro { margin: 0; font-size: 17px; color: var(--pencil); }
 .nb-stamp { position: absolute; right: -2px; top: -4px; width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%;
-  border: 2px solid var(--red); box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--red); color: var(--red); font: 800 13px Manrope, sans-serif;
+  border: 2px solid var(--red); box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4px var(--red); color: var(--red); font: 600 13px var(--font-mono);
   transform: rotate(-13deg); opacity: .7; -webkit-mask-image: repeating-linear-gradient(37deg, #000 0 3px, rgba(0, 0, 0, .55) 3px 4px); mask-image: repeating-linear-gradient(37deg, #000 0 3px, rgba(0, 0, 0, .55) 3px 4px); }
 /* Entries: a hand-drawn rule under each, never quite straight. */
 .entry { position: relative; padding: 14px 0 22px; transform: rotate(var(--tilt, 0deg)); transform-origin: 0 0;
@@ -658,7 +703,7 @@ svg { width: 100%; height: 100%; display: block; }
 .leaf[data-i="6"] { --bx: 30%; --by: 40%; }
 .leaf[data-i="7"] { --sx: 88%; --sy: 20%; }
 .entry::after { content: ''; display: block; clear: both; }
-.entry-meta { display: block; font: 700 10px/1 Manrope, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--pencil); margin-bottom: 6px; }
+.entry-meta { display: block; font: 600 10px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--pencil); margin-bottom: 6px; }
 .entry.fresh .entry-meta::after { content: ' ✱'; color: var(--red); }
 .entry h3 { display: inline-block; margin: 0 0 4px; font-size: 25px; font-weight: 700; text-decoration: underline wavy var(--red); text-decoration-thickness: 1px; text-underline-offset: 5px; }
 .entry p { margin: 0; font-size: 20px; line-height: 1.3; }
@@ -731,7 +776,7 @@ svg { width: 100%; height: 100%; display: block; }
 .trophies { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 4px 16px calc(24px + var(--sab)); }
 .trophy-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
 .trophy { display: flex; gap: 12px; align-items: flex-start; padding: 12px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface); }
-.tr-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--line); color: var(--text-dim); font: 800 17px Manrope, sans-serif; }
+.tr-icon { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--line); color: var(--text-dim); font: 600 17px var(--font-mono); }
 .tr-icon svg { width: 19px; height: 19px; }
 .trophy.ok .tr-icon { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 35%, transparent); }
 .trophy.tr-hidden { border-style: dashed; }
