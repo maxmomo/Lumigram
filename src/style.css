@@ -62,6 +62,7 @@
   --velvet-edge: #4a1a22;
   --velvet-cell: #3c1118;
   --velvet-case: #2a0d12;
+  --beam-line: var(--light);
   --leather: #4a2e22; --leather-dk: #2e1c14;
   /* Invisible ink */
   --uv: #7c5cff;
@@ -901,3 +902,47 @@ svg { width: 100%; height: 100%; display: block; }
   .notebook { bottom: -56px; }
   #home-hearts .life { transform: scale(.8); }
 }
+
+/* ---------- levels: each chapter is an optical bench ---------- */
+.map-cta { background: var(--bg); margin-top: 0; border-top: 1px solid var(--sep); }
+.chapter { padding: 16px 16px 8px; }
+.chapter-kicker { font: 600 12px/1 var(--font-sc); letter-spacing: .1em; text-transform: uppercase; color: var(--text-dim); }
+.chapter-name { font: italic 500 18px/1.2 var(--font-title); letter-spacing: 0; }
+.chapter-stars { color: var(--brass); font-weight: 600; }
+.mini-star svg { fill: var(--brass); }
+.mini-star { color: var(--brass); }
+.chapter-gate { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; margin: 6px 0 0; font: 600 10px/1 var(--font-mono); letter-spacing: .14em; text-transform: uppercase; color: var(--engraved); }
+.gate-lock { width: 13px; height: 13px; display: inline-flex; } .gate-lock svg { width: 100%; height: 100%; }
+/* The rail, with its graduations, under the lenses. */
+.garland::before { content: ''; position: absolute; left: 0; right: 0; top: 57px; height: 6px; border-radius: 1px; background: var(--surface); border: 1px solid var(--edge);
+  background-image: repeating-linear-gradient(90deg, var(--engraved) 0 1px, transparent 1px 8px); background-size: 100% 3px; background-repeat: no-repeat; background-position: 0 bottom; }
+.lvl { padding: 3px 0 8px; gap: 5px; }
+.lvl-bulb { width: 42px; height: 56px; position: relative; }
+.lvl-bulb::after { content: ''; position: absolute; bottom: 0; left: 50%; width: 3px; height: 9px; margin-left: -1.5px; background: var(--brass-dk); }
+.node { width: 12px; height: 38px; border-radius: 50%; background: color-mix(in srgb, var(--light) 8%, transparent); border: 1.5px solid var(--brass-mid); }
+.lvl.on .node { border-color: var(--light); background: color-mix(in srgb, var(--light) 28%, transparent); box-shadow: 0 0 12px 1px color-mix(in srgb, var(--light) 45%, transparent); }
+.lvl.current .node { width: 12px; height: 38px; border-color: var(--beam-m); background: color-mix(in srgb, var(--beam-m) 45%, transparent); box-shadow: 0 0 16px 2px var(--beam-m); animation: node-wait 2.4s ease-in-out infinite; }
+@keyframes node-wait { 50% { box-shadow: 0 0 22px 4px var(--beam-m); } }
+.lvl.locked { opacity: 1; }
+.lvl.locked .node { border-style: dashed; border-color: var(--dim, var(--engraved)); background: transparent; }
+.lvl.locked .lvl-bulb::after { background: none; border-left: 1px dashed var(--engraved); width: 0; }
+.lvl-num { display: inline-flex; align-items: center; gap: 3px; min-width: 30px; justify-content: center; margin: 0; padding: 3px 5px; border: 1px solid var(--brass); border-radius: 2px; background: var(--surface); color: var(--brass); font: 600 12px/1 var(--font-mono); }
+.lvl.on .lvl-num { background: var(--brass); color: var(--on-brass); }
+.lvl.current .lvl-num { background: var(--beam-m); border-color: var(--beam-m); color: #fff; }
+.lvl.locked .lvl-num { border-color: var(--engraved); color: var(--engraved); background: transparent; }
+.tag-lock { width: 10px; height: 10px; display: inline-flex; } .tag-lock svg { width: 100%; height: 100%; }
+.lvl-stars { gap: 4px; height: 6px; align-items: center; }
+.lvl-stars span { width: 6px; height: 6px; border-radius: 50%; border: 1px solid var(--engraved); background: transparent; }
+.lvl-stars span svg { display: none; }
+.lvl-stars span.on { background: var(--brass); border-color: var(--brass); }
+.lvl.current .lvl-stars { display: none; }
+.lvl-here { font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--beam-m); height: 6px; line-height: 6px; }
+.lvl.locked .lvl-stars { visibility: hidden; }
+.seg.dark, .vseg.dark { border-top-style: dotted; }
+.vseg.dark { border-left-style: dotted; }
+/* 45 degree mirrors where the light turns from one bench to the next. */
+.vseg.in::after, .vseg.out::before { content: ''; position: absolute; left: 50%; width: 2px; height: 16px; margin-left: -1px; background: var(--brass-hi); border-radius: 1px; box-shadow: 0 0 0 1px var(--brass-dk); }
+.vseg.in::after { bottom: -8px; } .vseg.out::before { top: -8px; }
+.vseg.in.left::after, .vseg.out.right::before { transform: rotate(-45deg); }
+.vseg.in.right::after, .vseg.out.left::before { transform: rotate(45deg); }
+.vseg.dark::after, .vseg.dark::before { background: var(--engraved); box-shadow: none; }

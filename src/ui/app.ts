@@ -39,6 +39,13 @@ const AXIS = 31;
  * `on(l)`: lit. `extra(l)`: classes for the point.
  */
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+/** Roman numeral, for chapters. */
+function roman(n: number): string {
+  const m: [number, string][] = [[50, 'L'], [40, 'XL'], [10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, r] of m) while (n >= v) { out += r; n -= v; }
+  return out;
+}
 function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string): string {
   const n = levels.length;
   let segs = '';
@@ -660,9 +667,12 @@ export class App {
         path += `<span class="vseg out ${out}${outLit ? '' : ' dark'}${outGrow ? ' grow' : ''}" style="--delay:1.3s"></span>`;
       }
       sec.innerHTML =
-        `<header class="chapter-head"><span class="chapter-kicker">${secret ? '✦' : `${t('chapitre')} ${ci + 1}`}</span>` +
+        `<header class="chapter-head"><span class="chapter-kicker">${secret ? '✦' : `${t('chap_abr')} ${roman(ci + 1)}`}</span>` +
         `<h2 class="chapter-name">${secret ? t('chap_secret') : t(CHAPTERS[ci].key)}</h2>` +
         `<span class="chapter-stars mono"><span class="mini-star">${ICONS.star}</span>${got}/${n * 3}</span></header>` +
+        (!secret && !unlocked && ci > 0 && CHAPTERS[ci - 1].from <= d.unlocked
+          ? `<p class="chapter-gate"><span class="gate-lock">${ICONS.lock}</span>${t('chapitre')} ${roman(ci + 1)} · ${t('finis_le', { n: CHAPTERS[ci].from - 1 })}</p>`
+          : '') +
         `<div class="garland">${segs}<div class="bulbs"></div></div>` +
         path;
       const row = sec.querySelector('.bulbs')!;
@@ -677,7 +687,8 @@ export class App {
           `${lvl.id === just ? ' just' : ''}${stars > 0 && LETTER_LEVELS.includes(lvl.id) ? ' glint' : ''}`;
         b.innerHTML =
           `<span class="lvl-bulb"><span class="node"></span></span>` +
-          `<span class="lvl-num mono">${secret ? i + 1 : pad2(lvl.id)}</span>` +
+          `<span class="lvl-num mono">${locked ? `<span class="tag-lock">${ICONS.lock}</span>` : ''}${secret ? i + 1 : pad2(lvl.id)}</span>` +
+          (reached ? `<span class="lvl-here mono">${t('ici')}</span>` : '') +
           `<span class="lvl-stars">${[0, 1, 2].map((k) => `<span class="${k < stars ? 'on' : ''}">${ICONS.star}</span>`).join('')}</span>`;
         b.setAttribute('aria-label', locked ? `${t('niveau')} ${lvl.id} · ${t('verrouille')}` : `${t('niveau')} ${lvl.id} · ${stars} ${t('etoiles')}`);
         if (locked) b.disabled = true;
