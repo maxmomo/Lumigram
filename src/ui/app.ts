@@ -38,6 +38,7 @@ const AXIS = 31;
  * The thread of the home screen: the chapter's six points and the light between them.
  * `on(l)`: lit. `extra(l)`: classes for the point.
  */
+const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l: LevelJSON) => string): string {
   const n = levels.length;
   let segs = '';
@@ -47,7 +48,7 @@ function miniBench(levels: LevelJSON[], on: (l: LevelJSON) => boolean, extra: (l
   }
   return (
     `<div class="wc-bulbs">${segs}${levels
-      .map((l) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}"><span class="node"></span></span>`)
+      .map((l, i) => `<span class="wc-b${on(l) ? ' lit' : ''}${extra(l)}" data-r="${ROMAN[i]}"><span class="node"></span></span>`)
       .join('')}</div>`
   );
 }
@@ -140,6 +141,7 @@ export class App {
     const name = resolveTheme(this.save.data.settings.theme);
     if (name === theme.name) return;
     setTheme(name);
+    $('home-tag').textContent = t(name === 'day' ? 'atelier_jour' : 'atelier_nuit');
     this.board.refreshTheme();
     this.loop.renderOnce();
     if (Capacitor.isNativePlatform()) StatusBar.setStyle({ style: name === 'day' ? Style.Light : Style.Dark }).catch(() => {});
@@ -328,6 +330,9 @@ export class App {
     $('home-level').textContent = `${t('numero')} ${pad2(id)}`;
     if (!$('home-glyph').firstChild) $('home-glyph').innerHTML = homeSceneSvg();
     this.renderHearts($('home-hearts'));
+    $('home-coins').textContent = String(this.save.data.coins);
+    $('home-tag').textContent = t(document.documentElement.classList.contains('day') ? 'atelier_jour' : 'atelier_nuit');
+    $('home-fig').innerHTML = `${t('fig')} ${id} · ${t('coul_R')} + ${t('coul_B')}<br><b>= ${t('coul_M')}</b>`;
     this.renderHomeChapter(id);
     this.renderSky();
     // The menu, each entry with where the player stands.
@@ -337,7 +342,6 @@ export class App {
     const inChap = ch ? LEVELS.slice(ch.from - 1, ch.to).filter((l) => (d.stars[l.id - 1] ?? 0) > 0).length : 0;
     $('menu-map-sub').textContent = ch ? `${t('chapitre')} ${ci + 1} · ${inChap}/${ch.to - ch.from + 1}` : '';
     const unread = journalBits(d.stars) & ~d.pagesRead;
-    $('menu-journal-sub').textContent = unread ? t('menu_nouveau') : t('menu_pages', { n: PAGES.length });
     $('menu-journal').classList.toggle('new', unread !== 0);
     const earnedKeys = earnedAchievements(d.stars, LEVELS.length, { prismOpen: d.prismOpen });
     $('menu-trophies-sub').textContent = `${earnedKeys.length} / ${ACHIEVEMENTS.length}`;
@@ -410,7 +414,7 @@ export class App {
       for (const [x, y] of tri) prism += `<circle class="sky-halo" cx="${x}" cy="${y}" r="10"/><circle class="sky-star on s3" cx="${x}" cy="${y}" r="3.2"/>`;
       prism += `<text class="sky-name sky-secret" x="${SKY_W / 2}" y="${py + 52}">${t('chap_secret')}</text>`;
     } else {
-      for (const [x, y] of tri) prism += `<circle class="sky-star ghost" cx="${x}" cy="${y}" r="1.4"/>`;
+      // Nothing before the lock opens: no teaser.
     }
     // The window: the current constellation a little above the middle; at the very end, the Prism.
     const cur = Math.min(CHAPTERS.length - 1, Math.floor((Math.min(d.current, LEVELS.length) - 1) / 6));
@@ -908,10 +912,15 @@ export class App {
     });
     $('journal-back').addEventListener('click', () => this.show('home'));
     $('home-settings').addEventListener('click', () => this.openSettings());
+    // The leather notebook: a tap, or a swipe up, opens it.
+    let y0 = 0;
+    const nb = $('menu-journal');
+    nb.addEventListener('touchstart', (e) => { y0 = e.touches[0].clientY; }, { passive: true });
+    nb.addEventListener('touchend', (e) => { if (y0 - e.changedTouches[0].clientY > 30) { e.preventDefault(); nb.click(); } });
     $('map-back').addEventListener('click', () => this.show('home'));
     $('map-continue').addEventListener('click', () => this.play(Math.min(this.save.data.current, LEVELS.length)));
     $('btn-pause').addEventListener('click', () => this.openPause());
-    for (const id of ['hud-coins-btn', 'win-why', 's-help']) $(id).addEventListener('click', () => this.openStars());
+    for (const id of ['hud-coins-btn', 'home-coins-btn', 'win-why', 's-help']) $(id).addEventListener('click', () => this.openStars());
     $('stars-ok').addEventListener('click', () => this.close('stars'));
     // The level list is the reference page: out of a level, that is where the player goes.
     $('btn-menu').addEventListener('click', () => {

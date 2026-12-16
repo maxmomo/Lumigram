@@ -9,7 +9,6 @@
  * bulbs and beams carry a soft halo, never the interface.
  */
 import { COLOR_MASK, type LevelJSON } from '../engine/level';
-import { elementSvg } from './elements';
 
 /** CSS colour of each RGB mask (same variables as the board). */
 export const BEAM_CSS = ['', 'var(--beam-r)', 'var(--beam-g)', 'var(--beam-y)', 'var(--beam-b)', 'var(--beam-m)', 'var(--beam-c)', 'var(--beam-w)'];
@@ -53,22 +52,33 @@ export function bulbSvg(color: string): string {
 export function homeSceneSvg(): string {
   const beam = (d: string, color: string, cls: string) =>
     `<g class="beam ${cls}" stroke="${color}" stroke-linecap="round" fill="none">` +
-    `<path d="${d}" stroke-width="16" opacity=".07"/><path d="${d}" stroke-width="7" opacity=".18"/>` +
-    `<path d="${d}" stroke-width="2.6"/><path d="${d}" stroke="#fff" stroke-width=".9" opacity=".8"/></g>`;
+    `<path d="${d}" stroke-width="12" opacity=".1"/><path d="${d}" stroke-width="2.6"/>` +
+    `<path d="${d}" stroke="#fff" stroke-width=".8" opacity=".7"/></g>`;
+  const lamp = (x: number, y: number, rot: number, col: string) =>
+    `<g transform="translate(${x} ${y}) rotate(${rot})"><rect x="-26" y="-13" width="26" height="26" rx="3" fill="var(--key)" stroke="var(--edge)"/>` +
+    `<rect x="-6" y="-9" width="9" height="18" rx="2" fill="var(--brass-mid)"/><circle cx="-1" cy="0" r="3.4" fill="${col}"/></g>`;
+  const rings = [10, 19, 28, 37]
+    .map((r, i) => `<circle cx="256" cy="100" r="${r}" fill="none" stroke="var(--beam-m)" stroke-width="1.2" opacity="${[0.55, 0.34, 0.2, 0.1][i]}"/>`)
+    .join('');
+  let ticks = '';
+  for (let x = 20; x <= 270; x += 10) ticks += `<line x1="${x}" y1="146" x2="${x}" y2="${x % 50 === 20 ? 152 : 149}" stroke="var(--engraved)" stroke-width=".8"/>`;
   return (
-    `<svg viewBox="0 0 240 210" aria-hidden="true">` +
-    beam('M44 132H160', 'var(--beam-r)', 'beam-h') +
-    beam('M176 44V116', 'var(--beam-b)', 'beam-v') +
-    `<svg x="2" y="110" width="44" height="44" viewBox="0 0 40 40" class="proj">${inner(elementSvg('source', 1, 1))}</svg>` +
-    `<svg x="154" y="2" width="44" height="44" viewBox="0 0 40 40" class="proj">${inner(elementSvg('source', 4, 2))}</svg>` +
-    `<svg x="146" y="106.5" width="60" height="72" viewBox="0 0 40 48" class="scene-bulb" style="--c:var(--beam-m)">${inner(bulbSvg('var(--beam-m)'))}</svg>` +
+    `<svg viewBox="0 0 300 160" aria-hidden="true">` +
+    `<rect x="10" y="132" width="280" height="12" rx="2" fill="var(--surface)" stroke="var(--edge)"/>` +
+    ticks +
+    `<rect x="62" y="116" width="6" height="16" fill="var(--brass-dk)"/><rect x="132" y="116" width="6" height="16" fill="var(--brass-dk)"/><rect x="252" y="112" width="8" height="20" fill="var(--brass-dk)"/>` +
+    beam('M52 100H132', 'var(--beam-r)', 'beam-h') +
+    beam('M150 22V82', 'var(--beam-b)', 'beam-v') +
+    beam('M168 100H245', 'var(--beam-m)', 'beam-m') +
+    lamp(52, 100, 0, 'var(--beam-r)') +
+    lamp(150, 22, 90, 'var(--beam-b)') +
+    `<rect x="132" y="82" width="36" height="36" rx="2" fill="var(--faint)" stroke="var(--brass)" stroke-width="1.6"/>` +
+    `<path d="M132 118L168 82" stroke="var(--brass)" stroke-width="1" opacity=".7"/>` +
+    `<rect x="250" y="62" width="12" height="76" rx="2" fill="var(--surface)" stroke="var(--edge)"/>` +
+    rings +
+    `<circle cx="256" cy="100" r="4" fill="var(--beam-m)"/>` +
     `</svg>`
   );
-}
-
-/** Body of an <svg> string, to nest it in another one. */
-function inner(svg: string): string {
-  return svg.replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '');
 }
 
 

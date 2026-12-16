@@ -16,15 +16,17 @@
     <main id="ui">
       <!-- HOME -->
       <section id="screen-home" class="screen">
-        <!-- The sky, behind everything: one star per level won, one constellation per chapter. -->
+        <!-- The sky, behind everything, very faint: one star per level won. -->
         <div class="home-sky" id="home-sky"></div>
         <div class="topbar">
-          <span></span>
+          <button class="coins mono tap" id="home-coins-btn" data-i18n-aria="aide_titre"><span class="coin"></span><span id="home-coins">0</span></button>
           <button class="icon-btn" id="home-settings" data-icon="gear" data-i18n-aria="reglages"></button>
         </div>
         <div class="home-body">
-          <div class="scene" id="home-glyph"></div>
+          <p class="etch" id="home-tag"></p>
           <h1 class="logo">Lumigram</h1>
+          <div class="scene" id="home-glyph"></div>
+          <p class="etch scene-fig" id="home-fig"></p>
           <div class="hearts" id="home-hearts" data-i18n-aria="vies"></div>
           <p class="home-note" id="home-note" role="status" hidden></p>
           <div class="home-chapter win-chapter" id="home-chapter"></div>
@@ -33,13 +35,16 @@
           <button class="btn btn-primary" id="home-continue">
             <span data-i18n="continuer"></span><span class="btn-sub mono" id="home-level"></span>
           </button>
-          <!-- The menu: a table of contents, each entry with where the player stands. -->
           <nav class="menu" data-i18n-aria="menu_titre">
-            <button class="menu-item" id="menu-map"><span class="mi-label" data-i18n="carte_titre"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-map-sub"></span></button>
-            <button class="menu-item" id="menu-journal"><span class="mi-label" data-i18n="carnet"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-journal-sub"></span></button>
-            <button class="menu-item" id="menu-trophies"><span class="mi-label" data-i18n="succes_titre"></span><span class="mi-dots"></span><span class="mi-sub mono" id="menu-trophies-sub"></span></button>
+            <button class="menu-item" id="menu-map"><span class="mi-label" data-i18n="carte_titre"></span><span class="mi-sub mono" id="menu-map-sub"></span></button>
+            <button class="menu-item" id="menu-trophies"><span class="mi-label" data-i18n="succes_titre"></span><span class="mi-sub mono" id="menu-trophies-sub"></span></button>
           </nav>
         </div>
+        <!-- The notebook, a leather object peeking from the bottom of the screen. No text on the cover. -->
+        <button class="notebook" id="menu-journal" data-i18n-aria="ouvrir_carnet">
+          <span class="nb-edge"></span><span class="nb-band"></span>
+          <svg class="nb-lens" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><path d="M20 6v28M6 20h28"/></svg>
+        </button>
       </section>
 
       <!-- ACHIEVEMENTS: in the app, with progress; Game Center / Play Games links when signed in -->
