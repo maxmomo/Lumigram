@@ -30,10 +30,10 @@
             android:name="com.google.android.gms.games.APP_ID"
             android:value="@string/game_services_project_id" />
 
-        <!-- AdMob app id. This is Google's sample id: replace it with the real one (see README, "Publicité"). -->
+        <!-- AdMob app id (Android). -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-9866816597114383~4523666840" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -111,7 +111,7 @@ Plugin `@capacitor-community/admob` (version exacte 9.1.0). Code : `src/services
 - **Ordre au premier lancement :** connexion Game Center ou Play Jeux, puis formulaire de consentement de Google (UMP, seulement là où la loi l'exige), puis fenêtre de suivi d'Apple (ATT, sur iOS), puis démarrage du SDK. Un refus donne des pubs non personnalisées. Réglages > « Choix publicitaires » rouvre le formulaire quand il est requis.
 - **À renseigner pour la sortie** (admob.google.com : *Applications* > Lumigram) :
   - les trois blocs d'annonces (bannière, interstitiel, récompensée), pour iOS et Android, dans `ADMOB` (`src/services/ads.ts`). Tant qu'un bloc vaut `TODO`, il n'y a aucune pub sur cette plateforme et le jeu affiche « Aucune publicité disponible » ;
-  - les deux **ID d'application** : `GADApplicationIdentifier` dans `ios/App/App/Info.plist` et `com.google.android.gms.ads.APPLICATION_ID` dans `AndroidManifest.xml`. Ils contiennent aujourd'hui les ID d'exemple de Google.
+  - les deux **ID d'application** : `GADApplicationIdentifier` dans `ios/App/App/Info.plist` et `com.google.android.gms.ads.APPLICATION_ID` dans `AndroidManifest.xml`. Ils sont renseignés.
 - **Tester :** construire avec `VITE_ADS_TEST=1` (blocs de test de Google, aucun compte requis). Ne jamais cliquer sur ses propres vraies pubs.
 - **Avant publication :** une page de politique de confidentialité, dans les fiches des stores ; un fichier `app-ads.txt` sur le site de l'éditeur (ligne `google.com, pub-XXXX, DIRECT, f08c47fec0942fa0` avec l'identifiant d'éditeur AdMob) ; le message de consentement à configurer dans AdMob (*Confidentialité et messages*).
 

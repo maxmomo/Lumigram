@@ -56,9 +56,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<!-- Ads: Google AdMob (see src/services/ads.ts). The tracking text is translated in *.lproj/InfoPlist.strings.
-	     GADApplicationIdentifier is Google's sample id: replace it with the real one (README, "Publicité"). -->
+	     GADApplicationIdentifier is the AdMob app id (iOS). -->
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-9866816597114383~9588291262</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Your advertising identifier is used to show you more relevant ads. You can refuse and still play the whole game.</string>
 	<key>SKAdNetworkItems</key>
