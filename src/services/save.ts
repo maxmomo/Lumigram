@@ -5,7 +5,7 @@
 import { Preferences } from '@capacitor/preferences';
 import { fullLives, type LivesData } from '../engine/lives';
 import { LEVEL_REWARD } from '../engine/coins';
-import type { Lang } from '../i18n';
+import { isLang, type Lang } from '../i18n';
 import type { ThemePref } from '../theme';
 
 export interface SaveData {
@@ -74,7 +74,7 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (p.settings) {
       d.settings.sound = p.settings.sound !== false;
       d.settings.haptics = p.settings.haptics !== false;
-      d.settings.lang = p.settings.lang === 'fr' || p.settings.lang === 'en' ? p.settings.lang : null;
+      d.settings.lang = isLang(p.settings.lang) ? p.settings.lang : null;
       const th = p.settings.theme;
       d.settings.theme = th === 'day' || th === 'auto' ? th : 'night';
     }

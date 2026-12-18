@@ -13,7 +13,7 @@ import { createAdService, type AdService } from '../services/ads';
 import { GameServices } from '../services/game-services';
 import { haptics } from '../services/haptics';
 import { sfx } from '../services/audio';
-import { getLang, setLang, t, translateDom, type Key } from '../i18n';
+import { getLang, LANG_NAMES, LANGS, setLang, t, translateDom, type Key } from '../i18n';
 import { GameController, isTutorial } from './game';
 import { ICONS } from './icons';
 import { ACHIEVEMENTS, earnedAchievements } from '../services/achievements';
@@ -775,7 +775,7 @@ export class App {
     };
     set('s-sound-v', s.sound);
     set('s-haptics-v', s.haptics);
-    $('s-lang-v').textContent = getLang() === 'fr' ? 'Français' : 'English';
+    $('s-lang-v').textContent = LANG_NAMES[getLang()];
     $('s-theme-v').textContent = t(s.theme === 'day' ? 'theme_jour' : s.theme === 'auto' ? 'theme_auto' : 'theme_nuit');
     $('s-ads').hidden = !this.ads.hasPrivacyOptions;
   }
@@ -980,7 +980,7 @@ export class App {
     });
 
     $('s-lang').addEventListener('click', () => {
-      const next = getLang() === 'fr' ? 'en' : 'fr';
+      const next = LANGS[(LANGS.indexOf(getLang()) + 1) % LANGS.length];
       setLang(next);
       this.save.data.settings.lang = next;
       this.save.save();
