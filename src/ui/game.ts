@@ -105,6 +105,11 @@ export class GameController {
     return this.seq !== 'none';
   }
 
+  /** A rewarded ad is on screen: the app going to the background is the ad, not the player leaving. */
+  get adPlaying(): boolean {
+    return this.adBusy;
+  }
+
   start(json: LevelJSON): void {
     this.json = json;
     const level = compileLevel(json);

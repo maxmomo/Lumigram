@@ -726,6 +726,7 @@ export class App {
   }
 
   private close(name: OverlayName): void {
+    if (name === 'win') this.peek(false);
     const id = name === 'settings' ? 'ov-pause' : `ov-${name}`;
     $(id).hidden = true;
     this.overlays = this.overlays.filter((o) => o !== name);
@@ -1013,6 +1014,9 @@ export class App {
       }
     });
     $('w-replay').addEventListener('click', () => this.play(this.game.json?.id ?? 1));
+    // Look at the solved board, pieces and beams still lit, then come back to the result.
+    $('w-view').addEventListener('click', () => this.peek(true));
+    $('w-back').addEventListener('click', () => this.peek(false));
 
     $('l-close').addEventListener('click', () => {
       this.close('lives');
@@ -1036,6 +1040,14 @@ export class App {
     });
   }
 
+  private peeking = false;
+  /** Hide the result card to show the solved board (pieces and beams stay lit), or bring it back. */
+  private peek(on: boolean): void {
+    this.peeking = on;
+    $('ov-win').classList.toggle('peek', on);
+    haptics.tap();
+  }
+
   /** Android back button. Returns false when the app should exit. */
   back(): boolean {
     const top = this.overlays[this.overlays.length - 1];
@@ -1049,6 +1061,10 @@ export class App {
       return true;
     }
     if (top === 'win') {
+      if (this.peeking) {
+        this.peek(false);
+        return true;
+      }
       this.close('win');
       this.show('map');
       return true;
@@ -1071,7 +1087,7 @@ export class App {
 
   /** App goes to the background: pause a running level and save. */
   background(): void {
-    if (this.screen === 'game' && !this.overlays.length && this.game.state && !this.game.busy) this.openPause();
+    if (this.screen === 'game' && !this.overlays.length && this.game.state && !this.game.busy && !this.game.adPlaying) this.openPause();
     void this.save.flush();
     sfx.suspend();
   }

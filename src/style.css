@@ -998,3 +998,10 @@ svg { width: 100%; height: 100%; display: block; }
 
 /* The banner (level list only) sits over the bottom of the page: keep the last button above it. */
 #screen-map .map-cta { padding-bottom: calc(12px + var(--sab) + var(--banner-h, 0px)); }
+
+/* Looking at the solved board: the result card steps aside, only a button to come back remains. */
+.win-peek { display: none; }
+#ov-win.peek { background: transparent; overflow: hidden; justify-content: flex-end; }
+#ov-win.peek > *:not(.win-peek) { visibility: hidden; }
+#ov-win.peek .win-peek { display: block; width: min(88vw, 360px); margin: 0 auto calc(18px + var(--sab)); }
+#ov-win.peek .win-peek .btn { width: 100%; }
