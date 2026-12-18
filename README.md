@@ -105,7 +105,7 @@ npm run assets    # Pillow : génère icônes et splash Android/iOS dans les pro
 Plugin `@capacitor-community/admob` (version exacte 9.1.0). Code : `src/services/ads.ts`. Trois formats :
 
 - **vidéo récompensée** : « +1 vie », indice supplémentaire (quand il manque des jetons) et aperçu ;
-- **interstitiel** : après chaque 5e niveau du jeu principal (5, 10, 15…), au clic sur « Continuer » de l'écran de victoire. Il est chargé dès la victoire, et on n'attend jamais plus de 4 s ;
+- **interstitiel** : après chaque 5e niveau du jeu principal, à partir du niveau 20 (20, 25, 30… : aucune dans les 15 premiers niveaux), au clic sur « Continuer » de l'écran de victoire. Il est chargé dès la victoire, et on n'attend jamais plus de 4 s ;
 - **bannière** : en bas de la liste des niveaux seulement, jamais sur le plateau.
 
 - **Ordre au premier lancement :** connexion Game Center ou Play Jeux, puis formulaire de consentement de Google (UMP, seulement là où la loi l'exige), puis fenêtre de suivi d'Apple (ATT, sur iOS), puis démarrage du SDK. Un refus donne des pubs non personnalisées. Réglages > « Choix publicitaires » rouvre le formulaire quand il est requis.

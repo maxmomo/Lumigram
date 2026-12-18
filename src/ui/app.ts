@@ -38,8 +38,9 @@ const AXIS = 31;
  * The thread of the home screen: the chapter's six points and the light between them.
  * `on(l)`: lit. `extra(l)`: classes for the point.
  */
-/** Every 5th level of the main game is followed by an interstitial (never the secret chapter). */
-const hasInterstitial = (id: number): boolean => id <= LEVELS.length && id % 5 === 0;
+/** Every 5th level of the main game is followed by an interstitial, from level 20 on (none in the first 15, never in the secret chapter). */
+const INTERSTITIAL_FROM = 16;
+const hasInterstitial = (id: number): boolean => id >= INTERSTITIAL_FROM && id <= LEVELS.length && id % 5 === 0;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 /** Roman numeral, for chapters. */
 function roman(n: number): string {

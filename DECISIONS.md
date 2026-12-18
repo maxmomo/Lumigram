@@ -220,7 +220,7 @@ Règles de perf adoptées avec Pixi v8, mesurées et non supposées :
 - **`appId` :** `app.lumigram.game`, provisoire, à remplacer par le domaine réel avant publication.
 - **Node :** Capacitor 9 exige Node ≥ 24 (`.nvmrc` = 24, `engines` dans package.json). Le reste de la chaîne (Vite, Vitest, tsx) fonctionne aussi sous Node 22.
 - **Publicité : Google AdMob (18/12/2026), qui remplace Unity LevelPlay** (décision du joueur). Plugin `@capacitor-community/admob` 9.1.0.
-  - **Trois formats :** vidéo récompensée (vie, indice, aperçu), interstitiel après chaque 5e niveau, bannière sur la liste des niveaux seulement.
+  - **Trois formats :** vidéo récompensée (vie, indice, aperçu), interstitiel après chaque 5e niveau à partir du 20e (aucun dans les 15 premiers), bannière sur la liste des niveaux seulement.
   - **Réserve connue :** dans pronoVelo, AdMob ne servait plus aucune pub sur iOS. À vérifier sur un vrai iPhone avant la sortie.
   - **Consentement :** formulaire UMP de Google, remplaçant la fenêtre « custom » de LevelPlay. Ordre : consentement, puis ATT, puis SDK.
   - **Interstitiel :** jamais dans le chapitre secret ni sur un « Rejouer ». Chargé à la victoire, abandonné après 4 s d'attente.
