@@ -100,18 +100,20 @@ npm run check:browser -- boosters <dossier>   # Indice / Aperçu / Annuler
 npm run assets    # Pillow : génère icônes et splash Android/iOS dans les projets natifs
 ```
 
-## Publicité (Unity LevelPlay)
+## Publicité (Google AdMob)
 
-Même intégration que dans pronoVelo : plugin `capacitor-levelplay-ads` (version exacte 1.1.1), réseaux ironSource Ads et Unity Ads, vidéo récompensée seulement (« +1 vie » et « Aperçu »). Code : `src/services/ads.ts` et `src/services/ads-consent.ts`.
+Plugin `@capacitor-community/admob` (version exacte 9.1.0). Code : `src/services/ads.ts`. Trois formats :
 
-- **Ordre au premier lancement :** connexion Game Center ou Play Jeux, puis fenêtre de consentement du plugin (RGPD), puis fenêtre de suivi d'Apple (ATT, sur iOS), puis démarrage du SDK. Un refus donne des pubs non personnalisées. Réglages > « Choix publicitaires » rouvre la fenêtre.
-- **Identifiants à renseigner** dans `LEVELPLAY` (`src/services/ads.ts`) : la clé d'app et le bloc « vidéo récompensée », pour iOS et pour Android (platform.ironsrc.com : *Apps*, puis *Setup > Ad units*). Tant qu'un identifiant vaut `TODO`, il n'y a aucune pub sur cette plateforme, et le jeu affiche « Aucune publicité disponible ».
-- **Configuration native**, maintenue par `npx cap sync` (hook `capacitor:sync:after` du plugin, à partir du bloc `levelplay` de `package.json`) :
-  - sur Android, l'adaptateur Unity Ads dans `android/app/build.gradle` ;
-  - sur iOS, le texte ATT, les SKAdNetwork et `LevelPlayCMPProvider` dans `Info.plist`, plus le trait SPM `unityads` dans `capacitor.config.ts`.
-- **iOS :** le paquet SPM 1.x embarque le SDK LevelPlay ; le patch de pronoVelo (0.1.42) n'est plus nécessaire. `-ObjC` est dans `OTHER_LDFLAGS`. Xcode 16.3 ou plus récent est requis (traits SPM, Swift tools 6.1).
-- **Tester :** construire avec `VITE_ADS_TEST=1` (mode test LevelPlay). Ne jamais tester de vraies pubs sur un appareil non déclaré dans LevelPlay (*Setup > Test devices*), ni cliquer sur ses propres pubs.
-- **Avant publication :** une page de politique de confidentialité, à indiquer dans `PRIVACY_URL` (`ads-consent.ts`) et dans les fiches des stores ; un fichier `app-ads.txt` sur le site de l'éditeur, avec les lignes fournies par LevelPlay.
+- **vidéo récompensée** : « +1 vie », indice supplémentaire (quand il manque des jetons) et aperçu ;
+- **interstitiel** : après chaque 5e niveau du jeu principal (5, 10, 15…), au clic sur « Continuer » de l'écran de victoire. Il est chargé dès la victoire, et on n'attend jamais plus de 4 s ;
+- **bannière** : en bas de la liste des niveaux seulement, jamais sur le plateau.
+
+- **Ordre au premier lancement :** connexion Game Center ou Play Jeux, puis formulaire de consentement de Google (UMP, seulement là où la loi l'exige), puis fenêtre de suivi d'Apple (ATT, sur iOS), puis démarrage du SDK. Un refus donne des pubs non personnalisées. Réglages > « Choix publicitaires » rouvre le formulaire quand il est requis.
+- **À renseigner pour la sortie** (admob.google.com : *Applications* > Lumigram) :
+  - les trois blocs d'annonces (bannière, interstitiel, récompensée), pour iOS et Android, dans `ADMOB` (`src/services/ads.ts`). Tant qu'un bloc vaut `TODO`, il n'y a aucune pub sur cette plateforme et le jeu affiche « Aucune publicité disponible » ;
+  - les deux **ID d'application** : `GADApplicationIdentifier` dans `ios/App/App/Info.plist` et `com.google.android.gms.ads.APPLICATION_ID` dans `AndroidManifest.xml`. Ils contiennent aujourd'hui les ID d'exemple de Google.
+- **Tester :** construire avec `VITE_ADS_TEST=1` (blocs de test de Google, aucun compte requis). Ne jamais cliquer sur ses propres vraies pubs.
+- **Avant publication :** une page de politique de confidentialité, dans les fiches des stores ; un fichier `app-ads.txt` sur le site de l'éditeur (ligne `google.com, pub-XXXX, DIRECT, f08c47fec0942fa0` avec l'identifiant d'éditeur AdMob) ; le message de consentement à configurer dans AdMob (*Confidentialité et messages*).
 
 ## Game Center et Google Play Jeux
 
@@ -150,7 +152,7 @@ Mise en place, une seule fois :
 5. Android, clé d'upload : en créer une propre à Lumigram (`keytool -genkeypair -v -keystore lumigram-upload.jks -keyalg RSA -keysize 2048 -validity 10000 -alias upload`), la garder hors du dépôt avec son mot de passe, puis l'importer dans *Code signing identities → Android keystores* sous le nom **`lumigram_upload_key`**.
 6. Google Play : créer l'app dans la Play Console, télécharger l'AAB produit par Codemagic et le déposer en test interne.
 
-Avant la vraie sortie, renseigner les identifiants LevelPlay, Game Center et Play Jeux : voir les deux sections ci-dessus.
+Avant la vraie sortie, renseigner les identifiants AdMob, Game Center et Play Jeux : voir les deux sections ci-dessus.
 
 ## Structure
 
@@ -158,7 +160,7 @@ Avant la vraie sortie, renseigner les identifiants LevelPlay, Game Center et Pla
 src/engine/     moteur pur (step, toggle, undo), solveur, vies
 src/render/     rendu PixiJS (plateau, tracé, particules)
 src/ui/         écrans HTML/CSS, contrôleur de partie, tutoriel
-src/services/   sauvegarde, haptique, audio, publicité (LevelPlay), Game Center / Play Jeux
+src/services/   sauvegarde, haptique, audio, publicité (AdMob), Game Center / Play Jeux
 src/i18n/       fr.json / en.json + t()
 src/levels/     180 niveaux JSON
 store/          fiches magasin FR/EN, contenu Game Center / Play Jeux

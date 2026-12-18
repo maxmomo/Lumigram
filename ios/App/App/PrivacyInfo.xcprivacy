@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-  Lumigram's own privacy manifest. The SDKs (LevelPlay, Unity Ads, Capacitor plugins) ship their own.
+  Lumigram's own privacy manifest. The SDKs (Google Mobile Ads, Capacitor plugins) ship their own.
   - UserDefaults: the save game (@capacitor/preferences), read and written by the app only (reason CA92.1).
   - Tracking: only through the ad SDKs, and only after the player accepts Apple's tracking prompt.
 -->

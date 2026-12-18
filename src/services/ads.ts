@@ -1,21 +1,23 @@
 /**
- * Rewarded ads ("+1 life", "Preview") behind an interface.
+ * Ads behind an interface: Google AdMob (plugin @capacitor-community/admob).
  *
- * Native: Unity LevelPlay (networks ironSource Ads and Unity Ads) through the capacitor-levelplay-ads plugin,
- * set up the same way as in pronoVelo (docs/LEVELPLAY.md there):
- *  - consent (the plugin's own window, see ads-consent.ts), then Apple's tracking prompt (ATT), then the SDK;
- *    a refusal still gives ads, non-personalised;
- *  - rewarded video only: the player chooses to watch it. No interstitial, no banner;
- *  - an ad never blocks the game: loading gives up after 10 s, a video that never reports its end after 3 min.
- * An id still set to "TODO" turns ads off on its platform (the buttons then say no ad is available).
- * Test build: VITE_ADS_TEST=1 (LevelPlay test mode). Never test real ads on a device not declared in
- * LevelPlay (Setup > Test devices), and never tap your own ads.
+ * Three formats:
+ *  - rewarded video: the player chooses to watch it ("+1 life", extra hint, preview);
+ *  - interstitial: after every 5th level, between the win screen and the next screen;
+ *  - banner: at the bottom of the level list only, never over the board.
  *
- * Web / development: a fake ad (a 3-second overlay) that always rewards.
+ * Order at start: consent (Google's UMP form, only where the law asks for it), Apple's tracking prompt (ATT),
+ * then the SDK. A refusal still gives ads, non-personalised. An ad never blocks the game: loading gives up
+ * after a few seconds, an ad that never reports its end after 3 minutes.
+ *
+ * Ids: the AdMob ids are not secrets (they ship in every app). An ad unit still set to "TODO" turns ads off on
+ * its platform (the buttons then say no ad is available). Test build: VITE_ADS_TEST=1 uses Google's test units.
+ * The app ids themselves live in the native files (Info.plist, AndroidManifest.xml).
+ *
+ * Web / development: a fake ad (a 3-second overlay) that always rewards, no banner.
  */
 import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
-import type { LevelPlayAdsPlugin } from 'capacitor-levelplay-ads';
-import { consentOptions } from './ads-consent';
+import type { AdMob as AdMobPlugin } from '@capacitor-community/admob';
 
 /** rewarded: reward earned; dismissed: closed before the end; unavailable: no ad could be shown. */
 export type RewardResult = 'rewarded' | 'dismissed' | 'unavailable';
@@ -25,56 +27,85 @@ export interface AdService {
   init(): Promise<void>;
   /** Shows a rewarded ad. Never throws. */
   showRewarded(): Promise<RewardResult>;
+  /** Starts loading an interstitial, to be shown a moment later. */
+  prepareInterstitial(): void;
+  /** Shows the interstitial prepared before (nothing if it is not ready in time). Never throws. */
+  showInterstitial(): Promise<void>;
+  /** Banner at the bottom of the screen; hidden again with hideBanner(). */
+  showBanner(): Promise<void>;
+  hideBanner(): Promise<void>;
   /** True when the player can review their ad choices (settings row). */
   readonly hasPrivacyOptions: boolean;
   /** Reopens the consent window. */
   showPrivacyOptions(): Promise<void>;
 }
 
-// ---- LevelPlay ids (platform.ironsrc.com: Apps > Lumigram, Setup > Ad units). Not secrets: shipped in every app.
-export const LEVELPLAY = {
-  appKey: { ios: 'TODO', android: 'TODO' },
-  rewarded: { ios: 'TODO', android: 'TODO' }, // "Vidéo" (rewarded video) ad unit
+// ---- AdMob ad units (admob.google.com: Apps > Lumigram > Ad units).
+export const ADMOB = {
+  banner: { ios: 'TODO', android: 'TODO' },
+  interstitial: { ios: 'TODO', android: 'TODO' },
+  rewarded: { ios: 'TODO', android: 'TODO' },
+} as const;
+
+// Google's public test units.
+const TEST_UNITS = {
+  banner: { ios: 'ca-app-pub-3940256099942544/2435281174', android: 'ca-app-pub-3940256099942544/9214589741' },
+  interstitial: { ios: 'ca-app-pub-3940256099942544/4411468910', android: 'ca-app-pub-3940256099942544/1033173712' },
+  rewarded: { ios: 'ca-app-pub-3940256099942544/1712485313', android: 'ca-app-pub-3940256099942544/5224354917' },
 } as const;
 
 const TESTING = import.meta.env.VITE_ADS_TEST === '1';
 const LOAD_TIMEOUT_MS = 10_000;
+const INTERSTITIAL_WAIT_MS = 4_000; // the player never waits longer than this for an interstitial
 const SHOW_MAX_MS = 3 * 60_000; // safety net if the "closed" event never arrives
 const REWARD_GRACE_MS = 600; // the reward can arrive just after the close
 
 type Platform = 'ios' | 'android';
+type Kind = keyof typeof ADMOB;
 const isReady = (id: string) => !!id && !id.startsWith('TODO');
+const unit = (kind: Kind, platform: Platform) => (TESTING ? TEST_UNITS[kind][platform] : ADMOB[kind][platform]);
 
-/** True when LevelPlay is fully configured for this platform. */
-export function levelPlayConfigured(platform: string): platform is Platform {
-  return (platform === 'ios' || platform === 'android') && isReady(LEVELPLAY.appKey[platform]) && isReady(LEVELPLAY.rewarded[platform]);
+/** True when the three ad units are filled in (or the test build is on) for this platform. */
+export function admobConfigured(platform: string): platform is Platform {
+  if (platform !== 'ios' && platform !== 'android') return false;
+  return (['banner', 'interstitial', 'rewarded'] as Kind[]).every((k) => isReady(unit(k, platform)));
 }
 
 const errText = (e: unknown) => {
-  const o = e as { code?: string; message?: string } | null;
+  const o = e as { code?: string | number; message?: string } | null;
   return `${o?.code ?? ''} ${o?.message ?? String(e)}`.trim();
 };
 
-export class LevelPlayService implements AdService {
-  readonly hasPrivacyOptions = true;
+type Plugin = typeof AdMobPlugin;
+type Mod = typeof import('@capacitor-community/admob');
+
+export class AdMobService implements AdService {
   // The plugin is a Capacitor proxy that exposes a fake `then`: never return it from an async function
   // (awaiting it would hang). It is always wrapped in an object.
-  private plugin: { lp: LevelPlayAdsPlugin } | null | undefined;
+  private mod: { m: Mod; ad: Plugin } | null | undefined;
   private initP: Promise<void> | null = null;
   private canRequestAds = false;
+  private privacyOptions = false;
+  private interstitial: Promise<boolean> | null = null;
+  private bannerOn = false;
+  private bannerSize: PluginListenerHandle | null = null;
 
   constructor(private readonly platform: Platform) {}
 
-  private async load(): Promise<{ lp: LevelPlayAdsPlugin } | null> {
-    if (this.plugin !== undefined) return this.plugin;
+  get hasPrivacyOptions(): boolean {
+    return this.privacyOptions;
+  }
+
+  private async load(): Promise<{ m: Mod; ad: Plugin } | null> {
+    if (this.mod !== undefined) return this.mod;
     try {
-      const mod = await import('capacitor-levelplay-ads');
-      this.plugin = { lp: mod.LevelPlayAds };
+      const m = await import('@capacitor-community/admob');
+      this.mod = { m, ad: m.AdMob };
     } catch (e) {
       console.warn('[ads] plugin missing', e);
-      this.plugin = null;
+      this.mod = null;
     }
-    return this.plugin;
+    return this.mod;
   }
 
   init(): Promise<void> {
@@ -82,19 +113,21 @@ export class LevelPlayService implements AdService {
       const p = await this.load();
       if (!p) return;
       try {
-        // 1. Consent: the plugin's window the first time, the stored decision afterwards.
-        const consent = await p.lp.requestConsentInfo(consentOptions());
-        this.canRequestAds = consent?.canRequestAds !== false;
+        // 1. Consent (Google's UMP form): shown only where it is required, once.
+        let info = await p.ad.requestConsentInfo();
+        if (info.isConsentFormAvailable && info.status === p.m.AdmobConsentStatus.REQUIRED) info = await p.ad.showConsentForm();
+        this.canRequestAds = info.canRequestAds !== false;
+        this.privacyOptions = String(info.privacyOptionsRequirementStatus) === 'REQUIRED';
         // 2. iOS: Apple's tracking prompt (shown once by iOS, then returns the stored choice).
         if (this.platform === 'ios') {
           try {
-            await p.lp.requestTrackingAuthorization();
+            await p.ad.requestTrackingAuthorization();
           } catch (e) {
             console.warn('[ads] ATT skipped', e);
           }
         }
         // 3. SDK.
-        await p.lp.initialize({ appKey: LEVELPLAY.appKey[this.platform], isTesting: TESTING });
+        await p.ad.initialize({ initializeForTesting: TESTING });
       } catch (e) {
         console.warn('[ads] init failed', errText(e));
         this.initP = null; // retried on the next ad
@@ -108,21 +141,23 @@ export class LevelPlayService implements AdService {
     if (!this.canRequestAds) return 'unavailable';
     const p = await this.load();
     if (!p) return 'unavailable';
-    const { lp } = p;
+    const { ad, m } = p;
     let earned = false;
     let finish!: (how: 'closed' | 'failed' | 'timeout') => void;
     const finished = new Promise<'closed' | 'failed' | 'timeout'>((resolve) => (finish = resolve));
     const handles: PluginListenerHandle[] = [];
     try {
-      handles.push(await lp.addListener('onRewardedAdRewarded', () => (earned = true)));
-      handles.push(await lp.addListener('onRewardedAdClosed', () => finish('closed')));
-      handles.push(await lp.addListener('onRewardedAdDisplayFailed', (e) => {
-        console.warn('[ads] display failed', errText(e));
-        finish('failed');
-      }));
+      handles.push(await ad.addListener(m.RewardAdPluginEvents.Rewarded, () => (earned = true)));
+      handles.push(await ad.addListener(m.RewardAdPluginEvents.Dismissed, () => finish('closed')));
+      handles.push(
+        await ad.addListener(m.RewardAdPluginEvents.FailedToShow, (e) => {
+          console.warn('[ads] display failed', errText(e));
+          finish('failed');
+        }),
+      );
       let timer: ReturnType<typeof setTimeout> | undefined;
       const loaded = await Promise.race([
-        lp.loadRewarded({ adUnitId: LEVELPLAY.rewarded[this.platform] }).then(
+        ad.prepareRewardVideoAd({ adId: unit('rewarded', this.platform), isTesting: TESTING }).then(
           () => true,
           (e) => (console.warn('[ads] load failed', errText(e)), false),
         ),
@@ -130,7 +165,7 @@ export class LevelPlayService implements AdService {
       ]);
       clearTimeout(timer);
       if (!loaded) return 'unavailable';
-      await lp.showRewarded();
+      await ad.showRewardVideoAd();
       const end = await Promise.race([finished, new Promise<'timeout'>((r) => setTimeout(() => r('timeout'), SHOW_MAX_MS))]);
       if (!earned && end === 'closed') await new Promise((r) => setTimeout(r, REWARD_GRACE_MS));
       if (earned) return 'rewarded';
@@ -143,40 +178,122 @@ export class LevelPlayService implements AdService {
     }
   }
 
+  prepareInterstitial(): void {
+    this.interstitial = (async () => {
+      await this.init();
+      if (!this.canRequestAds) return false;
+      const p = await this.load();
+      if (!p) return false;
+      try {
+        await p.ad.prepareInterstitial({ adId: unit('interstitial', this.platform), isTesting: TESTING });
+        return true;
+      } catch (e) {
+        console.warn('[ads] interstitial load failed', errText(e));
+        return false;
+      }
+    })();
+  }
+
+  async showInterstitial(): Promise<void> {
+    const ready = this.interstitial;
+    this.interstitial = null;
+    if (!ready) return;
+    const ok = await Promise.race([ready, new Promise<boolean>((r) => setTimeout(() => r(false), INTERSTITIAL_WAIT_MS))]);
+    const p = await this.load();
+    if (!ok || !p) return;
+    const { ad, m } = p;
+    let finish!: () => void;
+    const closed = new Promise<void>((resolve) => (finish = resolve));
+    const handles: PluginListenerHandle[] = [];
+    try {
+      handles.push(await ad.addListener(m.InterstitialAdPluginEvents.Dismissed, () => finish()));
+      handles.push(await ad.addListener(m.InterstitialAdPluginEvents.FailedToShow, () => finish()));
+      await ad.showInterstitial();
+      await Promise.race([closed, new Promise<void>((r) => setTimeout(r, SHOW_MAX_MS))]);
+    } catch (e) {
+      console.warn('[ads] interstitial failed', errText(e));
+    } finally {
+      for (const h of handles) await h.remove().catch(() => {});
+    }
+  }
+
+  async showBanner(): Promise<void> {
+    if (this.bannerOn) return;
+    await this.init();
+    if (!this.canRequestAds) return;
+    const p = await this.load();
+    if (!p) return;
+    try {
+      this.bannerOn = true;
+      this.bannerSize ??= await p.ad.addListener(p.m.BannerAdPluginEvents.SizeChanged, (size) =>
+        document.documentElement.style.setProperty('--banner-h', `${this.bannerOn ? size.height : 0}px`),
+      );
+      await p.ad.showBanner({
+        adId: unit('banner', this.platform),
+        adSize: p.m.BannerAdSize.ADAPTIVE_BANNER,
+        position: p.m.BannerAdPosition.BOTTOM_CENTER,
+        margin: 0,
+        isTesting: TESTING,
+      });
+    } catch (e) {
+      this.bannerOn = false;
+      console.warn('[ads] banner failed', errText(e));
+    }
+  }
+
+  async hideBanner(): Promise<void> {
+    if (!this.bannerOn) return;
+    this.bannerOn = false;
+    document.documentElement.style.setProperty('--banner-h', '0px');
+    const p = await this.load();
+    try {
+      await p?.ad.removeBanner();
+      await this.bannerSize?.remove();
+      this.bannerSize = null;
+    } catch (e) {
+      console.warn('[ads] banner remove failed', errText(e));
+    }
+  }
+
   async showPrivacyOptions(): Promise<void> {
     const p = await this.load();
     if (!p) return;
     try {
-      const consent = await p.lp.showPrivacyOptions(consentOptions());
-      this.canRequestAds = consent?.canRequestAds !== false;
+      await p.ad.showPrivacyOptionsForm();
     } catch (e) {
       console.warn('[ads] privacy options failed', errText(e));
     }
   }
 }
 
-/** Native build whose LevelPlay ids are not filled in yet: no ad, no consent window. */
+/** Native build whose AdMob units are not filled in yet: no ad, no consent window. */
 export class NoAdService implements AdService {
   readonly hasPrivacyOptions = false;
   async init(): Promise<void> {}
   async showRewarded(): Promise<RewardResult> {
     return 'unavailable';
   }
+  prepareInterstitial(): void {}
+  async showInterstitial(): Promise<void> {}
+  async showBanner(): Promise<void> {}
+  async hideBanner(): Promise<void> {}
   async showPrivacyOptions(): Promise<void> {}
 }
 
 /** Development stand-in: shows an overlay for a few seconds, then grants the reward. */
-export class FakeAdService implements AdService {
-  readonly hasPrivacyOptions = false;
-  constructor(private readonly overlay: (seconds: number) => Promise<boolean>) {}
-  async init(): Promise<void> {}
-  async showRewarded(): Promise<RewardResult> {
+export class FakeAdService extends NoAdService {
+  constructor(private readonly overlay: (seconds: number) => Promise<boolean>) {
+    super();
+  }
+  override async showRewarded(): Promise<RewardResult> {
     return (await this.overlay(3)) ? 'rewarded' : 'dismissed';
   }
-  async showPrivacyOptions(): Promise<void> {}
+  override async showInterstitial(): Promise<void> {
+    await this.overlay(2);
+  }
 }
 
 export function createAdService(fakeOverlay: (seconds: number) => Promise<boolean>, platform = Capacitor.getPlatform()): AdService {
   if (platform === 'web') return new FakeAdService(fakeOverlay);
-  return levelPlayConfigured(platform) ? new LevelPlayService(platform) : new NoAdService();
+  return admobConfigured(platform) ? new AdMobService(platform) : new NoAdService();
 }

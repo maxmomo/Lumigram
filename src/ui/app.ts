@@ -38,6 +38,8 @@ const AXIS = 31;
  * The thread of the home screen: the chapter's six points and the light between them.
  * `on(l)`: lit. `extra(l)`: classes for the point.
  */
+/** Every 5th level of the main game is followed by an interstitial (never the secret chapter). */
+const hasInterstitial = (id: number): boolean => id <= LEVELS.length && id % 5 === 0;
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 /** Roman numeral, for chapters. */
 function roman(n: number): string {
@@ -206,6 +208,8 @@ export class App {
     if (justDone) d.lives = fullLives(Date.now());
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     this.mapJust = coins > 0 ? json.id : 0;
+    // An interstitial follows every 5th level: start loading it now, it is shown on "Continue".
+    if (hasInterstitial(json.id)) this.ads.prepareInterstitial();
     // The riddle: on some levels the solved light draws a letter. It lingers a moment, every
     // time, and nothing more: no text, nothing recorded. Whoever looks will see it.
     if (LETTER_LEVELS.includes(json.id)) {
@@ -267,6 +271,8 @@ export class App {
     }
     if (screen === 'home') this.renderHome();
     if (screen === 'map') this.renderMap();
+    // Banner: only on the level list.
+    void (screen === 'map' ? this.ads.showBanner() : this.ads.hideBanner());
     if (screen === 'journal') this.renderJournal();
     if (screen === 'trophies') this.renderTrophies();
   }
@@ -991,8 +997,13 @@ export class App {
       this.save.save();
       this.close('intro');
     });
-    $('w-next').addEventListener('click', () => {
+    $('w-next').addEventListener('click', async () => {
       const id = this.game.json?.id ?? 0;
+      if (hasInterstitial(id)) {
+        ($('w-next') as HTMLButtonElement).disabled = true;
+        await this.ads.showInterstitial();
+        ($('w-next') as HTMLButtonElement).disabled = false;
+      }
       // In the secret chapter, on to its next level. Otherwise back to the level list: the point
       // of this level lights up there and the thread of light runs on to the next one.
       if (id > LEVELS.length) this.play(id + 1);

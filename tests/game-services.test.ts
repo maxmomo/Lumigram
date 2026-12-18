@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { ACHIEVEMENTS, earnedAchievements, SECRET_LEVELS, totalStars } from '../src/services/achievements';
 import { GameServices, type GameServicesPlugin } from '../src/services/game-services';
-import { createAdService, FakeAdService, LevelPlayService, levelPlayConfigured, NoAdService } from '../src/services/ads';
+import { createAdService, FakeAdService, AdMobService, admobConfigured, NoAdService } from '../src/services/ads';
 import { LEVELS } from '../src/levels';
 
 const N = LEVELS.length;
@@ -129,11 +129,11 @@ describe('ads', () => {
     expect(await web.showRewarded()).toBe('rewarded');
   });
 
-  it('keeps ads off on a platform whose LevelPlay ids are still TODO', async () => {
+  it('keeps ads off on a platform whose AdMob units are still TODO', async () => {
     for (const p of ['ios', 'android']) {
       const svc = createAdService(overlay, p);
-      if (levelPlayConfigured(p)) {
-        expect(svc).toBeInstanceOf(LevelPlayService);
+      if (admobConfigured(p)) {
+        expect(svc).toBeInstanceOf(AdMobService);
       } else {
         expect(svc).toBeInstanceOf(NoAdService);
         expect(svc.hasPrivacyOptions).toBe(false);

@@ -55,22 +55,18 @@
 	<!-- No encryption beyond HTTPS: skips the export compliance question on every TestFlight build. -->
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
-	<!-- Ads: Unity LevelPlay (see src/services/ads.ts). The tracking text is translated in *.lproj/InfoPlist.strings.
-	     `npx cap sync` (capacitor-levelplay-ads hook) keeps these three keys in line with package.json "levelplay". -->
+	<!-- Ads: Google AdMob (see src/services/ads.ts). The tracking text is translated in *.lproj/InfoPlist.strings.
+	     GADApplicationIdentifier is Google's sample id: replace it with the real one (README, "Publicité"). -->
+	<key>GADApplicationIdentifier</key>
+	<string>ca-app-pub-3940256099942544~1458002511</string>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>Your advertising identifier is used to show you more relevant ads. You can refuse and still play the whole game.</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>
 			<key>SKAdNetworkIdentifier</key>
-			<string>su67r6k2v3.skadnetwork</string>
-		</dict>
-		<dict>
-			<key>SKAdNetworkIdentifier</key>
-			<string>4dzt52r2t5.skadnetwork</string>
+			<string>cstr6suwn9.skadnetwork</string>
 		</dict>
 	</array>
-	<key>LevelPlayCMPProvider</key>
-	<string>custom</string>
 </dict>
 </plist>

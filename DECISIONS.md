@@ -219,12 +219,12 @@ Règles de perf adoptées avec Pixi v8, mesurées et non supposées :
 
 - **`appId` :** `app.lumigram.game`, provisoire, à remplacer par le domaine réel avant publication.
 - **Node :** Capacitor 9 exige Node ≥ 24 (`.nvmrc` = 24, `engines` dans package.json). Le reste de la chaîne (Vite, Vitest, tsx) fonctionne aussi sous Node 22.
-- **Publicité : Unity LevelPlay (11/12/2026), à la place d'AdMob,** comme dans pronoVelo, où AdMob ne servait plus aucune pub sur iOS.
-  - Plugin `capacitor-levelplay-ads` en version exacte **1.1.1**. Son paquet SPM embarque le SDK, ce qui rend inutile le patch de pronoVelo (0.1.42), et Capacitor 9 réécrit sa dépendance `capacitor-swift-pm` au `sync`.
-  - **Vidéo récompensée seulement.** Pas d'interstitiel : pronoVelo l'a abandonné, car ses pubs duraient 1 à 2 min. Pas de bannière : elle prendrait la place du plateau.
-  - **Consentement :** fenêtre « custom » du plugin, aux partenaires ironSource et Unity Ads. Elle est réglée en `opt_in`, le régime le plus strict, puisque le jeu sort d'abord en France. Ses textes sont ceux du plugin : ils vouvoient là où le jeu tutoie, mais les remplacer en partie aurait mélangé les deux.
-  - **Ordre :** connexion Game Center, puis consentement, puis ATT, puis SDK, après le splash, pour n'avoir jamais deux fenêtres système à la fois.
-  - **Sans identifiant** (`TODO`) : aucune pub, et « Aucune publicité disponible » s'affiche. La fausse pub reste réservée au web.
+- **Publicité : Google AdMob (18/12/2026), qui remplace Unity LevelPlay** (décision du joueur). Plugin `@capacitor-community/admob` 9.1.0.
+  - **Trois formats :** vidéo récompensée (vie, indice, aperçu), interstitiel après chaque 5e niveau, bannière sur la liste des niveaux seulement.
+  - **Réserve connue :** dans pronoVelo, AdMob ne servait plus aucune pub sur iOS. À vérifier sur un vrai iPhone avant la sortie.
+  - **Consentement :** formulaire UMP de Google, remplaçant la fenêtre « custom » de LevelPlay. Ordre : consentement, puis ATT, puis SDK.
+  - **Interstitiel :** jamais dans le chapitre secret ni sur un « Rejouer ». Chargé à la victoire, abandonné après 4 s d'attente.
+
 - **Game Center / Play Jeux (11/12/2026) :**
   - Aucun plugin compatible avec Capacitor 9 : le seul maintenu, `@openforge/capacitor-game-connect`, s'arrête à Capacitor 5. Un plugin `GameServices` est donc écrit dans l'app, en Swift/GameKit et en Java/Play Games v2, avec la même API JS.
   - Classement et succès sont **recalculés à partir de la sauvegarde** à chaque victoire et à chaque connexion. La sauvegarde ne contient aucun état en plus, et rien n'est perdu hors ligne.

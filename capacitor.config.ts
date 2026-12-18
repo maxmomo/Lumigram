@@ -27,11 +27,6 @@ const config: CapacitorConfig = {
     SystemBars: { insetsHandling: 'css', initialViewportFitValueHint: 'cover', style: 'DARK' },
     StatusBar: { style: 'DARK' },
   },
-  // iOS (Swift Package Manager): the LevelPlay plugin pulls each mediation adapter through a package trait.
-  // Must match package.json "levelplay.networks" (the plugin's sync hook fails the sync otherwise).
-  experimental: {
-    ios: { spm: { swiftToolsVersion: '6.1', packageTraits: { 'capacitor-levelplay-ads': ['unityads'] } } },
-  },
 };
 
 export default config;
