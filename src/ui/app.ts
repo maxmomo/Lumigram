@@ -128,7 +128,11 @@ export class App {
       refreshHearts: (lost) => this.renderHearts($('hud-hearts'), lost),
       completed: (json, stars) => this.completed(json, stars),
       outOfLives: () => this.openLives(),
-      watchAd: () => this.ads.showRewarded(),
+      watchAd: async () => {
+        const result = await this.ads.showRewarded();
+        sfx.resume(); // the ad takes the audio: give it back
+        return result;
+      },
       coins: () => this.save.data.coins,
       spend: (n) => {
         if (this.save.data.coins < n) return false;
@@ -496,18 +500,21 @@ export class App {
       );
     });
     const ended = BONUS.length > 0 && (d.stars[BONUS[BONUS.length - 1].id - 1] ?? 0) > 0;
-    // The lock: only once every level is lit, so that no letter can be guessed from the others.
-    if (allLit(d.stars)) {
-      const word = d.prismOpen ? CODE : this.lockWord;
+    // The lock is always the last page. Read-only (wheels blank, no arrows) until every level is lit:
+    // the wheels only turn then, so that no letter can be guessed from the others.
+    {
+      const lit = allLit(d.stars);
+      const frozen = d.prismOpen || !lit;
+      const word = d.prismOpen ? CODE : lit ? this.lockWord : '·'.repeat(CODE.length);
       leaves.push(
-        `<section class="lock${d.prismOpen ? ' open' : ''}"><span class="seal"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><path d="M20 6v28M6 20h28"/></svg></span><span class="entry-meta">${t('carnet_exp')} ${num(clue + 1)}</span><h3>${t('serrure_titre')}</h3>` +
-          `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : 'serrure_texte')}</p>` +
+        `<section class="lock${d.prismOpen ? ' open' : ''}${lit ? '' : ' locked'}"><span class="seal"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="14"/><circle cx="20" cy="20" r="8"/><path d="M20 6v28M6 20h28"/></svg></span><span class="entry-meta">${t('carnet_exp')} ${num(clue + 1)}</span><h3>${t('serrure_titre')}</h3>` +
+          `<p class="j-hint">${t(d.prismOpen ? 'serrure_ouverte' : lit ? 'serrure_texte' : 'serrure_verrouillee')}</p>` +
           `<div class="wheels">${[...word]
             .map(
               (ch, i) =>
-                `<div class="wheel" data-i="${i}"><button class="wh-up" aria-label="+" data-i="${i}" data-d="1"${d.prismOpen ? ' disabled' : ''}></button>` +
+                `<div class="wheel" data-i="${i}"><button class="wh-up" aria-label="+" data-i="${i}" data-d="1"${frozen ? ' disabled' : ''}></button>` +
                 `<span class="wh-ch mono">${ch}</span>` +
-                `<button class="wh-dn" aria-label="-" data-i="${i}" data-d="-1"${d.prismOpen ? ' disabled' : ''}></button></div>`,
+                `<button class="wh-dn" aria-label="-" data-i="${i}" data-d="-1"${frozen ? ' disabled' : ''}></button></div>`,
             )
             .join('')}</div>` +
           (d.prismOpen && !ended ? `<button class="btn btn-primary" id="j-prism">${t('prisme_ouvrir')}</button>` : '') +
@@ -591,7 +598,7 @@ export class App {
   /** One wheel of the lock turns by a letter. The right word opens it. */
   private turnWheel(i: number, step: number): void {
     const d = this.save.data;
-    if (d.prismOpen) return;
+    if (d.prismOpen || !allLit(d.stars)) return;
     const w = [...this.lockWord];
     w[i] = String.fromCharCode(65 + ((w[i].charCodeAt(0) - 65 + step + 26) % 26));
     this.lockWord = w.join('');
@@ -1004,6 +1011,7 @@ export class App {
       if (hasInterstitial(id)) {
         ($('w-next') as HTMLButtonElement).disabled = true;
         await this.ads.showInterstitial();
+        sfx.resume();
         ($('w-next') as HTMLButtonElement).disabled = false;
       }
       // In the secret chapter, on to its next level. Otherwise back to the level list: the point
@@ -1030,6 +1038,7 @@ export class App {
     $('l-ad').addEventListener('click', async () => {
       $('l-note').hidden = true;
       const result = await this.ads.showRewarded();
+      sfx.resume();
       if (result === 'unavailable') $('l-note').hidden = false;
       if (result !== 'rewarded') return;
       this.save.data.lives = addLife(this.save.data.lives, Date.now());

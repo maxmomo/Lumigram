@@ -204,6 +204,7 @@
   "epilogue": "Am Tag der Finsternis verschwand die Sonne, und ich sah Farben um sie herum. Jahrelang suchte ich sie in meinen Lampen. Sie waren die ganze Zeit im Weiß gewesen. Es brauchte nur ein Prisma, um sie auseinanderzuziehen. Die Werkstatt gehört jetzt dir.",
   "fin_prisme": "Das Prisma leuchtet. Im Notizbuch ist eine letzte Seite erschienen.",
   "serrure_titre": "Das Schloss",
+  "serrure_verrouillee": "Bring zuerst alle Level zum Leuchten.",
   "serrure_texte": "Sieben Rädchen. Das Wort, das das Licht geschrieben hat.",
   "serrure_ouverte": "Das Schloss hat sich geöffnet. Die geheime Werkstatt leuchtet.",
   "completion": "{n} %",

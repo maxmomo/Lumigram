@@ -13,27 +13,53 @@ class Sfx {
   unlock(): void {
     if (!this.enabled) return; // never pay for an AudioContext when the sound is off
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') void this.ctx.resume();
+      this.revive();
       return;
     }
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!AC) return;
-    this.ctx = new AC();
-    this.master = this.ctx.createGain();
+    const ctx = new AC();
+    this.ctx = ctx;
+    this.master = ctx.createGain();
     this.master.gain.value = 0.22;
-    this.master.connect(this.ctx.destination);
+    this.master.connect(ctx.destination);
+    // The system can stop the context at any time (a call, an ad, Siri, another app): bring it back.
+    ctx.addEventListener('statechange', () => {
+      if (ctx === this.ctx && ctx.state !== 'running' && !this.held && !document.hidden) setTimeout(() => this.revive(), 250);
+    });
+  }
+
+  /** The app went to the background on purpose: stay quiet until it is back. */
+  private held = false;
+
+  /** Bring the audio back whatever state the system left it in (suspended, interrupted, even closed). */
+  private revive(): void {
+    const c = this.ctx;
+    if (!c) return;
+    if (c.state === 'closed') {
+      this.ctx = null;
+      this.master = null;
+      this.unlock();
+      return;
+    }
+    if (c.state !== 'running') void c.resume().catch(() => {});
   }
 
   suspend(): void {
+    this.held = true;
     void this.ctx?.suspend();
   }
 
+  /** Back in the foreground, or after an ad: audio restarts, with retries (iOS can refuse the first one). */
   resume(): void {
-    void this.ctx?.resume();
+    this.held = false;
+    this.revive();
+    for (const ms of [300, 1000, 2500]) setTimeout(() => this.revive(), ms);
   }
 
   private tone(freq: number, dur: number, type: Wave = 'sine', delay = 0, vol = 1, slideTo = 0): void {
     if (!this.enabled || !this.ctx || !this.master) return;
+    if (this.ctx.state !== 'running') this.revive(); // a sound asked while the audio is stopped restarts it
     const t0 = this.ctx.currentTime + delay;
     const o = this.ctx.createOscillator();
     const g = this.ctx.createGain();

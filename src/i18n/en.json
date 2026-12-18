@@ -204,6 +204,7 @@
   "epilogue": "On the day of the eclipse, the sun disappeared and I saw colours around it. I spent years looking for them in my lamps. They had been in the white all along. All it took was a prism to pull them apart. The workshop is yours now.",
   "fin_prisme": "The prism is lit. A last page has appeared in the notebook.",
   "serrure_titre": "The lock",
+  "serrure_verrouillee": "Light every level first.",
   "serrure_texte": "Seven wheels. The word the light wrote.",
   "serrure_ouverte": "The lock opened. The secret workshop is lit.",
   "completion": "{n} %",

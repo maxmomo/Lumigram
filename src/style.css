@@ -1005,3 +1005,6 @@ svg { width: 100%; height: 100%; display: block; }
 #ov-win.peek > *:not(.win-peek) { visibility: hidden; }
 #ov-win.peek .win-peek { display: block; width: min(88vw, 360px); margin: 0 auto calc(18px + var(--sab)); }
 #ov-win.peek .win-peek .btn { width: 100%; }
+.lock.locked { opacity: .8; }
+.lock.locked .wh-ch { color: var(--ink-dim); }
+.lock.locked .seal { filter: grayscale(.4); }

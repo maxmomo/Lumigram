@@ -204,6 +204,7 @@
   "epilogue": "Le jour de l'éclipse, le soleil a disparu et j'ai vu des couleurs autour de lui. J'ai passé des années à les chercher dans mes lampes. Elles étaient dans le blanc depuis le début. Il fallait seulement un prisme pour les séparer. L'atelier est à toi maintenant.",
   "fin_prisme": "Le prisme est allumé. Une dernière page est apparue dans le carnet.",
   "serrure_titre": "La serrure",
+  "serrure_verrouillee": "Éclaire d'abord tous les niveaux.",
   "serrure_texte": "Sept molettes. Le mot que la lumière a écrit.",
   "serrure_ouverte": "La serrure s'est ouverte. L'atelier secret est éclairé.",
   "completion": "{n} %",

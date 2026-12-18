@@ -204,6 +204,7 @@
   "epilogue": "El día del eclipse, el sol desapareció y vi colores a su alrededor. Pasé años buscándolos en mis lámparas. Siempre habían estado en el blanco. Solo hizo falta un prisma para separarlos. El taller es tuyo ahora.",
   "fin_prisme": "El prisma está encendido. Ha aparecido una última página en el cuaderno.",
   "serrure_titre": "La cerradura",
+  "serrure_verrouillee": "Enciende primero todos los niveles.",
   "serrure_texte": "Siete ruedas. La palabra que escribió la luz.",
   "serrure_ouverte": "La cerradura se abrió. El taller secreto está encendido.",
   "completion": "{n} %",
