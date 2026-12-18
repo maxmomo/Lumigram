@@ -9,7 +9,7 @@
  *
  * Unit of propagation: an "out entry" (c, d) = light leaving the centre of cell c towards d.
  */
-import { Cell, REFLECT, MIRROR1, DX, DY, kindCell, pieceParam, type Level } from './level';
+import { Cell, COLOR_MASK, REFLECT, MIRROR1, DX, DY, kindCell, pieceParam, type Level } from './level';
 
 export const UNREACHED = 0xffff;
 
@@ -291,6 +291,13 @@ export function compositions(L: Level): { targets: number[][]; crystals: number[
   }
   const B = createBeams(L);
   propagate(L, type, param, B);
+  // A two-primary colour (yellow, magenta, cyan) that no projector, filter or dichroic mirror makes by itself:
+  // the beams that compose it meet before the bulb (e.g. in a splitter), so the bulb shows its two primaries.
+  const owned = new Set<number>(Array.from(L.sourceColor));
+  for (const p of [...(json.fixed ?? []), ...json.solution, ...(json.turned ?? [])]) {
+    if ((p.kind === 'filter' || p.kind === 'dichroic') && p.color) owned.add(COLOR_MASK[p.color]);
+  }
+  const mixedInside = (need: number): boolean => popcount(need) === 2 && !owned.has(need);
   const parts = (c: number, need: number): number[] => {
     const x = c % L.cols;
     const y = (c / L.cols) | 0;
@@ -303,7 +310,7 @@ export function compositions(L: Level): { targets: number[][]; crystals: number[
       const m = B.out[(ny * L.cols + nx) * 4 + d];
       if (m && !masks.includes(m)) masks.push(m);
     }
-    if (masks.length < 2 || masks.includes(need)) return [];
+    if (masks.length < 2 || masks.includes(need)) return mixedInside(need) ? PRIMARIES_OF[need] : [];
     // Primaries first, then mixed colours, for a steady order.
     return masks.sort((a, b) => popcount(a) - popcount(b) || a - b);
   };
@@ -313,4 +320,5 @@ export function compositions(L: Level): { targets: number[][]; crystals: number[
   };
 }
 
+const PRIMARIES_OF: Record<number, number[]> = { 3: [1, 2], 5: [1, 4], 6: [2, 4] };
 const popcount = (m: number) => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
