@@ -107,8 +107,9 @@ export class GameController {
 
   /** A rewarded ad is on screen: the app going to the background is the ad, not the player leaving. */
   get adPlaying(): boolean {
-    return this.adBusy;
+    return this.adBusy || Date.now() - this.adEndedAt < 2000;
   }
+  private adEndedAt = 0;
 
   start(json: LevelJSON): void {
     this.json = json;
@@ -372,6 +373,7 @@ export class GameController {
     const result = await this.hooks.watchAd();
     this.paused = false;
     this.adBusy = false;
+    this.adEndedAt = Date.now(); // a late "app paused" signal from the ad closing must not open the menu
     if (result === 'unavailable') this.showToast('pub_indispo', null, true);
     return result === 'rewarded';
   }
