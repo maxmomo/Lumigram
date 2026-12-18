@@ -42,9 +42,9 @@ export interface AdService {
 
 // ---- AdMob ad units (admob.google.com: Apps > Lumigram > Ad units).
 export const ADMOB = {
-  banner: { ios: 'TODO', android: 'ca-app-pub-9866816597114383/9885317507' },
-  interstitial: { ios: 'TODO', android: 'ca-app-pub-9866816597114383/9392850146' },
-  rewarded: { ios: 'TODO', android: 'ca-app-pub-9866816597114383/5517505117' },
+  banner: { ios: 'ca-app-pub-9866816597114383/5573345436', android: 'ca-app-pub-9866816597114383/9885317507' },
+  interstitial: { ios: 'ca-app-pub-9866816597114383/9201278451', android: 'ca-app-pub-9866816597114383/9392850146' },
+  rewarded: { ios: 'ca-app-pub-9866816597114383/6411463586', android: 'ca-app-pub-9866816597114383/5517505117' },
 } as const;
 
 // Google's public test units.
