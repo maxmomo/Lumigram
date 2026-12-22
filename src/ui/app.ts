@@ -795,7 +795,8 @@ export class App {
   }
 
   private openWin(json: LevelJSON, stars: number, s: GameState): void {
-    $('win-kicker').textContent = json.id > LEVELS.length ? `${t('chap_secret')} · ✦ ${json.id - LEVELS.length}` : `Lumigram · ${t('numero')} ${pad2(json.id)}`;
+    const secret = json.id > LEVELS.length;
+    $('win-kicker').innerHTML = `<span class="wk-label">${secret ? t('chap_secret') : t('niveau')}</span><span class="wk-num">${secret ? `✦ ${json.id - LEVELS.length}` : String(json.id)}</span>`;
     $('win-tries').textContent = String(s.attempts);
     $('win-pieces').textContent = String(s.level.pieceCount);
     const starEls = [...$('win-stars').children] as HTMLElement[];
