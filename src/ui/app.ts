@@ -350,6 +350,8 @@ export class App {
   private renderHome(): void {
     const id = Math.min(this.save.data.current, LEVELS.length);
     $('home-level').textContent = `${t('numero')} ${pad2(id)}`;
+    // Nothing finished yet: a first launch, nothing to continue.
+    $('home-play').textContent = t(this.save.data.stars.some((n) => n > 0) ? 'continuer' : 'jouer');
     if (!$('home-glyph').firstChild) $('home-glyph').innerHTML = homeSceneSvg();
     this.renderHearts($('home-hearts'));
     $('home-coins').textContent = String(this.save.data.coins);
