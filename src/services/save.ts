@@ -17,7 +17,7 @@ export interface SaveData {
   /** Last level played (for "Continue"). */
   current: number;
   lives: LivesData;
-  settings: { sound: boolean; haptics: boolean; lang: Lang | null; theme: ThemePref };
+  settings: { sound: boolean; haptics: boolean; stats: boolean; lang: Lang | null; theme: ThemePref };
   /** Board elements already introduced to the player ("New" card). */
   seen: string[];
   /** Levels won in a row on the first try (any failed shot breaks it), and the record. */
@@ -42,7 +42,7 @@ export function defaultSave(now: number): SaveData {
     unlocked: 1,
     current: 1,
     lives: fullLives(now),
-    settings: { sound: true, haptics: true, lang: null, theme: 'night' },
+    settings: { sound: true, haptics: true, stats: true, lang: null, theme: 'night' },
     seen: [],
     streak: 0,
     bestStreak: 0,
@@ -74,6 +74,7 @@ export function parseSave(raw: string | null, now: number): SaveData {
     if (p.settings) {
       d.settings.sound = p.settings.sound !== false;
       d.settings.haptics = p.settings.haptics !== false;
+      d.settings.stats = p.settings.stats !== false;
       d.settings.lang = isLang(p.settings.lang) ? p.settings.lang : null;
       const th = p.settings.theme;
       d.settings.theme = th === 'day' || th === 'auto' ? th : 'night';

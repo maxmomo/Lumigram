@@ -12,6 +12,7 @@ import type { SaveStore } from '../services/save';
 import { createAdService, type AdService } from '../services/ads';
 import { GameServices } from '../services/game-services';
 import { haptics } from '../services/haptics';
+import { analytics } from '../services/analytics';
 import { sfx } from '../services/audio';
 import { getLang, LANG_NAMES, LANGS, setLang, t, translateDom, type Key } from '../i18n';
 import { GameController, isTutorial } from './game';
@@ -114,6 +115,7 @@ export class App {
   ) {
     this.ads = createAdService((s) => this.fakeAd(s));
     haptics.enabled = save.data.settings.haptics;
+    analytics.enabled = save.data.settings.stats;
     sfx.enabled = save.data.settings.sound;
 
     this.game = new GameController(board, {
@@ -211,6 +213,7 @@ export class App {
     // A chapter finished for the first time refills the lives: a reward, and a reason to go on.
     const justDone = !wasDone && chapterDone();
     if (justDone) d.lives = fullLives(Date.now());
+    analytics.track('level_complete', { level: json.id, stars });
     this.lastWin = { streak: d.streak, record, chapterDone: justDone ? chapter : -1, coins };
     this.mapJust = coins > 0 ? json.id : 0;
     // An interstitial follows every 5th level: start loading it now, it is shown on "Continue".
@@ -241,6 +244,7 @@ export class App {
     if (this.screen === 'home') this.renderHome();
     void this.games.sync(this.save.data.stars, LEVELS.length, { prismOpen: this.save.data.prismOpen });
     await this.ads.init();
+    analytics.track('app_open');
   }
 
   private async openGames(kind: 'achievements' | 'leaderboard'): Promise<void> {
@@ -784,6 +788,7 @@ export class App {
     };
     set('s-sound-v', s.sound);
     set('s-haptics-v', s.haptics);
+    set('s-stats-v', s.stats);
     $('s-lang-v').textContent = LANG_NAMES[getLang()];
     $('s-theme-v').textContent = t(s.theme === 'day' ? 'theme_jour' : s.theme === 'auto' ? 'theme_auto' : 'theme_nuit');
     $('s-ads').hidden = !this.ads.hasPrivacyOptions;
@@ -974,6 +979,12 @@ export class App {
     $('s-haptics').addEventListener('click', () => {
       this.save.data.settings.haptics = haptics.enabled = !this.save.data.settings.haptics;
       haptics.tap();
+      this.save.save();
+      this.refreshSettings();
+    });
+    $('s-stats').addEventListener('click', () => {
+      this.save.data.settings.stats = analytics.enabled = !this.save.data.settings.stats;
+      sfx.tap();
       this.save.save();
       this.refreshSettings();
     });

@@ -166,3 +166,7 @@ src/levels/     180 niveaux JSON
 store/          fiches magasin FR/EN, contenu Game Center / Play Jeux
 tests/          Vitest
 ```
+
+## Statistiques anonymes (PostHog)
+
+`src/services/analytics.ts` envoie `app_open`, `level_start`, `level_complete` et `hint_used` (id aléatoire, sans identifiant publicitaire). Inactif sans `VITE_POSTHOG_KEY` (à mettre dans `.env.production` et dans les variables Codemagic). Désactivable dans les réglages.

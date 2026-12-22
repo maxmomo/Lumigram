@@ -23,6 +23,7 @@ export const ICONS = {
   sky: svg('<path d="M15.5 4.5a7.5 7.5 0 1 0 4 13.4 6 6 0 0 1-4-13.4z"/><path d="M18.5 4v2.4M17.3 5.2h2.4M21 9.3v1.6M20.2 10.1h1.6"/>'),
   back: svg('<path d="M19 12H5M11 6l-6 6 6 6"/>'),
   sound: svg('<path d="M4 9.5v5h3.5L12 18V6L7.5 9.5z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>'),
+  chart: svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'),
   vibrate: svg('<rect x="8" y="4" width="8" height="16" rx="2"/><path d="M4.5 9v6M19.5 9v6M2 11v2M22 11v2"/>'),
   globe: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 2.5 14.4 0 17M12 3.5c-2.5 2.6-2.5 14.4 0 17"/>'),
   lock: svg('<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M8.5 11V8a3.5 3.5 0 0 1 7 0v3"/>'),

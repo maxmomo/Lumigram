@@ -13,6 +13,7 @@ import { compositions } from '../engine/beams';
 import { LEVELS } from '../levels';
 import type { BoardRenderer } from '../render/board';
 import { haptics } from '../services/haptics';
+import { analytics } from '../services/analytics';
 import { sfx } from '../services/audio';
 import { t, type Key } from '../i18n';
 import type { RewardResult } from '../services/ads';
@@ -122,6 +123,7 @@ export class GameController {
     const label = this.el.level.previousElementSibling as HTMLElement | null;
     if (label) label.textContent = bonus ? t('chap_secret') : t('numero_court');
     this.hintLeft = 1;
+    analytics.track('level_start', { level: json.id });
     this.buildTray();
     this.newRound();
   }
@@ -358,6 +360,7 @@ export class GameController {
     if (this.state !== s) return;
     const cell = applyHint(s);
     if (cell < 0) return;
+    analytics.track('hint_used', { level: this.json!.id });
     this.board.highlightCell(cell, 1.4);
     this.board.burst(this.board.cx(cell), this.board.cy(cell), 0xffd23f, 14, this.board.cellSize * 2.4, this.board.cellSize * 0.25, 0.5);
     sfx.tap();
