@@ -1008,3 +1008,38 @@ svg { width: 100%; height: 100%; display: block; }
 .lock.locked { opacity: .8; }
 .lock.locked .wh-ch { color: var(--ink-dim); }
 .lock.locked .seal { filter: grayscale(.4); }
+
+/* ---------- responsive: tablets, desktop, any window ----------
+   The interface is a column: full width on a phone, centred and capped on anything wider (the
+   board is laid out inside its slot, so it follows). Overlays keep their full-window backdrop. */
+:root { --col: clamp(640px, 52vh, 780px); }
+.screen { margin-inline: auto; width: min(100%, var(--col)); }
+.overlay-full > * { width: min(100%, var(--col)); }
+@media (min-width: 600px) and (min-height: 820px) {
+  .home-body { justify-content: center; }
+  .logo { font-size: 72px; }
+  .scene { width: min(72%, 440px); }
+}
+
+/* Short and wide (phone held sideways, small window): home and game become two panes, the board on the left. */
+@media (orientation: landscape) and (max-height: 560px) {
+  #screen-game, #screen-home {
+    width: min(100%, 1000px); display: grid; grid-template-columns: minmax(0, 1fr) minmax(270px, 350px); column-gap: 8px;
+  }
+  #screen-game { grid-template-rows: auto auto 1fr auto auto; }
+  #screen-game > #board-slot { grid-column: 1; grid-row: 1 / -1; }
+  #screen-game > .hud, #screen-game > .hud-row, #screen-game > .glassbox, #screen-game > .actions { grid-column: 2; }
+  #screen-game > .hud { grid-row: 1; min-height: 48px; padding-top: 2px; }
+  #screen-game > .hud-row { grid-row: 2; }
+  #screen-game > .glassbox { grid-row: 4; }
+  #screen-game > .actions { grid-row: 5; padding-bottom: 8px; }
+  #screen-game > .objective { display: none; }
+  #screen-home { grid-template-rows: auto 1fr; }
+  #screen-home > .topbar { grid-column: 1 / -1; grid-row: 1; min-height: 44px; position: relative; z-index: 4; }
+  #screen-home > .home-body { grid-column: 1; grid-row: 2; justify-content: center; }
+  #screen-home > .home-actions { grid-column: 2; grid-row: 2; justify-content: center; padding-bottom: 56px; }
+  #screen-home .logo { font-size: 44px; margin: 0; }
+  #screen-home .scene { width: min(34vw, 250px); }
+  #screen-home .notebook { left: auto; right: 90px; margin-left: 0; width: 170px; height: 92px; bottom: -36px; }
+  #screen-home .home-note, #screen-home .scene-fig { display: none; }
+}
